@@ -33,7 +33,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 
 .plan-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.plan-toolbar label{align-self:end;font-size:12px;color:#a9c5da}.plan-toolbar input,.plan-toolbar select{width:100%;min-width:0}.plan-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.plan-canvas-wrap{width:100%;overflow:hidden;border:1px solid #315675;border-radius:13px;background:#f4f7fa;touch-action:none}.plan-canvas-wrap canvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair}.plan-legend{display:flex;gap:12px;flex-wrap:wrap;color:#a9c5da;font-size:11px;margin-top:10px}@media(max-width:520px){.plan-canvas-wrap canvas{height:390px}.plan-actions button{flex:1;min-width:0;font-size:10px;padding:10px 6px}}
 
-/* ALBA WORKSPACE NAV v1 — navigation principale recentrée sur le parcours professionnel */
+.project-overview{margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(135deg,rgba(32,117,166,.12),rgba(32,117,166,.025))}.project-overview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.project-overview-head h3{margin:3px 0;font-size:19px}.project-overview-mark{font-weight:800;letter-spacing:2px;color:var(--accent);opacity:.8}.project-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.project-kpis>div{padding:10px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:3px}.project-kpis strong{font-size:21px;color:var(--text)}.project-kpis small{font-size:11px;color:var(--muted)}.dossier-shortcuts{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}@media(max-width:520px){.project-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dossier-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}/* ALBA WORKSPACE NAV v1 — navigation principale recentrée sur le parcours professionnel */
 .main-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
 .main-nav a{min-width:0}
 .workspace-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
@@ -1222,6 +1222,7 @@ const z=document.getElementById("details");
 z.innerHTML=`
 <h2>${echapper(p.nom)}</h2>
 <span class="status">${echapper(p.statut)}</span>
+<div class="project-overview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 ${p.localisation?`<div class="visit"><strong>REPÉRAGE CARTOGRAPHIQUE ASSOCIÉ</strong><p class="muted">${Number(p.localisation.lat).toFixed(6)}, ${Number(p.localisation.lon).toFixed(6)}</p><button class="secondary" onclick="albaMapsOuvrirProjet(${p.id})">OUVRIR DANS ALBA MAPS</button></div>`:`<p class="muted">Aucun repérage cartographique associé.</p><button class="secondary" onclick="albaMapsAssocierDepuisDossier(${p.id})">ASSOCIER UN REPÉRAGE MAPS</button>`}
@@ -1251,6 +1252,7 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 <a class="workspace-tile" href="#alba-plan" onclick="albaPreparerProjet(${p.id},'plan')"><span class="workspace-icon">⌗</span><strong>Plans</strong><small>Implantation et conception</small><span class="workspace-open">OUVRIR ↗</span></a>
 <a class="workspace-tile" href="#alba-visit3d" onclick="albaPreparerProjet(${p.id},'3d')"><span class="workspace-icon">◇</span><strong>Relevé 3D</strong><small>Volumes et zones du bâtiment</small><span class="workspace-open">OUVRIR ↗</span></a>
 <a class="workspace-tile" href="#espace-documents" onclick="albaPreparerProjet(${p.id},'documents')"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Pièces liées au chantier</small><span class="workspace-open">OUVRIR ↗</span></a>
+<a class="workspace-tile" href="#alba-cost" onclick="albaPreparerProjet(${p.id},'cost')"><span class="workspace-icon">€</span><strong>Chiffrage</strong><small>${(p.chiffrage||[]).length} ligne(s) · matériaux et prestations</small><span class="workspace-open">OUVRIR ↗</span></a>
 </div>
 <div class="section-title">ANOMALIES & RÉSERVES</div>
 <p class="muted">Observations du terrain : leur traitement et leur validation restent sous contrôle humain.</p>
@@ -1287,7 +1289,7 @@ function albaPreparerProjet(id,module){
  const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
  const assoc=[["planProjet","plan"],["visit3dProject","3d"]];
  assoc.forEach(([champ,cle])=>{const el=document.getElementById(champ);if(el){const option=[...el.options].find(o=>String(o.value)===String(id));if(option)el.value=String(id);}});
- const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":"#espace-visites";
+ const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":module==="cost"?"#alba-cost":"#espace-visites";if(module==="cost"){albaNaviguer(hash);const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(id);albaCostRender();}return;}
  albaNaviguer(hash);
 }
 function albaJournaliser(p,action){
