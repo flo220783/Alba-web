@@ -110,6 +110,25 @@ footer{padding-bottom:35px}
 #alba-plan>.notice{grid-column:1/-1}
 @media(max-width:760px){#alba-plan{display:flex;flex-direction:column;gap:12px}#alba-plan>.plan-toolbar,#alba-plan>.plan-actions,#alba-plan>.plan-canvas-wrap,#alba-plan>.plan-legend,#alba-plan>#planStatus{width:100%;box-sizing:border-box}#alba-plan>.plan-canvas-wrap{min-height:280px;order:0}#alba-plan>.plan-toolbar{order:1}#alba-plan>.plan-actions{order:2}#alba-plan>.plan-legend{order:3}#alba-plan>#planStatus{order:4}}
 
+
+/* ALBA PLAN — commandes regroupées et hiérarchisées */
+#alba-plan>.plan-toolbar{gap:12px;padding:14px}
+#alba-plan .plan-tool-primary{padding:12px;background:#153b59;border:1px solid #34799d;border-radius:12px}
+#alba-plan .plan-tool-primary label{display:block;margin:0 0 7px;color:#8ee2ff;font-size:10px;font-weight:900;letter-spacing:1.1px}
+#alba-plan .plan-tool-primary select{font-size:14px;font-weight:750;background:#f2f8fc;color:#102b43;border:0}
+#alba-plan .plan-tool-group{border:1px solid #29465f;border-radius:11px;background:#0b2033;overflow:hidden}
+#alba-plan .plan-tool-group summary{padding:12px 13px;color:#d9efff;font-size:12px;font-weight:800;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+#alba-plan .plan-tool-group summary::-webkit-details-marker{display:none}
+#alba-plan .plan-tool-group summary:after{content:"＋";color:#77d8ff;font-size:16px}
+#alba-plan .plan-tool-group[open] summary:after{content:"−"}
+#alba-plan .plan-group-content{display:flex;flex-direction:column;gap:7px;padding:0 12px 13px}
+#alba-plan .plan-group-content label{margin:5px 0 0;color:#9fc4dc;font-size:10px;font-weight:800;letter-spacing:.5px}
+#alba-plan .plan-group-content select,#alba-plan .plan-group-content input{width:100%;min-height:40px}
+#alba-plan .plan-group-content p{margin:4px 0;font-size:11px}
+#alba-plan .plan-toolbar .plan-actions{display:grid;grid-template-columns:1fr;gap:7px;margin-top:auto;padding-top:5px}
+#alba-plan .plan-toolbar .plan-actions button{width:100%;margin:0;min-height:40px;font-size:10px}
+@media(max-width:760px){#alba-plan>.plan-toolbar{padding:11px;gap:9px}#alba-plan .plan-tool-primary{padding:10px}#alba-plan .plan-toolbar .plan-actions{display:grid;grid-template-columns:1fr 1fr}#alba-plan .plan-toolbar .plan-actions button:last-child{grid-column:1/-1}#alba-plan .plan-tool-group summary{min-height:22px}}
+
 </style>
 </head>
 <body>
@@ -208,12 +227,19 @@ footer{padding-bottom:35px}
 <p class="muted">Dessine librement ou construis un plan technique. Les plans sont enregistrés séparément et associés au chantier choisi.</p>
 <label for="planProjet">Chantier associé</label><select id="planProjet"></select>
 <div class="plan-toolbar">
-<label for="planMode">Outil</label><select id="planMode">
+<div class="plan-tool-primary"><label for="planMode">OUTIL ACTIF</label><select id="planMode">
 <option value="free">✏️ Crayon — dessiner</option><option value="erase">🧽 Gomme — effacer</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option><option value="calibrate">Calibrer l’échelle</option><option value="move">Sélectionner / déplacer</option><option value="symbol">Bibliothèque de symboles</option><option value="resize">Redimensionner</option><option value="pan">Déplacer la vue</option>
-</select>
-<label for="planColor">Couleur technique</label><select id="planColor"><option value="auto">Automatique selon l’outil</option><option value="#1769aa">Bleu · photovoltaïque</option><option value="#d62828">Rouge · électricité</option><option value="#e87524">Orange · obstacles</option><option value="#64748b">Gris · existant</option><option value="#d49b16">Jaune · cotations</option><option value="#16a36a">Vert · validé</option></select><label for="planSymbol">Symbole à placer</label><select id="planSymbol"><option value="velux">Velux</option><option value="chimney">Cheminée</option><option value="vent">Sortie de toiture</option><option value="inverter">Onduleur</option><option value="battery">Batterie</option><option value="board">Tableau électrique</option><option value="cable">Cheminement câble</option></select><label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20"><p class="muted" id="planScaleInfo" style="grid-column:1/-1">Échelle non calibrée : cotations indicatives.</p>\n<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
-<div class="plan-actions"><button type="button" class="secondary" id="planDelete">SUPPRIMER L’ÉLÉMENT</button><button type="button" class="secondary" id="planUndo">ANNULER</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER</button></div>
-</div>
+</select></div>
+<details class="plan-tool-group" open><summary>Éléments et annotations</summary><div class="plan-group-content">
+<label for="planSymbol">Symbole à placer</label><select id="planSymbol"><option value="velux">Velux</option><option value="chimney">Cheminée</option><option value="vent">Sortie de toiture</option><option value="inverter">Onduleur</option><option value="battery">Batterie</option><option value="board">Tableau électrique</option><option value="cable">Cheminement câble</option></select>
+<label for="planColor">Couleur technique</label><select id="planColor"><option value="auto">Automatique selon l’outil</option><option value="#1769aa">Bleu · photovoltaïque</option><option value="#d62828">Rouge · électricité</option><option value="#e87524">Orange · obstacles</option><option value="#64748b">Gris · existant</option><option value="#d49b16">Jaune · cotations</option><option value="#16a36a">Vert · validé</option></select>
+</div></details>
+<details class="plan-tool-group"><summary>Échelle et fond de plan</summary><div class="plan-group-content">
+<label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20"><p class="muted" id="planScaleInfo">Échelle non calibrée : cotations indicatives.</p>
+<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
+</div></details>
+<div class="plan-actions"><button type="button" class="secondary" id="planUndo">↶ ANNULER</button><button type="button" class="secondary" id="planDelete">SUPPRIMER L’ÉLÉMENT</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER LE PLAN</button></div>
+</div></div>
 <div class="plan-actions"><button type="button" class="secondary" id="planZoomOut">− ZOOM</button><button type="button" class="secondary" id="planZoomIn">+ ZOOM</button><button type="button" class="secondary" id="planZoomReset">RÉINITIALISER LA VUE</button><span id="planZoomInfo" class="muted">100 %</span></div><div class="plan-canvas-wrap"><canvas id="planCanvas" aria-label="Zone de dessin ALBA PLAN"></canvas></div>
 <div class="plan-legend"><span style="color:#1769aa">■ Bleu : photovoltaïque</span><span style="color:#d62828">■ Rouge : électricité</span><span style="color:#e87524">■ Orange : obstacles</span><span style="color:#94a3b8">■ Gris : existant</span><span style="color:#d49b16">■ Jaune : cotations</span><span style="color:#16a36a">■ Vert : validé</span></div>
 <p id="planStatus" class="muted" role="status">Choisis « Calibrer l’échelle », touche deux points dont tu connais la distance, puis saisis cette distance en mètres.</p>
