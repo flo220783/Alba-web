@@ -161,6 +161,8 @@ footer{padding-bottom:35px}
  #alba-plan .plan-toolbar .plan-actions{position:static;background:none;padding-top:8px}
 }
 
+
+.plan-quick-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px;margin:10px 0;background:#0b1b2c;border:1px solid #29415d;border-radius:12px}.plan-quick-tools strong{font-size:.68rem;letter-spacing:.08em;color:#8da9c5;margin-right:4px}.plan-quick-tool{padding:9px 11px!important;min-height:38px;border:1px solid #35516d!important;border-radius:9px!important;background:#142b42!important;color:#dcecff!important;font-size:.78rem!important;white-space:nowrap}.plan-quick-tool.is-active{background:#087eae!important;border-color:#42c9f5!important;color:#fff!important;box-shadow:0 0 0 2px #42c9f533}.plan-quick-tool:focus-visible{outline:2px solid #42c9f5;outline-offset:2px}@media(max-width:600px){.plan-quick-tools{gap:6px}.plan-quick-tools strong{width:100%}.plan-quick-tool{flex:1 1 auto;padding:10px 8px!important}}
 </style>
 </head>
 <body>
@@ -259,7 +261,16 @@ footer{padding-bottom:35px}
 <p class="muted">Dessine librement ou construis un plan technique. Les plans sont enregistrés séparément et associés au chantier choisi.</p>
 <label for="planProjet">Chantier associé</label><select id="planProjet"></select>
 <div class="plan-toolbar">
-<div class="plan-tool-primary"><label for="planMode">OUTIL ACTIF</label><select id="planMode">
+<div class="plan-quick-tools" aria-label="Accès rapide aux outils">
+<strong>ACCÈS RAPIDE</strong>
+<button type="button" class="plan-quick-tool" data-plan-mode="move" aria-pressed="false" onclick="albaPlanSetMode('move')">↖ Sélection</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="free" aria-pressed="false" onclick="albaPlanSetMode('free')">✏️ Crayon</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="line" aria-pressed="false" onclick="albaPlanSetMode('line')">／ Ligne</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="panel" aria-pressed="false" onclick="albaPlanSetMode('panel')">▦ Panneau PV</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="obstacle" aria-pressed="false" onclick="albaPlanSetMode('obstacle')">▧ Obstacle</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="dimension" aria-pressed="false" onclick="albaPlanSetMode('dimension')">↔ Cotation</button>
+<button type="button" class="plan-quick-tool" data-plan-mode="symbol" aria-pressed="false" onclick="albaPlanSetMode('symbol')">⌂ Symbole</button>
+</div><div class="plan-tool-primary"><label for="planMode">OUTIL ACTIF</label><select id="planMode">
 <option value="free">✏️ Crayon — dessiner</option><option value="erase">🧽 Gomme — effacer</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option><option value="calibrate">Calibrer l’échelle</option><option value="move">Sélectionner / déplacer</option><option value="symbol">Bibliothèque de symboles</option><option value="resize">Redimensionner</option><option value="pan">Déplacer la vue</option>
 </select></div>
 <details class="plan-tool-group" open><summary>Éléments et annotations</summary><div class="plan-group-content">
@@ -392,6 +403,7 @@ async function afficherEspacesTravail(){
 /* ALBA PLAN v0.2 — photo de fond et croquis vectoriels tactiles, stockage local séparé */
 const ALBA_PLAN_KEY="alba_plans_v01";
 let albaPlanItems=[],albaPlanCurrent=[],albaPlanProject=null,albaPlanDrawing=null,albaPlanCanvasReady=false,albaPlanImage=null,albaPlanSelectedIndex=-1,albaPlanZoom=1,albaPlanOffset={x:0,y:0};
+function albaPlanSetMode(mode){const select=document.getElementById("planMode");if(!select)return;select.value=mode;document.querySelectorAll(".plan-quick-tool").forEach(b=>{const active=b.dataset.planMode===mode;b.classList.toggle("is-active",active);b.setAttribute("aria-pressed",active?"true":"false");});const option=select.options[select.selectedIndex];const status=document.getElementById("planStatus");if(status&&option)status.textContent="Outil actif : "+option.textContent.trim()+". Sélectionne le chantier puis utilise la zone de dessin.";}
 function albaPlanLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_PLAN_KEY)||"{}")}catch(e){return {};}}
 function albaPlanSaveAll(data){localStorage.setItem(ALBA_PLAN_KEY,JSON.stringify(data));}
 function albaPlanCanvas(){return document.getElementById("planCanvas");}
