@@ -332,10 +332,34 @@ main>section.screen-hidden{display:none!important}
 .trade-feedback{grid-column:1/-1;margin:0;color:#78a4bc;font-size:10px}
 @media(max-width:600px){.trade-personalization{grid-template-columns:1fr;gap:8px;padding:12px}.trade-personalization label,.trade-personalization select{grid-column:1;grid-row:auto}.trade-personalization label{margin:2px 0 -7px}.trade-personalization select{margin-top:7px}.trade-feedback{font-size:9px}}
 
+
+/* ALBA v67 — finition premium de l'espace de travail */
+.brand-mark{position:relative;overflow:hidden;border:1px solid rgba(164,229,255,.55);background:linear-gradient(145deg,#173e5c,#071c30 78%);box-shadow:0 8px 26px #020b1660,inset 0 1px 0 #ffffff25}
+.brand-roof{position:absolute;width:23px;height:23px;left:12px;top:8px;border-left:3px solid #a9eaff;border-top:3px solid #a9eaff;transform:rotate(45deg) skew(-7deg,-7deg);border-radius:2px}
+.brand-window{position:absolute;width:12px;height:12px;left:17px;top:24px;border:2px solid #75d8ff;border-radius:2px;box-shadow:inset 5px 0 0 -3px #75d8ff,inset 0 5px 0 -3px #75d8ff}
+.brand-energy{position:absolute;width:30px;height:2px;left:8px;bottom:7px;border-radius:5px;background:linear-gradient(90deg,transparent,#42c8ff,transparent);box-shadow:0 0 9px #42c8ff}
+header{isolation:isolate}
+header:after{content:"";position:absolute;z-index:-1;right:9%;top:-65px;width:210px;height:150px;border-radius:50%;background:#168ac622;filter:blur(35px);pointer-events:none}
+.header-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(13,46,71,.55);border-color:rgba(112,201,240,.3);font-weight:800}
+.header-status-dot{width:7px;height:7px;border-radius:50%;background:#52d6a5;box-shadow:0 0 0 4px #52d6a51c}
+.main-nav{gap:5px}
+.main-nav a{position:relative;overflow:hidden}
+.main-nav a:after{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#63d5ff,transparent);opacity:0;transform:scaleX(.5);transition:opacity .2s,transform .2s}
+.main-nav a.active:after{opacity:1;transform:scaleX(1)}
+.card{transition:border-color .2s,box-shadow .2s}
+.card:focus-within{border-color:rgba(99,197,239,.34)}
+.workspace-tile{position:relative;isolation:isolate}
+.workspace-tile:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 100% 0%,#51caff18,transparent 48%);opacity:0;transition:opacity .2s}
+.workspace-tile:hover:before{opacity:1}
+.hero-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(122,190,226,.17);padding-top:14px;margin-top:8px;color:#a9c7dc;font-size:11px;letter-spacing:.25px}
+.hero-foot b{color:#dff5ff}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75d8ff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(max-width:520px){header p{display:none}.brand-mark{flex:0 0 42px}.header-tag{font-size:9px;padding:7px 9px}.main-nav a.active:after{bottom:2px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
+<header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
 <nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
