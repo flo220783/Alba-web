@@ -1074,18 +1074,29 @@ function alba3DConstruire(host,items){
   alba3DState={renderer,controls,scene,camera,observer,frame};
  }catch(e){console.error("ALBA 3D",e);host.innerHTML='<div class="muted">Impossible de construire le bâtiment 3D : '+echapper(e.message||"erreur WebGL")+'</div>';}
 }
+function albaVisit3DSetRelation(aId,bId,value){
+ const sel=document.getElementById("visit3dProject"),pid=sel?.value;if(!pid)return;
+ const allowed=["unknown","wall","partition","opening","passage","separate"];if(!allowed.includes(value))return;
+ const all=albaVisit3DLoadAll(),items=all[pid]||[],a=items.find(v=>String(v.id)===String(aId)),b=items.find(v=>String(v.id)===String(bId));if(!a||!b)return;
+ a.relations=a.relations||{};b.relations=b.relations||{};
+ a.relations[String(bId)]=value;b.relations[String(aId)]=value;
+ try{all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DLiaisons();}catch(e){alert("Impossible d'enregistrer cette relation. Exporte une sauvegarde et réessaie.");}
+}
 function albaVisit3DLiaisons(){
  const host=document.getElementById("visit3dConnections"),sel=document.getElementById("visit3dProject");if(!host||!sel)return;
  const all=albaVisit3DLoadAll(),items=(all[sel.value]||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0);
  if(items.length<2){host.textContent="Ajoute au moins deux zones avec dimensions et positions pour analyser leurs proximités.";return;}
- const rects=items.map(v=>({name:v.zone,x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,r:(Number(v.position?.x)||0)+Number(v.longueur),b:(Number(v.position?.y)||0)+Number(v.largeur)}));
- const links=[];
+ const rects=items.map(v=>({id:String(v.id),name:v.zone,x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,r:(Number(v.position?.x)||0)+Number(v.longueur),b:(Number(v.position?.y)||0)+Number(v.largeur),relations:v.relations||{}}));
+ const pairs=[];
  for(let a=0;a<rects.length;a++)for(let b=a+1;b<rects.length;b++){
   const A=rects[a],B=rects[b],overlapX=Math.min(A.r,B.r)-Math.max(A.x,B.x),overlapY=Math.min(A.b,B.b)-Math.max(A.y,B.y),tol=.15;
-  if((Math.abs(A.r-B.x)<=tol||Math.abs(B.r-A.x)<=tol)&&overlapY>tol)links.push(A.name+" ↔ "+B.name+" · contours latéraux proches");
-  else if((Math.abs(A.b-B.y)<=tol||Math.abs(B.b-A.y)<=tol)&&overlapX>tol)links.push(A.name+" ↔ "+B.name+" · contours proches");
+  let side="",gap=Infinity;
+  if(overlapY>tol&&(Math.abs(A.r-B.x)<=tol||Math.abs(B.r-A.x)<=tol)){side="latéral";gap=Math.min(Math.abs(A.r-B.x),Math.abs(B.r-A.x));}
+  else if(overlapX>tol&&(Math.abs(A.b-B.y)<=tol||Math.abs(B.b-A.y)<=tol)){side="longitudinal";gap=Math.min(Math.abs(A.b-B.y),Math.abs(B.b-A.y));}
+  if(side)pairs.push({A,B,side,gap,value:A.relations[B.id]||"unknown"});
  }
- host.innerHTML=links.length?'<ul>'+links.map(x=>'<li>'+echapper(x)+'</li>').join("")+'</ul><p class="muted">À confirmer sur place : cloison, mur porteur, ouverture, passage ou simple proximité.</p>':'Aucun contact de contour détecté avec la tolérance de 15 cm. Vérifie le positionnement X/Y et les dimensions.';
+ const labels={unknown:"À qualifier",wall:"Mur séparatif",partition:"Cloison",opening:"Ouverture (porte / baie)",passage:"Passage ouvert",separate:"Zones distinctes"};
+ host.innerHTML=pairs.length?pairs.map(p=>'<div class="visit" style="margin:8px 0"><strong>'+echapper(p.A.name)+' ↔ '+echapper(p.B.name)+'</strong><p class="muted">Contours '+p.side+' proches · écart estimé '+p.gap.toFixed(2)+' m. Proximité géométrique uniquement.</p><label>Nature de la relation constatée</label><select onchange="albaVisit3DSetRelation(\''+p.A.id+'\',\''+p.B.id+'\',this.value)">'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'"'+(p.value===v?' selected':'')+'>'+l+'</option>').join("")+'</select><p class="muted" style="margin-bottom:0">'+(p.value==="unknown"?"À vérifier sur place.": "Qualification enregistrée par l’utilisateur : "+labels[p.value]+".")+'</p></div>').join("")+'<p class="muted">Les qualifications sont enregistrées dans les relevés locaux. Elles ne sont pas déduites automatiquement par ALBA.</p>':'Aucun contact de contour détecté avec la tolérance de 15 cm. Vérifie le positionnement X/Y et les dimensions.';
 }
 function albaVisit3DEdit(id){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],v=items.find(x=>String(x.id)===String(id));if(!v)return;
