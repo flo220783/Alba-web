@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -5,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#092b50">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>ALBA PROJECT</title>
+<title>ALBA PROJECT · VISIT</title>
 <style>
 :root{font-family:Arial,sans-serif;color:#eaf3ff;background:#071b31}
 *{box-sizing:border-box}
@@ -16,229 +17,336 @@ header p{margin:7px 0 0;color:#b5cce0;font-size:13px}
 main{max-width:850px;margin:auto;padding:20px}
 .card{background:#102e4c;border:1px solid #285477;border-radius:15px;padding:18px;margin-bottom:16px}
 h2{font-size:19px;margin:0 0 15px}
+h3{font-size:16px;margin:0 0 8px}
 input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #416786;border-radius:9px;background:#09233d;color:white;font-size:15px}
 textarea{min-height:85px;resize:vertical}
-label{font-size:13px;color:#b9d5eb}
+label{font-size:13px;color:#b9d5eb;display:block}
 button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;font-size:14px;cursor:pointer}
 .primary{background:#24a9ec;color:#06233d;width:100%}
 .secondary{background:#244b6c;color:white}
 .danger{background:#733d49;color:white}
-.project{padding:15px;background:#0a2540;border:1px solid #315a7b;border-radius:11px;margin:10px 0}
-.project h3{margin:0 0 7px}
+.project,.visit{padding:15px;background:#0a2540;border:1px solid #315a7b;border-radius:11px;margin:10px 0}
 .muted{color:#abc4d9;font-size:13px;line-height:1.6}
 .status{display:inline-block;background:#245477;color:#c8edff;border-radius:20px;padding:5px 10px;font-size:12px;margin:7px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .actions button{flex:1}
 .hidden{display:none}
 .empty{text-align:center;color:#abc4d9;padding:20px}
+.section-title{color:#55c7ff;font-size:14px;font-weight:bold;margin:20px 0 8px;padding-bottom:7px;border-bottom:1px solid #315a7b}
+.notice{background:#173d59;border-left:3px solid #24a9ec;padding:11px;border-radius:7px;color:#c5dced;font-size:12px;line-height:1.5;margin:12px 0}
 footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
 <header>
- <div class="logo">ALBA</div>
- <strong>PROJECT</strong>
- <p>L'intelligence au service du terrain</p>
+<div class="logo">ALBA</div>
+<strong>PROJECT · VISIT</strong>
+<p>L'intelligence au service du terrain</p>
 </header>
 
 <main>
- <section class="card">
-  <h2>Tableau de bord chantier</h2>
-  <p class="muted">Gérez vos projets, vos clients et le suivi de vos chantiers.</p>
-  <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
- </section>
+<section class="card">
+<h2>Tableau de bord chantier</h2>
+<p class="muted">Gérez vos projets et rattachez les visites techniques à chaque chantier.</p>
+<button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
+</section>
 
- <section id="formulaire" class="card hidden">
-  <h2 id="titreForm">Nouveau chantier</h2>
-  <form id="projectForm">
-   <label>Nom du chantier *</label>
-   <input id="nom" required placeholder="Ex : Installation photovoltaïque">
+<section id="formulaire" class="card hidden">
+<h2 id="titreForm">Nouveau chantier</h2>
+<form id="projectForm">
+<label>Nom du chantier *</label>
+<input id="nom" required placeholder="Ex : Installation photovoltaïque">
+<label>Client</label>
+<input id="client" placeholder="Nom du client">
+<label>Adresse du chantier</label>
+<input id="adresse" placeholder="Adresse complète">
+<label>Métier / activité</label>
+<select id="metier">
+<option>Photovoltaïque</option><option>Électricité</option>
+<option>Maçonnerie</option><option>Terrassement</option>
+<option>Couverture</option><option>Étanchéité</option>
+<option>Rénovation</option><option>Multi-métiers</option><option>Autre</option>
+</select>
+<label>Statut</label>
+<select id="statut">
+<option>À préparer</option><option>En cours</option>
+<option>En attente</option><option>Terminé</option>
+</select>
+<label>Description / notes</label>
+<textarea id="notes" placeholder="Informations utiles sur le chantier..."></textarea>
+<button class="primary" type="submit">ENREGISTRER LE CHANTIER</button>
+<button class="secondary" type="button" onclick="fermerForm()" style="width:100%;margin-top:9px">ANNULER</button>
+</form>
+</section>
 
-   <label>Client</label>
-   <input id="client" placeholder="Nom du client">
+<section id="details" class="card hidden"></section>
 
-   <label>Adresse du chantier</label>
-   <input id="adresse" placeholder="Adresse complète">
-
-   <label>Métier / activité</label>
-   <select id="metier">
-    <option>Photovoltaïque</option>
-    <option>Électricité</option>
-    <option>Maçonnerie</option>
-    <option>Terrassement</option>
-    <option>Couverture</option>
-    <option>Étanchéité</option>
-    <option>Rénovation</option>
-    <option>Multi-métiers</option>
-    <option>Autre</option>
-   </select>
-
-   <label>Statut</label>
-   <select id="statut">
-    <option>À préparer</option>
-    <option>En cours</option>
-    <option>En attente</option>
-    <option>Terminé</option>
-   </select>
-
-   <label>Description / notes</label>
-   <textarea id="notes" placeholder="Informations utiles sur le chantier..."></textarea>
-
-   <button class="primary" type="submit">ENREGISTRER LE CHANTIER</button>
-   <button class="secondary" type="button" onclick="fermerForm()" style="width:100%;margin-top:9px">ANNULER</button>
-  </form>
- </section>
-
- <section id="details" class="card hidden"></section>
-
- <section class="card">
-  <h2>Mes chantiers</h2>
-  <div id="liste"></div>
- </section>
+<section class="card">
+<h2>Mes chantiers</h2>
+<div id="liste"></div>
+</section>
 </main>
 
-<footer>ALBA PROJECT v0.2 · Gestion des chantiers</footer>
+<footer>ALBA PROJECT v0.3 · ALBA VISIT v0.1</footer>
 
 <script>
 const CLE="alba_projects_v02";
-let projets=charger();
-let edition=null;
+let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
 
 function charger(){
- try{return JSON.parse(localStorage.getItem(CLE))||[]}
- catch(e){return []}
+try{return JSON.parse(localStorage.getItem(CLE))||[]}
+catch(e){return []}
 }
 
 function sauvegarder(){
- localStorage.setItem(CLE,JSON.stringify(projets));
- afficher();
+localStorage.setItem(CLE,JSON.stringify(projets));
+afficher();
 }
 
-function echapper(valeur){
- return String(valeur??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+function echapper(v){
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
 }
 
 function nouveauProjet(){
- edition=null;
- document.getElementById("projectForm").reset();
- document.getElementById("titreForm").textContent="Nouveau chantier";
- document.getElementById("formulaire").classList.remove("hidden");
- document.getElementById("details").classList.add("hidden");
- document.getElementById("nom").focus();
+edition=null;
+document.getElementById("projectForm").reset();
+document.getElementById("titreForm").textContent="Nouveau chantier";
+document.getElementById("formulaire").classList.remove("hidden");
+document.getElementById("details").classList.add("hidden");
 }
 
 function fermerForm(){
- document.getElementById("formulaire").classList.add("hidden");
- edition=null;
+document.getElementById("formulaire").classList.add("hidden");
+edition=null;
 }
 
-document.getElementById("projectForm").addEventListener("submit",function(e){
- e.preventDefault();
-
- const projet={
-  id:edition||Date.now(),
-  nom:document.getElementById("nom").value.trim(),
-  client:document.getElementById("client").value.trim(),
-  adresse:document.getElementById("adresse").value.trim(),
-  metier:document.getElementById("metier").value,
-  statut:document.getElementById("statut").value,
-  notes:document.getElementById("notes").value.trim()
- };
-
- if(!projet.nom)return;
-
- if(edition){
-  const index=projets.findIndex(p=>p.id===edition);
-  if(index!==-1)projets[index]=projet;
- }else{
-  projets.unshift(projet);
- }
-
- fermerForm();
- sauvegarder();
+document.getElementById("projectForm").addEventListener("submit",e=>{
+e.preventDefault();
+const ancien=edition?projets.find(p=>p.id===edition):null;
+const p={
+id:edition||Date.now(),
+nom:document.getElementById("nom").value.trim(),
+client:document.getElementById("client").value.trim(),
+adresse:document.getElementById("adresse").value.trim(),
+metier:document.getElementById("metier").value,
+statut:document.getElementById("statut").value,
+notes:document.getElementById("notes").value.trim(),
+visites:ancien?.visites||[]
+};
+if(!p.nom)return;
+if(edition){
+const i=projets.findIndex(x=>x.id===edition);
+if(i!==-1)projets[i]=p;
+}else projets.unshift(p);
+fermerForm();
+sauvegarder();
 });
 
 function afficher(){
- const zone=document.getElementById("liste");
-
- if(!projets.length){
-  zone.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';
-  return;
- }
-
- zone.innerHTML=projets.map(p=>`
-  <div class="project">
-   <h3>${echapper(p.nom)}</h3>
-   <div class="muted">${echapper(p.client||"Client non renseigné")}</div>
-   <span class="status">${echapper(p.statut)}</span>
-   <div class="muted">${echapper(p.metier)}</div>
-   <div class="actions">
-    <button class="secondary" onclick="voir(${p.id})">OUVRIR</button>
-    <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
-   </div>
-  </div>
- `).join("");
+const z=document.getElementById("liste");
+if(!projets.length){
+z.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';
+return;
+}
+z.innerHTML=projets.map(p=>`
+<div class="project">
+<h3>${echapper(p.nom)}</h3>
+<div class="muted">${echapper(p.client||"Client non renseigné")}</div>
+<span class="status">${echapper(p.statut)}</span>
+<div class="muted">${echapper(p.metier)} · ${(p.visites||[]).length} visite(s)</div>
+<div class="actions">
+<button class="secondary" onclick="voir(${p.id})">OUVRIR</button>
+<button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
+</div>
+</div>`).join("");
 }
 
 function voir(id){
- const p=projets.find(x=>x.id===id);
- if(!p)return;
-
- const zone=document.getElementById("details");
- zone.innerHTML=`
-  <h2>${echapper(p.nom)}</h2>
-  <span class="status">${echapper(p.statut)}</span>
-  <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
-  <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
-  <p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
-  <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
-  <div class="actions">
-   <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
-   <button class="danger" onclick="supprimer(${p.id})">SUPPRIMER</button>
-  </div>
-  <button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>
- `;
- zone.classList.remove("hidden");
- document.getElementById("formulaire").classList.add("hidden");
- zone.scrollIntoView({behavior:"smooth"});
+const p=projets.find(x=>x.id===id);
+if(!p)return;
+const visites=p.visites||[];
+const z=document.getElementById("details");
+z.innerHTML=`
+<h2>${echapper(p.nom)}</h2>
+<span class="status">${echapper(p.statut)}</span>
+<p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
+<p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
+<p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
+<p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
+<div class="section-title">SUIVI DES VISITES</div>
+<button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
+<div id="visitesListe">
+${visites.length?visites.map(v=>`
+<div class="visit">
+<strong>${echapper(v.date||"Date non renseignée")} · ${echapper(v.technicien||"Technicien non renseigné")}</strong>
+<div class="muted">${echapper(v.batiment||"Bâtiment non précisé")} · ${echapper(v.couverture||"Toiture non précisée")}</div>
+<span class="status">${echapper(v.etat||"Visite enregistrée")}</span>
+<div class="actions">
+<button class="secondary" onclick="voirVisite(${p.id},${v.id})">CONSULTER</button>
+<button class="secondary" onclick="editerVisite(${p.id},${v.id})">MODIFIER</button>
+</div>
+</div>`).join(""):'<div class="empty">Aucune visite enregistrée pour ce chantier.</div>'}
+</div>
+<div class="actions">
+<button class="secondary" onclick="modifier(${p.id})">MODIFIER LE CHANTIER</button>
+<button class="danger" onclick="supprimer(${p.id})">SUPPRIMER</button>
+</div>
+<button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>`;
+z.classList.remove("hidden");
+document.getElementById("formulaire").classList.add("hidden");
+z.scrollIntoView({behavior:"smooth"});
 }
 
 function fermerDetails(){
- document.getElementById("details").classList.add("hidden");
+document.getElementById("details").classList.add("hidden");
 }
 
 function modifier(id){
- const p=projets.find(x=>x.id===id);
- if(!p)return;
-
- edition=id;
- document.getElementById("nom").value=p.nom;
- document.getElementById("client").value=p.client;
- document.getElementById("adresse").value=p.adresse;
- document.getElementById("metier").value=p.metier;
- document.getElementById("statut").value=p.statut;
- document.getElementById("notes").value=p.notes;
- document.getElementById("titreForm").textContent="Modifier le chantier";
- document.getElementById("formulaire").classList.remove("hidden");
- document.getElementById("details").classList.add("hidden");
- document.getElementById("formulaire").scrollIntoView({behavior:"smooth"});
+const p=projets.find(x=>x.id===id);
+if(!p)return;
+edition=id;
+["nom","client","adresse","metier","statut","notes"].forEach(k=>document.getElementById(k).value=p[k]||"");
+document.getElementById("titreForm").textContent="Modifier le chantier";
+document.getElementById("formulaire").classList.remove("hidden");
+document.getElementById("details").classList.add("hidden");
+document.getElementById("formulaire").scrollIntoView({behavior:"smooth"});
 }
 
 function supprimer(id){
- if(!confirm("Supprimer définitivement ce chantier de ce téléphone ?"))return;
- projets=projets.filter(p=>p.id!==id);
- fermerDetails();
- sauvegarder();
+if(!confirm("Supprimer définitivement ce chantier et ses visites de ce téléphone ?"))return;
+projets=projets.filter(p=>p.id!==id);
+fermerDetails();
+sauvegarder();
+}
+
+function nouvelleVisite(pid){
+chantierVisite=pid;
+visiteEdition=null;
+formVisite({});
+}
+
+function editerVisite(pid,vid){
+const p=projets.find(x=>x.id===pid);
+const v=p?.visites?.find(x=>x.id===vid);
+if(!v)return;
+chantierVisite=pid;
+visiteEdition=vid;
+formVisite(v);
+}
+
+function champ(label,id,value="",type="text",placeholder=""){
+return `<label>${label}</label><input id="v_${id}" type="${type}" value="${echapper(value)}" placeholder="${placeholder}">`;
+}
+
+function zone(label,id,value="",placeholder=""){
+return `<label>${label}</label><textarea id="v_${id}" placeholder="${placeholder}">${echapper(value)}</textarea>`;
+}
+
+function choix(label,id,options,value=""){
+return `<label>${label}</label><select id="v_${id}"><option value="">À renseigner</option>${options.map(o=>`<option ${o===value?"selected":""}>${o}</option>`).join("")}</select>`;
+}
+
+function formVisite(v){
+const z=document.getElementById("details");
+z.innerHTML=`
+<h2>${visiteEdition?"Modifier la visite":"Nouvelle visite technique"}</h2>
+<p class="muted">ALBA VISIT v0.1 · Relevé photovoltaïque</p>
+<form id="visitForm">
+
+<div class="section-title">1 · IDENTIFICATION</div>
+${champ("Date de visite","date",v.date||new Date().toISOString().slice(0,10),"date")}
+${champ("Technicien","technicien",v.technicien||"")}
+${choix("Type de bâtiment","batiment",["Maison individuelle","Bâtiment agricole","Serre","Bâtiment industriel","Commerce / tertiaire","Carport / ombrière","Autre"],v.batiment)}
+
+<div class="section-title">2 · BÂTIMENT ET TOITURE</div>
+${choix("Type de couverture","couverture",["Tuile mécanique","Tuile romane","Tuile plate","Ardoise","Bac acier","PST","Toiture terrasse","Membrane / étanchéité","Autre"],v.couverture)}
+${champ("Support / structure","support",v.support||"","text","Ex : charpente bois, bac acier...")}
+${choix("État apparent de la toiture","etatToiture",["Bon état apparent","À surveiller","Dégradée","Non vérifié"],v.etatToiture)}
+${choix("Accessibilité toiture","acces",["Facile","Moyenne","Difficile","Non évaluée"],v.acces)}
+${champ("Dimensions / surface relevées","dimensions",v.dimensions||"","text","Préciser les mesures et leur origine")}
+${champ("Orientation / inclinaison","orientation",v.orientation||"","text","Ex : sud-est, pente mesurée…")}
+${zone("Obstacles, ombrages et zones à éviter","obstacles",v.obstacles||"","Cheminées, Velux, arbres, ombres…")}
+
+<div class="section-title">3 · INSTALLATION ÉLECTRIQUE</div>
+${choix("Alimentation","alimentation",["Monophasé","Triphasé","À confirmer"],v.alimentation)}
+${zone("Tableau électrique et place disponible","tableau",v.tableau||"","Emplacement, état apparent, réserves…")}
+${zone("Emplacement envisagé des onduleurs / batteries","equipements",v.equipements||"","Emplacement, ventilation, accès maintenance…")}
+${zone("Cheminement des câbles toiture → équipements → tableau","cables",v.cables||"","Parcours envisagé, traversées, longueurs à relever…")}
+
+<div class="section-title">4 · CONSTATS ET VALIDATIONS</div>
+${zone("Observations constatées","observations",v.observations||"","Faits observés pendant la visite…")}
+${zone("Informations manquantes / points à vérifier","verifier",v.verifier||"","Mesures, documents ou contrôles restant nécessaires…")}
+${zone("Réserves / risques / contraintes","reserves",v.reserves||"","Points de vigilance à traiter…")}
+${choix("État de validation humaine","validation",["Non validée","À compléter","Validée par le responsable"],v.validation||"Non validée")}
+
+<div class="notice">Cette fiche consigne les informations de visite. Les observations ne valent pas validation structurelle, électrique ou réglementaire. Les points non vérifiés restent explicitement à confirmer par un professionnel.</div>
+<button class="primary" type="submit">ENREGISTRER LA VISITE</button>
+<button class="secondary" type="button" onclick="voir(${chantierVisite})" style="width:100%;margin-top:9px">ANNULER / RETOUR AU CHANTIER</button>
+</form>`;
+z.classList.remove("hidden");
+z.scrollIntoView({behavior:"smooth"});
+document.getElementById("visitForm").addEventListener("submit",enregistrerVisite);
+}
+
+function enregistrerVisite(e){
+e.preventDefault();
+const p=projets.find(x=>x.id===chantierVisite);
+if(!p)return;
+const ids=["date","technicien","batiment","couverture","support","etatToiture","acces","dimensions","orientation","obstacles","alimentation","tableau","equipements","cables","observations","verifier","reserves","validation"];
+const v={id:visiteEdition||Date.now()};
+ids.forEach(k=>v[k]=document.getElementById("v_"+k)?.value.trim()||"");
+p.visites=p.visites||[];
+if(visiteEdition){
+const i=p.visites.findIndex(x=>x.id===visiteEdition);
+if(i>=0)p.visites[i]=v;
+}else p.visites.unshift(v);
+sauvegarder();
+voir(p.id);
+}
+
+function voirVisite(pid,vid){
+const p=projets.find(x=>x.id===pid);
+const v=p?.visites?.find(x=>x.id===vid);
+if(!v)return;
+const labels={
+date:"Date",technicien:"Technicien",batiment:"Bâtiment",
+couverture:"Couverture",support:"Support / structure",
+etatToiture:"État toiture",acces:"Accessibilité",
+dimensions:"Dimensions / surface",orientation:"Orientation / inclinaison",
+obstacles:"Obstacles / ombrages",alimentation:"Alimentation",
+tableau:"Tableau électrique",equipements:"Onduleurs / batteries",
+cables:"Cheminement des câbles",observations:"Observations constatées",
+verifier:"Informations manquantes / à vérifier",
+reserves:"Réserves / risques",validation:"Validation humaine"
+};
+const z=document.getElementById("details");
+z.innerHTML=`
+<h2>Visite technique</h2>
+<p class="muted">Chantier : ${echapper(p.nom)}</p>
+${Object.entries(labels).map(([k,l])=>`<p class="muted"><strong>${l} :</strong><br>${echapper(v[k]||"Non renseigné").replace(/\n/g,"<br>")}</p>`).join("")}
+<div class="actions">
+<button class="secondary" onclick="editerVisite(${pid},${vid})">MODIFIER</button>
+<button class="danger" onclick="supprimerVisite(${pid},${vid})">SUPPRIMER</button>
+</div>
+<button class="secondary" style="width:100%;margin-top:10px" onclick="voir(${pid})">RETOUR AU CHANTIER</button>`;
+z.classList.remove("hidden");
+z.scrollIntoView({behavior:"smooth"});
+}
+
+function supprimerVisite(pid,vid){
+if(!confirm("Supprimer cette visite ?"))return;
+const p=projets.find(x=>x.id===pid);
+if(p)p.visites=(p.visites||[]).filter(v=>v.id!==vid);
+sauvegarder();
+voir(pid);
 }
 
 afficher();
 
-if("serviceWorker" in navigator){
- window.addEventListener("load",()=>{
-  navigator.serviceWorker.register("./sw.js").catch(()=>{});
- });
+if("serviceWorker"in navigator){
+window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 </script>
 </body>
