@@ -74,7 +74,7 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Mes chantiers</h2><div id="liste"></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.1</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -362,7 +362,7 @@ if(p)p.visites=(p.visites||[]).filter(v=>v.id!==vid);
 if(sauvegarder())voir(pid);
 }
 
-// ALBA DOCUMENTS v0.1 — stockage séparé dans IndexedDB
+// ALBA DOCUMENTS v0.2 — recherche, filtres et aperçu des pièces\nlet albaDocsCourants=[];let albaApercuUrl=null;\n// Stockage séparé dans IndexedDB
 let albaDBPromise=null;
 function ouvrirBaseDocuments(){
  if(!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB indisponible"));
@@ -415,15 +415,51 @@ async function enregistrerDocument(e,pid){
 async function afficherDocuments(pid){
  const z=document.getElementById("documentsChantier");if(!z)return;
  try{
-  const docs=await documentsDuChantier(pid);
-  if(!docs.length){z.innerHTML='<div class="empty">Aucun document pour ce chantier.</div>';return;}
-  z.innerHTML=docs.map(d=>`
-   <div class="visit">
-    <strong>${echapper(d.titre)}</strong><div class="muted">${echapper(d.categorie)} · ${echapper(d.nomFichier)} · ${(d.taille/1024/1024).toFixed(2)} Mo</div>
-    <div class="muted">${echapper(d.description||"Aucune description")}</div>
-    <div class="actions"><button class="secondary" onclick="ouvrirDocument('${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('${d.id}',${pid})">SUPPRIMER</button></div>
-   </div>`).join("");
+  albaDocsCourants=await documentsDuChantier(pid);
+  if(!albaDocsCourants.length){z.innerHTML='<div class="empty">Aucun document pour ce chantier.</div>';return;}
+  z.innerHTML=`
+   <label>Rechercher un document</label>
+   <input id="rechercheDocuments" type="search" placeholder="Titre, fichier ou description..." oninput="filtrerDocuments(${pid})">
+   <label>Filtrer par catégorie</label>
+   <select id="filtreCategorieDocuments" onchange="filtrerDocuments(${pid})">
+    <option value="">Toutes les catégories</option>
+    <option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option>
+   </select>
+   <div id="listeDocuments"></div>
+   <div id="apercuDocument" class="visit hidden"></div>`;
+  filtrerDocuments(pid);
  }catch(err){z.textContent="Lecture des documents impossible sur cet appareil.";}
+}
+function filtrerDocuments(pid){
+ const recherche=(document.getElementById("rechercheDocuments")?.value||"").toLocaleLowerCase("fr");
+ const categorie=document.getElementById("filtreCategorieDocuments")?.value||"";
+ const docs=albaDocsCourants.filter(d=>(!categorie||d.categorie===categorie)&&[d.titre,d.nomFichier,d.description,d.categorie].join(" ").toLocaleLowerCase("fr").includes(recherche));
+ const z=document.getElementById("listeDocuments");if(!z)return;
+ if(!docs.length){z.innerHTML='<div class="empty">Aucun document ne correspond à la recherche.</div>';return;}
+ z.innerHTML=docs.map(d=>`
+  <div class="visit">
+   <strong>${echapper(d.titre)}</strong><div class="muted">${echapper(d.categorie)} · ${echapper(d.nomFichier)} · ${(d.taille/1024/1024).toFixed(2)} Mo</div>
+   <div class="muted">${echapper(d.description||"Aucune description")}</div>
+   <div class="actions"><button class="secondary" onclick="apercuDocument('${d.id}')">APERÇU</button><button class="secondary" onclick="telechargerDocument('${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('${d.id}',${pid})">SUPPRIMER</button></div>
+  </div>`).join("");
+}
+async function apercuDocument(id){
+ try{
+  const d=await recupererDocument(id);if(!d)return;
+  if(albaApercuUrl)URL.revokeObjectURL(albaApercuUrl);
+  albaApercuUrl=URL.createObjectURL(d.fichier);
+  const z=document.getElementById("apercuDocument");if(!z)return;
+  z.classList.remove("hidden");
+  const contenu=d.type==="application/pdf"
+   ? `<iframe title="Aperçu PDF" src="${albaApercuUrl}" style="width:100%;height:65vh;border:0;border-radius:8px;background:white"></iframe>`
+   : `<img src="${albaApercuUrl}" alt="Aperçu du document" style="max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:8px">`;
+  z.innerHTML=`<strong>${echapper(d.titre)}</strong><button class="secondary" style="float:right" onclick="fermerApercuDocument()">FERMER</button><div style="clear:both;margin-top:12px">${contenu}</div>`;
+  z.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }catch(e){alert("Impossible de prévisualiser ce document.");}
+}
+function fermerApercuDocument(){
+ const z=document.getElementById("apercuDocument");if(z){z.classList.add("hidden");z.innerHTML="";}
+ if(albaApercuUrl){URL.revokeObjectURL(albaApercuUrl);albaApercuUrl=null;}
 }
 async function recupererDocument(id){
  const db=await ouvrirBaseDocuments();
