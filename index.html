@@ -319,6 +319,8 @@ main>section.screen-hidden{display:none!important}
 
 
 /* ALBA v60 — personnalisation de l'univers métier */
+.trade-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.trade-tag{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;border:1px solid rgba(104,207,244,.25);background:rgba(38,126,164,.13);color:#9edfff;font-size:10px;font-weight:650}
 .trade-personalization{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.62fr);gap:10px 18px;align-items:center;margin:15px 0;padding:15px;border:1px solid rgba(94,187,226,.2);border-radius:15px;background:linear-gradient(115deg,rgba(13,49,72,.72),rgba(8,28,47,.82))}
 .trade-personalization-copy{display:flex;align-items:center;gap:11px}
 .trade-orbit{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:rgba(38,126,164,.2);border:1px solid rgba(104,207,244,.23);color:#85ddff;font-size:19px}
@@ -552,6 +554,26 @@ return false;
 }
 function echapper(v){
 return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function albaMetiersProjet(p){
+ const list=Array.isArray(p?.metiers)?p.metiers.filter(Boolean):[];
+ const principal=p?.metier;
+ if(!list.length&&principal&&principal!=="Multi-métiers"&&principal!=="Autre")list.push(principal);
+ if(principal==="Multi-métiers"&&!list.length)list.push("Multi-métiers");
+ return [...new Set(list)];
+}
+function albaInterfacesProjet(p){
+ const m=albaMetiersProjet(p),has=(a)=>m.includes(a),out=[];
+ const add=(a,b,titre,question)=>{if(has(a)&&has(b))out.push({titre,question});};
+ add("Photovoltaïque","Couverture","Photovoltaïque ↔ Couverture","Vérifier ensemble l’état et la compatibilité de la couverture, les fixations, les traversées et le maintien de l’étanchéité.");
+ add("Photovoltaïque","Électricité","Photovoltaïque ↔ Électricité","Coordonner l’architecture AC/DC, les protections, les sections et cheminements de câbles, les équipements et les conditions de consignation.");
+ add("Photovoltaïque","Étanchéité","Photovoltaïque ↔ Étanchéité","Examiner les interfaces de fixation et de traversée, les relevés, les zones sensibles et la méthode de préservation de l’étanchéité.");
+ add("Électricité","Maçonnerie","Électricité ↔ Maçonnerie","Repérer les percements, réservations, rebouchages, traversées coupe-feu éventuelles et leur ordre d’exécution.");
+ add("Électricité","Rénovation","Électricité ↔ Rénovation","Coordonner les passages de réseaux, les doublages, l’accessibilité future et l’ordre de fermeture des parois.");
+ add("Couverture","Étanchéité","Couverture ↔ Étanchéité","Définir les limites d’intervention, les raccords, les relevés et la responsabilité de continuité de l’enveloppe.");
+ add("Terrassement","Maçonnerie","Terrassement ↔ Maçonnerie","Coordonner niveaux, plateformes, fouilles, fondations, réseaux enterrés et contrôles avant remblaiement.");
+ add("Photovoltaïque","Maçonnerie","Photovoltaïque ↔ Maçonnerie","Repérer les supports, ancrages, percements et renforcements éventuels ; faire confirmer leur dimensionnement par les responsables compétents.");
+ return out;
 }
 const ALBA_METIER_PREF="alba_metier_reference_v01";
 const ALBA_METIERS_PRATIQUES="alba_metiers_pratiques_v01";
@@ -857,6 +879,7 @@ z.innerHTML=filtrés.map(p=>`
 <div class="muted">${echapper(p.client||"Client non renseigné")}</div>
 <div class="muted">${echapper(p.adresse||"Adresse à renseigner")}</div>
 <div class="muted">${echapper(p.metier)} · ${(p.visites||[]).length} visite(s)</div>
+<div class="trade-tags">${albaMetiersProjet(p).map(m=>`<span class="trade-tag">${echapper(m)}</span>`).join("")}</div>
 <div class="actions">
 <button class="secondary" onclick="voir(${p.id})">OUVRIR LE DOSSIER</button>
 <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
@@ -874,7 +897,13 @@ z.innerHTML=`
 <span class="status">${echapper(p.statut)}</span>
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
-<p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
+<p class="muted"><strong>Métier principal :</strong> ${echapper(p.metier)}</p>
+<div class="trade-tags">${albaMetiersProjet(p).map(m=>`<span class="trade-tag">${echapper(m)}</span>`).join("")}</div>
+<div class="visit" style="margin:12px 0">
+ <div class="section-heading"><strong>ALBA CORE · Interfaces métiers</strong><span class="status">${albaInterfacesProjet(p).length} point(s)</span></div>
+ <p class="muted">Pistes de coordination générées à partir des métiers déclarés. Ce ne sont ni des conflits constatés ni des validations techniques.</p>
+ ${albaInterfacesProjet(p).length?albaInterfacesProjet(p).map(x=>`<div class="visit"><strong>${echapper(x.titre)}</strong><p class="muted">${echapper(x.question)}</p><small class="muted">À examiner et valider par le responsable du chantier.</small></div>`).join(""):'<p class="muted">Aucune interface multi-métier identifiée avec les métiers actuellement déclarés. Cela ne signifie pas qu’aucune interface n’existe.</p>'}
+</div>
 <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
 <div class="visit" style="margin:14px 0">
 <div class="section-heading"><strong>Points de suivi ALBA SMART</strong><span class="status">${alertesDossier.length?alertesDossier.length+" point(s)":"Aucun point détecté"}</span></div>
