@@ -383,7 +383,7 @@ async function documentsDuChantier(pid){
 }
 function formulaireDocument(pid){
  const z=document.getElementById("details");
- z.innerHTML=\`
+ z.innerHTML=`
  <h2>Ajouter un document</h2>
  <p class="muted">ALBA DOCUMENTS · Pièce rattachée à ce chantier</p>
  <form id="documentForm">
@@ -394,7 +394,7 @@ function formulaireDocument(pid){
   <div class="notice">Les documents sont conservés dans le stockage de ce navigateur, sur cet appareil. Ils ne sont pas encore synchronisés avec d'autres appareils ou utilisateurs.</div>
   <button class="primary" type="submit">ENREGISTRER LE DOCUMENT</button>
   <button class="secondary" type="button" onclick="voir(${pid})" style="width:100%;margin-top:9px">ANNULER</button>
- </form>\`;
+ </form>`;
  z.classList.remove("hidden");
  document.getElementById("documentForm").addEventListener("submit",e=>enregistrerDocument(e,pid));
 }
@@ -417,12 +417,12 @@ async function afficherDocuments(pid){
  try{
   const docs=await documentsDuChantier(pid);
   if(!docs.length){z.innerHTML='<div class="empty">Aucun document pour ce chantier.</div>';return;}
-  z.innerHTML=docs.map(d=>\`
+  z.innerHTML=docs.map(d=>`
    <div class="visit">
-    <strong>\${echapper(d.titre)}</strong><div class="muted">\${echapper(d.categorie)} · \${echapper(d.nomFichier)} · \${(d.taille/1024/1024).toFixed(2)} Mo</div>
-    <div class="muted">\${echapper(d.description||"Aucune description")}</div>
-    <div class="actions"><button class="secondary" onclick="ouvrirDocument('\${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('\${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('\${d.id}',${pid})">SUPPRIMER</button></div>
-   </div>\`).join("");
+    <strong>${echapper(d.titre)}</strong><div class="muted">${echapper(d.categorie)} · ${echapper(d.nomFichier)} · ${(d.taille/1024/1024).toFixed(2)} Mo</div>
+    <div class="muted">${echapper(d.description||"Aucune description")}</div>
+    <div class="actions"><button class="secondary" onclick="ouvrirDocument('${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('${d.id}',${pid})">SUPPRIMER</button></div>
+   </div>`).join("");
  }catch(err){z.textContent="Lecture des documents impossible sur cet appareil.";}
 }
 async function recupererDocument(id){
