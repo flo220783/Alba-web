@@ -76,20 +76,20 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <div class="section-heading"><div><div class="hero-kicker">SUIVI OPÉRATIONNEL</div><h2>Mes chantiers</h2></div><span class="section-count" id="projectCount">ALBA</span></div><div id="liste"></div>
 </section>
 <section id="alba-plan" class="card plan-card">
-<div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">BÊTA v0.2</span></div>
+<div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">BÊTA v0.3</span></div>
 <p class="muted">Dessine librement ou construis un plan technique. Les plans sont enregistrés séparément et associés au chantier choisi.</p>
 <label for="planProjet">Chantier associé</label><select id="planProjet"></select>
 <div class="plan-toolbar">
 <label for="planMode">Outil</label><select id="planMode">
-<option value="free">Dessin libre</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option>
+<option value="free">Dessin libre</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option><option value="calibrate">Calibrer l’échelle</option>
 </select>
 <label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20">\n<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
 <div class="plan-actions"><button type="button" class="secondary" id="planUndo">ANNULER</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER</button></div>
 </div>
 <div class="plan-canvas-wrap"><canvas id="planCanvas" aria-label="Zone de dessin ALBA PLAN"></canvas></div>
 <div class="plan-legend"><span>▱ Panneau PV</span><span>□ Obstacle</span><span>↔ Cotation</span><span>Grille indicative</span></div>
-<p id="planStatus" class="muted" role="status">Choisis un chantier puis dessine sur la zone. Les cotes sont estimatives selon la largeur représentée.</p>
-<div class="notice">ALBA PLAN v0.1 est un outil de croquis et de préparation. Les mesures doivent être vérifiées sur site. Ce dessin ne constitue pas un plan d'exécution ni une validation structurelle ou électrique.</div>
+<p id="planStatus" class="muted" role="status">Choisis « Calibrer l’échelle », touche deux points dont tu connais la distance, puis saisis cette distance en mètres.</p>
+<div class="notice">ALBA PLAN v0.3 est un outil de croquis et de préparation. Les mesures doivent être vérifiées sur site. Ce dessin ne constitue pas un plan d'exécution ni une validation structurelle ou électrique.</div>
 </section>
 <section id="espace-visites" class="card">
 <div class="section-heading"><div><div class="hero-kicker">ESPACE DE TRAVAIL</div><h2>Mes visites</h2></div><span class="section-count" id="visitCount">0 VISITE</span></div>
@@ -102,7 +102,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <div id="listeTousDocuments"><div class="empty">Chargement des documents…</div></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v0.2</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v0.3</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -216,23 +216,25 @@ function albaPlanRender(){
  ctx.clearRect(0,0,w,h);ctx.fillStyle="#f4f7fa";ctx.fillRect(0,0,w,h);
  ctx.strokeStyle="#dce5ed";ctx.lineWidth=1;for(let x=0;x<w;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
  const fond=albaPlanCurrent.find(o=>o.type==="background");if(fond&&albaPlanImage&&albaPlanImage.src===fond.src){const ratio=Math.min(w/albaPlanImage.width,h/albaPlanImage.height),iw=albaPlanImage.width*ratio,ih=albaPlanImage.height*ratio;ctx.drawImage(albaPlanImage,(w-iw)/2,(h-ih)/2,iw,ih);}
- albaPlanCurrent.filter(o=>o.type!=="background").forEach(o=>albaPlanDrawObject(ctx,o,w,h));if(albaPlanDrawing)albaPlanDrawObject(ctx,albaPlanDrawing,w,h);
+ albaPlanCurrent.filter(o=>o.type!=="background"&&o.type!=="calibration").forEach(o=>albaPlanDrawObject(ctx,o,w,h));if(albaPlanDrawing)albaPlanDrawObject(ctx,albaPlanDrawing,w,h);
 }
 function albaPlanDrawObject(ctx,o,w,h){
  const x=o.x*w,y=o.y*h,x2=o.x2*w,y2=o.y2*h;ctx.save();ctx.strokeStyle=o.color||"#123b5a";ctx.fillStyle=o.color||"#123b5a";ctx.lineWidth=2;ctx.lineCap="round";ctx.lineJoin="round";
  if(o.type==="free"){ctx.beginPath();(o.points||[]).forEach((p,i)=>{i?ctx.lineTo(p.x*w,p.y*h):ctx.moveTo(p.x*w,p.y*h)});ctx.stroke();}
  if(o.type==="line"){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();}
  if(o.type==="rect"||o.type==="obstacle"||o.type==="panel"){const rw=x2-x,rh=y2-y;ctx.strokeRect(x,y,rw,rh);if(o.type==="obstacle"){ctx.fillStyle="rgba(220,105,48,.15)";ctx.fillRect(x,y,rw,rh);ctx.strokeStyle="#c65b2b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.moveTo(x2,y);ctx.lineTo(x,y2);ctx.stroke();}if(o.type==="panel"){ctx.fillStyle="rgba(28,110,160,.2)";ctx.fillRect(x,y,rw,rh);ctx.strokeStyle="#17618c";for(let k=1;k<3;k++){ctx.beginPath();ctx.moveTo(x+rw*k/3,y);ctx.lineTo(x+rw*k/3,y2);ctx.stroke();}}}
- if(o.type==="dimension"){ctx.strokeStyle="#d47720";ctx.fillStyle="#d47720";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();const a=Math.atan2(y2-y,x2-x),head=7;[0,Math.PI].forEach(t=>{const px=t===0?x2:x,py=t===0?y2:y,ang=a+t;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-head*Math.cos(ang-.45),py-head*Math.sin(ang-.45));ctx.lineTo(px-head*Math.cos(ang+.45),py-head*Math.sin(ang+.45));ctx.closePath();ctx.fill();});const m=Number(document.getElementById("planWidth").value)||20,meters=Math.hypot((x2-x),(y2-y))*m/w;ctx.font="bold 12px sans-serif";ctx.fillText(meters.toFixed(2)+" m",(x+x2)/2+5,(y+y2)/2-7);}
+ if(o.type==="dimension"){ctx.strokeStyle="#d47720";ctx.fillStyle="#d47720";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();const a=Math.atan2(y2-y,x2-x),head=7;[0,Math.PI].forEach(t=>{const px=t===0?x2:x,py=t===0?y2:y,ang=a+t;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-head*Math.cos(ang-.45),py-head*Math.sin(ang-.45));ctx.lineTo(px-head*Math.cos(ang+.45),py-head*Math.sin(ang+.45));ctx.closePath();ctx.fill();});const cal=albaPlanCurrent.find(o=>o.type==="calibration");const meters=cal?Math.hypot((x2-x)*w,(y2-y)*h)/cal.pxPerMeter:Math.hypot((x2-x),(y2-y))*(Number(document.getElementById("planWidth").value)||20)/w;ctx.font="bold 12px sans-serif";ctx.fillText(meters.toFixed(2)+" m",(x+x2)/2+5,(y+y2)/2-7);}
  ctx.restore();
 }
 function albaPlanPoint(e){const r=albaPlanCanvas().getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};}
+function albaPlanUpdateScale(){const cal=albaPlanCurrent.find(o=>o.type==="calibration"),z=document.getElementById("planScaleInfo");if(z)z.textContent=cal?"Échelle calibrée : "+cal.pxPerMeter.toFixed(1)+" pixels/m · référence "+cal.knownDistance+" m.":"Échelle non calibrée : cotations indicatives."; }
 function albaPlanInit(){
  const c=albaPlanCanvas();if(!c||albaPlanCanvasReady)return;albaPlanCanvasReady=true;
  const select=document.getElementById("planProjet");select.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
- function load(){albaPlanProject=select.value;const all=albaPlanLoadAll();albaPlanCurrent=(all[albaPlanProject]||[]);const fond=albaPlanCurrent.find(o=>o.type==="background");albaPlanImage=null;if(fond){const img=new Image();img.onload=()=>{albaPlanImage=img;albaPlanRender();};img.src=fond.src;}albaPlanRender();document.getElementById("planStatus").textContent=albaPlanProject?"Plan chargé. Les modifications doivent être enregistrées.":"Aucun chantier disponible.";}
+ function load(){albaPlanProject=select.value;const all=albaPlanLoadAll();albaPlanCurrent=(all[albaPlanProject]||[]);const fond=albaPlanCurrent.find(o=>o.type==="background");albaPlanImage=null;if(fond){const img=new Image();img.onload=()=>{albaPlanImage=img;albaPlanRender();};img.src=fond.src;}albaPlanRender();albaPlanUpdateScale();document.getElementById("planStatus").textContent=albaPlanProject?"Plan chargé. Les modifications doivent être enregistrées.":"Aucun chantier disponible.";}
  select.addEventListener("change",load);
- c.addEventListener("pointerdown",e=>{if(!select.value){alert("Crée ou sélectionne d'abord un chantier.");return;}e.preventDefault();c.setPointerCapture(e.pointerId);const p=albaPlanPoint(e),type=document.getElementById("planMode").value;albaPlanDrawing=type==="free"?{type:"free",points:[p]}:{type,x:p.x,y:p.y,x2:p.x,y2:p.y};albaPlanRender();});
+ let albaCalibrationPoint=null;
+ c.addEventListener("pointerdown",e=>{if(!select.value){alert("Crée ou sélectionne un chantier.");return;}e.preventDefault();const p=albaPlanPoint(e),type=document.getElementById("planMode").value;if(type==="calibrate"){if(!albaCalibrationPoint){albaCalibrationPoint=p;document.getElementById("planStatus").textContent="Premier point choisi. Touche le second point connu.";return;}const p1=albaCalibrationPoint,p2=p;albaCalibrationPoint=null;const r=c.getBoundingClientRect(),pixels=Math.hypot((p2.x-p1.x)*r.width,(p2.y-p1.y)*r.height);const saisie=prompt("Distance réelle entre les deux points (mètres) :");const distance=Number(String(saisie||"").replace(",","."));if(!Number.isFinite(distance)||distance<=0||pixels<2){document.getElementById("planStatus").textContent="Calibration annulée ou distance invalide.";return;}albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="calibration");albaPlanCurrent.push({type:"calibration",p1,p2,knownDistance:distance,pxPerMeter:pixels/distance});albaPlanRender();albaPlanUpdateScale();document.getElementById("planStatus").textContent="Échelle calibrée. Enregistre le plan pour conserver cette calibration.";return;}c.setPointerCapture(e.pointerId);albaPlanDrawing=type==="free"?{type:"free",points:[p]}:{type,x:p.x,y:p.y,x2:p.x,y2:p.y};albaPlanRender();});
  c.addEventListener("pointermove",e=>{if(!albaPlanDrawing)return;e.preventDefault();const p=albaPlanPoint(e);if(albaPlanDrawing.type==="free")albaPlanDrawing.points.push(p);else{albaPlanDrawing.x2=p.x;albaPlanDrawing.y2=p.y;}albaPlanRender();});
  const end=()=>{if(!albaPlanDrawing)return;albaPlanCurrent.push(albaPlanDrawing);albaPlanDrawing=null;albaPlanRender();document.getElementById("planStatus").textContent="Élément ajouté au croquis. Pense à enregistrer.";};
  c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
@@ -240,8 +242,8 @@ function albaPlanInit(){
  document.getElementById("planClear").onclick=()=>{if(confirm("Effacer tous les éléments de ce plan ?")){albaPlanCurrent=[];albaPlanRender();}};
  document.getElementById("planSave").onclick=()=>{if(!albaPlanProject){alert("Sélectionne un chantier.");return;}const all=albaPlanLoadAll();all[albaPlanProject]=albaPlanCurrent;try{albaPlanSaveAll(all);document.getElementById("planStatus").textContent="Plan enregistré sur cet appareil."; }catch(e){alert("Enregistrement impossible : stockage local plein.");}};
  document.getElementById("planWidth").addEventListener("change",albaPlanRender);
- document.getElementById("planPhoto").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Choisis une image.");return;}const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const max=1400,ratio=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*ratio);canvas.height=Math.round(img.height*ratio);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);const src=canvas.toDataURL("image/jpeg",.68);albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background");albaPlanCurrent.unshift({type:"background",src});const fond=new Image();fond.onload=()=>{albaPlanImage=fond;albaPlanRender();};fond.src=src;URL.revokeObjectURL(url);document.getElementById("planStatus").textContent="Photo ajoutée comme fond. Enregistre le plan pour la conserver.";};img.onerror=()=>{URL.revokeObjectURL(url);alert("Impossible de lire cette image.");};img.src=url;});
- document.getElementById("planRemovePhoto").onclick=()=>{albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background");albaPlanImage=null;albaPlanRender();document.getElementById("planStatus").textContent="Fond photo retiré. Enregistre pour confirmer.";};
+ document.getElementById("planPhoto").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Choisis une image.");return;}const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const max=1400,ratio=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*ratio);canvas.height=Math.round(img.height*ratio);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);const src=canvas.toDataURL("image/jpeg",.68);albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background"&&o.type!=="calibration");albaPlanCurrent.unshift({type:"background",src});albaPlanUpdateScale();const fond=new Image();fond.onload=()=>{albaPlanImage=fond;albaPlanRender();};fond.src=src;URL.revokeObjectURL(url);document.getElementById("planStatus").textContent="Photo ajoutée comme fond. Enregistre le plan pour la conserver.";};img.onerror=()=>{URL.revokeObjectURL(url);alert("Impossible de lire cette image.");};img.src=url;});
+ document.getElementById("planRemovePhoto").onclick=()=>{albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background"&&o.type!=="calibration");albaPlanImage=null;albaPlanRender();albaPlanUpdateScale();document.getElementById("planStatus").textContent="Fond photo retiré. Enregistre pour confirmer.";};
 
  load();albaPlanSize();window.addEventListener("resize",albaPlanSize);
 }
