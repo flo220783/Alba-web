@@ -596,7 +596,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20"><p class="muted" id="planScaleInfo">Échelle non calibrée : cotations indicatives.</p>
 <label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
 </div></details>
-<div class="plan-actions"><button type="button" class="secondary" id="planUndo">↶ ANNULER</button><button type="button" class="secondary" id="planDelete">SUPPRIMER L’ÉLÉMENT</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER LE PLAN</button></div>
+<div class="plan-actions"><button type="button" class="secondary" id="planUndo">↶ ANNULER</button><button type="button" class="secondary" id="planDelete">SUPPRIMER L’ÉLÉMENT</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="secondary" id="planCostLink">€ CHIFFRER L’ÉLÉMENT SÉLECTIONNÉ</button><button type="button" class="primary" id="planSave">ENREGISTRER LE PLAN</button></div>
 </div></div>
 <div class="plan-actions"><button type="button" class="secondary" id="planZoomOut">− ZOOM</button><button type="button" class="secondary" id="planZoomIn">+ ZOOM</button><button type="button" class="secondary" id="planZoomReset">RÉINITIALISER LA VUE</button><span id="planZoomInfo" class="muted">100 %</span></div><div class="plan-canvas-wrap"><canvas id="planCanvas" aria-label="Zone de dessin ALBA PLAN"></canvas></div>
 <div class="plan-legend"><span style="color:#1769aa">■ Bleu : photovoltaïque</span><span style="color:#d62828">■ Rouge : électricité</span><span style="color:#e87524">■ Orange : obstacles</span><span style="color:#94a3b8">■ Gris : existant</span><span style="color:#d49b16">■ Jaune : cotations</span><span style="color:#16a36a">■ Vert : validé</span></div>
@@ -911,8 +911,27 @@ function albaPlanDrawObject(ctx,o,w,h){
 function albaPlanPoint(e){const r=albaPlanCanvas().getBoundingClientRect(),sx=(e.clientX-r.left-albaPlanOffset.x)/albaPlanZoom,sy=(e.clientY-r.top-albaPlanOffset.y)/albaPlanZoom;return{x:Math.max(0,Math.min(1,sx/r.width)),y:Math.max(0,Math.min(1,sy/r.height))};}
 function albaPlanZoomSet(z){albaPlanZoom=Math.max(1,Math.min(4,z));const el=document.getElementById("planZoomInfo");if(el)el.textContent=Math.round(albaPlanZoom*100)+" %";albaPlanRender();}
 function albaPlanUpdateScale(){const cal=albaPlanCurrent.find(o=>o.type==="calibration"),z=document.getElementById("planScaleInfo");if(z)z.textContent=cal?"Échelle calibrée : "+cal.pxPerMeter.toFixed(1)+" pixels/m · référence "+cal.knownDistance+" m.":"Échelle non calibrée : cotations indicatives."; }
+function albaPlanSendToCost(){
+ const p=projets.find(v=>String(v.id)===String(albaPlanProject)),o=albaPlanCurrent[albaPlanSelectedIndex],canvas=albaPlanCanvas(),cal=albaPlanCurrent.find(v=>v.type==="calibration"&&Number(v.pxPerMeter)>0);
+ if(!p){alert("Sélectionne un chantier dans ALBA PLAN.");return;}
+ if(!o||!["wall","room","rect","panel","obstacle"].includes(o.type)){alert("Sélectionne un mur, une pièce ou une surface dans le plan.");return;}
+ if(!cal){alert("Calibre d'abord l'échelle du plan avec une distance connue.");return;}
+ const w=Math.abs((Number(o.x2)-Number(o.x||0))*canvas.clientWidth)/cal.pxPerMeter;
+ const h=Math.abs((Number(o.y2)-Number(o.y||0))*canvas.clientHeight)/cal.pxPerMeter;
+ let quantity,unit,label,lot="Autre";
+ if(o.type==="wall"){quantity=Math.hypot(w,h);unit="ml";label="Mur — métrage issu du plan";}
+ else{quantity=w*h;unit="m²";label=(o.type==="room"?"Surface de pièce":o.type==="panel"?"Surface panneaux photovoltaïques":o.type==="obstacle"?"Surface obstacle":"Surface rectangulaire")+" — métrage issu du plan";}
+ if(!Number.isFinite(quantity)||quantity<=0){alert("Métré impossible : vérifie la géométrie et l'échelle.");return;}
+ if(o.type==="panel")lot="Photovoltaïque";else if(o.type==="wall")lot="Gros œuvre";else if(o.type==="room"||o.type==="rect")lot="Plâtrerie / isolation";
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ p.chiffrage.push({id:Date.now(),type:"material",lot,designation:label,quantite:Number(quantity.toFixed(2)),unite:unit,prix:0,tva:20,source:"ALBA PLAN",sourceObjet:o.id||o.type,fiabilite:"métré calculé depuis plan calibré — à vérifier"});
+ if(!sauvegarder()){p.chiffrage.pop();return;}
+ alert("Métré ajouté au chiffrage avec un prix unitaire à renseigner. Vérifie la quantité avant devis.");
+ albaAfficherEcran("cost");const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(p.id);albaCostRender();}
+}
 function albaPlanInit(){
  const c=albaPlanCanvas();if(!c||albaPlanCanvasReady)return;albaPlanCanvasReady=true;
+ document.getElementById("planCostLink")?.addEventListener("click",albaPlanSendToCost);
  const select=document.getElementById("planProjet");select.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
  function load(){albaPlanProject=select.value;const all=albaPlanLoadAll();albaPlanCurrent=(all[albaPlanProject]||[]);const fond=albaPlanCurrent.find(o=>o.type==="background");albaPlanImage=null;if(fond){const img=new Image();img.onload=()=>{albaPlanImage=img;albaPlanRender();};img.src=fond.src;}albaPlanRender();albaPlanUpdateScale();document.getElementById("planStatus").textContent=albaPlanProject?"Plan chargé. Les modifications doivent être enregistrées.":"Aucun chantier disponible.";}
  select.addEventListener("change",load);
