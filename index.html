@@ -76,7 +76,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <div class="section-heading"><div><div class="hero-kicker">SUIVI OPÉRATIONNEL</div><h2>Mes chantiers</h2></div><span class="section-count" id="projectCount">ALBA</span></div><div id="liste"></div>
 </section>
 <section id="alba-plan" class="card plan-card">
-<div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">BÊTA v0.1</span></div>
+<div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">BÊTA v0.2</span></div>
 <p class="muted">Dessine librement ou construis un plan technique. Les plans sont enregistrés séparément et associés au chantier choisi.</p>
 <label for="planProjet">Chantier associé</label><select id="planProjet"></select>
 <div class="plan-toolbar">
@@ -102,7 +102,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <div id="listeTousDocuments"><div class="empty">Chargement des documents…</div></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v0.1</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v0.2</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -203,7 +203,7 @@ async function afficherEspacesTravail(){
 }
 
 
-/* ALBA PLAN v0.1 — croquis vectoriels tactiles, stockage local séparé */
+/* ALBA PLAN v0.2 — photo de fond et croquis vectoriels tactiles, stockage local séparé */
 const ALBA_PLAN_KEY="alba_plans_v01";
 let albaPlanItems=[],albaPlanCurrent=[],albaPlanProject=null,albaPlanDrawing=null,albaPlanCanvasReady=false,albaPlanImage=null;
 function albaPlanLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_PLAN_KEY)||"{}")}catch(e){return {};}}
