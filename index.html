@@ -510,6 +510,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="visit3dProject">Chantier associé</label><select id="visit3dProject"></select>
 <div class="visit" id="visit3dLocationCard"><strong>REPÉRAGE DU CHANTIER</strong><p class="muted">Sélectionne un chantier pour afficher son emplacement cartographique.</p></div>
 <div class="notice"><strong>PRÉPARATION DU RELEVÉ · MÉTHODE ALBA</strong><p class="muted">1. Repère le bâtiment sur MAPS. 2. Capture les façades, accès et zones utiles avec le téléphone. 3. Mesure sur place les longueurs, largeurs, hauteurs et ouvertures. 4. Positionne chaque zone avec le même point d’origine. 5. Note les équipements et le cheminement électrique envisagé.</p><p class="muted">Les images satellite et les photos aident au repérage, mais ne remplacent jamais les mesures terrain ni les vérifications de structure et d’accès.</p></div>
+<div class="notice"><strong>JEU D’ESSAI ALBA</strong><p class="muted">Crée un chantier fictif complet avec plusieurs zones positionnées pour tester le plan 2D, le volume 3D et les relations spatiales. Aucune donnée réelle de client ou de chantier.</p><button type="button" class="secondary" onclick="albaCreerTestNumero1()">CRÉER TEST NUMÉRO 1</button></div>
 <label for="visit3dZone">Pièce / zone visitée *</label><input id="visit3dZone" maxlength="80" placeholder="Ex. : garage, séjour, combles, toiture..." />
 <div class="form-grid">
 <div><label for="visit3dLength">Longueur (m)</label><input id="visit3dLength" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
@@ -913,6 +914,26 @@ function albaPlanInit(){
 
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
+function albaCreerTestNumero1(){
+ const nom="TEST NUMÉRO 1";
+ const existant=projets.find(p=>p.nom===nom);
+ if(existant){document.getElementById("visit3dProject").value=String(existant.id);albaVisit3DRefresh();albaVisit3DLocalisation();alert("TEST NUMÉRO 1 existe déjà. Je l’ai sélectionné.");return;}
+ const id="ALBA-TEST-001-"+Date.now();
+ const p={id,nom,client:"Client fictif — démonstration",adresse:"Site fictif — aucune adresse réelle",metier:"Photovoltaïque",metiers:["Photovoltaïque","Électricité","Couverture"],statut:"À préparer",notes:"CHANTIER DE DÉMONSTRATION — données, dimensions, équipements et cheminements entièrement fictifs. Ne pas utiliser pour une étude, un devis ou une exécution réelle.",visites:[],anomalies:[],journal:[{date:new Date().toISOString(),texte:"Création du jeu d’essai TEST NUMÉRO 1."}],coordination:[],planningInterventions:[],localisation:null};
+ projets.unshift(p);
+ if(!sauvegarder()){projets=projets.filter(x=>x.id!==id);return;}
+ const date=new Date().toISOString();
+ const zones=[
+ {zone:"Garage — tableau et onduleur",longueur:6,largeur:4,hauteur:2.5,x:0,y:0,ouverture:{type:"door",mur:"front",largeur:0.9,hauteur:2.1,position:1},equipements:"Tableau électrique existant (fictif). Emplacement onduleur et batterie envisagé sur mur technique.",cheminement:"Départ tableau → goulotte en plafond → traversée vers couloir.",notes:"Dimensions fictives de démonstration, à mesurer."},
+ {zone:"Couloir — cheminement intérieur",longueur:5,largeur:1.5,hauteur:2.5,x:6,y:1.25,ouverture:{type:"door",mur:"side",largeur:0.83,hauteur:2.04,position:0.5},equipements:"Aucun équipement prévu.",cheminement:"Goulotte rouge représentée à titre d’exemple, garage vers combles.",notes:"Passage et traversées à vérifier."},
+ {zone:"Séjour — zone de passage",longueur:5,largeur:4,hauteur:2.5,x:11,y:0,ouverture:{type:"window",mur:"front",largeur:1.2,hauteur:1.15,position:1.5},equipements:"Aucun équipement PV prévu.",cheminement:"Aucun câble prévu dans cette pièce dans ce scénario.",notes:"Zone ajoutée pour tester les relations entre volumes."},
+ {zone:"Combles — arrivée toiture",longueur:8,largeur:6,hauteur:2.2,x:6,y:4,ouverture:{type:"velux",mur:"roof",largeur:0.78,hauteur:0.98,position:2},equipements:"Passage technique et arrivée des câbles DC à étudier.",cheminement:"Combles → traversée vers garage, parcours exact à confirmer.",notes:"Structure, ventilation, accès et sécurité non étudiés."}
+ ].map((z,i)=>({id:id+"-Z"+(i+1),date,localisation:null,zone:z.zone,source:"Croquis",longueur:z.longueur,largeur:z.largeur,hauteur:z.hauteur,toiture:"gable",surelevation:0.8,position:{x:z.x,y:z.y},ouverture:z.ouverture,equipements:z.equipements,cheminement:z.cheminement,notes:z.notes+" Donnée fictive."}));
+ const all=albaVisit3DLoadAll();all[id]=zones;albaVisit3DSaveAll(all);
+ const sel=document.getElementById("visit3dProject");if(sel)sel.value=String(id);
+ albaVisit3DRefresh();albaVisit3DLocalisation();
+ alert("TEST NUMÉRO 1 créé avec 4 zones fictives. Ouvre le plan 2D, le volume 3D et les relations spatiales pour tester ALBA.");
+}
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
 function albaVisit3DLocalisation(){const host=document.getElementById("visit3dLocationCard"),pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid));if(!host)return;if(!p){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Sélectionne un chantier pour afficher son emplacement cartographique.</p>";return;}if(!p.localisation){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Aucune position MAPS enregistrée dans ce dossier.</p><button class=\"secondary\" onclick=\"albaMapsAssocierDepuisDossier("+p.id+")\">AJOUTER UN REPÉRAGE DANS MAPS</button>";return;}const l=p.localisation;host.innerHTML="<strong>REPÉRAGE DU CHANTIER · "+echapper(p.nom)+"</strong><p class=\"muted\">Latitude : "+Number(l.lat).toFixed(6)+" · Longitude : "+Number(l.lon).toFixed(6)+"</p><p class=\"muted\">Cette position sert de repère géographique au relevé. Elle ne fournit pas les dimensions ni la géométrie du bâtiment.</p><button class=\"secondary\" onclick=\"albaMapsOuvrirProjet("+p.id+")\">VOIR LE CHANTIER SUR MAPS</button>";}
