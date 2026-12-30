@@ -544,8 +544,9 @@ async function importerSauvegarde(){
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Échec IndexedDB"));tx.onabort=()=>reject(tx.error||new Error("Restauration annulée"));
   });
   projets=data.projets;
+  albaPlanSaveAll(nouveauxPlans);
   afficher();
-  alert("Restauration terminée. Les chantiers, visites, photos et documents ont été restaurés.");
+  alert("Restauration terminée. Les chantiers, visites, photos, documents et plans ont été restaurés.");
  }catch(e){
   if(ancienneValeurLue&&nouvelleValeurEcrite){
    try{
