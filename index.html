@@ -595,7 +595,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </main>
 <footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v1.0</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 const CLE="alba_projects_v02";
@@ -1024,7 +1024,7 @@ function alba3DConstruire(host,items){
  if(alba3DState&&alba3DState.renderer){try{alba3DState.controls?.dispose();alba3DState.renderer.dispose();}catch(e){}alba3DState=null;}
  const valid=(items||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0&&Number(v.hauteur)>0);
  if(!valid.length){host.innerHTML='<div class="muted">Renseigne longueur, largeur et hauteur pour chaque zone afin de construire la maquette 3D.</div>';return;}
- if(!window.THREE||!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D n’a pas pu être chargé. Vérifie la connexion internet puis recharge ALBA.</div>';return;}
+ if(!window.THREE){host.innerHTML='<div class="muted">La bibliothèque Three.js ne répond pas. Vérifie la connexion internet ou le chargement du CDN.</div>';return;}if(!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D est chargé, mais ses commandes de rotation ne répondent pas. Le module OrbitControls est indisponible.</div>';return;}
  host.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">RECADRER LA MAQUETTE</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer · deux doigts pour déplacer</span></div><div id="alba3DCanvas" style="height:360px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Maquette volumétrique indicative issue des dimensions saisies. Les zones sont indépendantes : murs, ouvertures et raccords ne sont pas encore modélisés.</p>';
  const canvasHost=host.querySelector("#alba3DCanvas");
  let scene,camera,renderer,controls;
