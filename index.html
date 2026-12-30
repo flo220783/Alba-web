@@ -74,7 +74,7 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Mes chantiers</h2><div id="liste"></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.2</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -230,7 +230,12 @@ ${zone("Emplacement envisagé des onduleurs / batteries","equipements",v.equipem
 ${zone("Cheminement des câbles toiture → équipements → tableau","cables",v.cables||"","Parcours envisagé, traversées, longueurs à relever…")}
 <div class="section-title">4 · PHOTOGRAPHIES DU CHANTIER</div>
 <p class="muted">Ajoute jusqu'à 6 photos à cette visite. Les anciennes photos sont conservées lors d'une modification.</p>
-<input id="v_photos" type="file" accept="image/*" capture="environment" multiple>
+<div class="actions">
+<button class="secondary" type="button" onclick="document.getElementById('v_photos_camera').click()">📷 PRENDRE UNE PHOTO</button>
+<button class="secondary" type="button" onclick="document.getElementById('v_photos_gallery').click()">🖼️ CHOISIR DANS LA GALERIE</button>
+</div>
+<input id="v_photos_camera" type="file" accept="image/*" capture="environment" multiple class="hidden">
+<input id="v_photos_gallery" type="file" accept="image/*" multiple class="hidden">
 <div id="photosApercu" class="photos"></div>
 <div class="notice">Les photos sont compressées puis enregistrées sur ce téléphone avec la visite. Ne ferme pas la page pendant l'enregistrement.</div>
 <div class="section-title">5 · CONSTATS ET VALIDATIONS</div>
@@ -244,8 +249,11 @@ ${choix("État de validation humaine","validation",["Non validée","À compléte
 </form>`;
 z.classList.remove("hidden");
 z.scrollIntoView({behavior:"smooth"});
-const input=document.getElementById("v_photos");
-input.addEventListener("change",()=>previsualiserPhotos(input.files,v.photos||[]));
+const cameraInput=document.getElementById("v_photos_camera");
+const galleryInput=document.getElementById("v_photos_gallery");
+const actualiserApercu=()=>previsualiserPhotos([...cameraInput.files,...galleryInput.files],v.photos||[]);
+cameraInput.addEventListener("change",actualiserApercu);
+galleryInput.addEventListener("change",actualiserApercu);
 previsualiserPhotos([],v.photos||[]);
 document.getElementById("visitForm").addEventListener("submit",enregistrerVisite);
 }
@@ -293,7 +301,10 @@ const v={id:visiteEdition||Date.now()};
 ids.forEach(k=>v[k]=document.getElementById("v_"+k)?.value.trim()||"");
 const ancienne=p.visites?.find(x=>x.id===visiteEdition);
 v.photos=ancienne?.photos||[];
-const fichiers=Array.from(document.getElementById("v_photos")?.files||[]);
+const fichiers=[
+...Array.from(document.getElementById("v_photos_camera")?.files||[]),
+...Array.from(document.getElementById("v_photos_gallery")?.files||[])
+];
 if(v.photos.length+fichiers.length>6){
 alert("Maximum 6 photos par visite. Retire des photos avant de continuer.");return;
 }
