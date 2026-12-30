@@ -1,0 +1,13 @@
+{
+  "name": "ALBA — Intelligence technique",
+  "short_name": "ALBA",
+  "description": "L’intelligence au service du terrain.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#081629",
+  "theme_color": "#0b1c33",
+  "icons": []
+}
