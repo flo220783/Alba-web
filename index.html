@@ -585,13 +585,62 @@ function albaPointsCoordinationProjet(p){
  if(has("Photovoltaïque")&&has("Maçonnerie"))add("pv-macon-supports","Supports et ancrages","Études avant exécution","Faire vérifier les supports, ancrages, percements et éventuels renforcements ; le dimensionnement reste à confirmer par les personnes compétentes.");
  return out;
 }
+
+function albaRendrePlanningInterventions(p){
+ const items=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+ if(!items.length)return '<p class="muted">Aucune intervention ajoutée au planning.</p>';
+ return items.map(x=>{
+  const st=x.statut||"À planifier";let action="";
+  const id=JSON.stringify(x.id);
+  if(st==="À planifier")action='<button class="secondary" onclick="albaPlanifierIntervention('+p.id+','+id+')">PLANIFIER</button>';
+  else if(st==="Planifiée")action='<button class="secondary" onclick="albaMarquerInterventionRealisee('+p.id+','+id+')">MARQUER RÉALISÉE</button>';
+  else if(st==="Réalisée — à valider")action='<button class="secondary" onclick="albaValiderIntervention('+p.id+','+id+')">VALIDER L’ÉTAPE</button>';
+  return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+echapper(st)+'</span></div><p class="muted">'+echapper(x.etape||"Étape à préciser")+'</p>'+(x.responsable?'<small class="muted">Responsable : '+echapper(x.responsable)+'</small>':'')+(x.datePrevue?'<small class="muted"> · Date prévue : '+echapper(x.datePrevue)+'</small>':'')+(x.realiseePar?'<p class="muted">Réalisée par '+echapper(x.realiseePar)+' · '+echapper(x.dateRealisation||"")+'</p>':'')+(x.valideePar?'<p class="muted">Validée par '+echapper(x.valideePar)+' · '+echapper(x.dateValidation||"")+'</p>':'')+(action?'<div class="actions">'+action+'</div>':'')+'</div>';
+ }).join("");
+}
+function albaAjouterAuPlanning(id,pointId){
+ const p=projets.find(x=>x.id===id);if(!p)return;
+ const point=albaPointsCoordinationProjet(p).find(x=>x.id===pointId);if(!point)return;
+ p.planningInterventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+ if(p.planningInterventions.some(x=>x.id===pointId)){alert("Cette étape est déjà au planning.");return;}
+ p.planningInterventions.push({id:point.id,titre:point.titre,etape:point.etape,statut:"À planifier",dateAjout:new Date().toLocaleDateString("fr-FR")});
+ p.journal=Array.isArray(p.journal)?p.journal:[];
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape ajoutée au planning : "+point.titre});
+ sauvegarder();voir(id);
+}
+function albaPlanifierIntervention(id,pointId){
+ const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const nom=prompt("Responsable de cette intervention :");if(!nom?.trim())return;
+ const date=prompt("Date prévue (JJ/MM/AAAA) :");if(!date?.trim())return;
+ if(!/^\d{2}\/\d{2}\/\d{4}$/.test(date.trim())){alert("Format attendu : JJ/MM/AAAA.");return;}
+ x.responsable=nom.trim();x.datePrevue=date.trim();x.statut="Planifiée";
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention planifiée : "+x.titre+" — "+x.datePrevue});
+ sauvegarder();voir(id);
+}
+function albaMarquerInterventionRealisee(id,pointId){
+ const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const nom=prompt("Personne ayant réalisé l’intervention :");if(!nom?.trim())return;
+ if(!confirm("Confirmer : réalisée, en attente de validation ?"))return;
+ x.realiseePar=nom.trim();x.dateRealisation=new Date().toLocaleDateString("fr-FR");x.statut="Réalisée — à valider";
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention déclarée réalisée : "+x.titre});
+ sauvegarder();voir(id);
+}
+function albaValiderIntervention(id,pointId){
+ const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const nom=prompt("Responsable qui valide cette étape :");if(!nom?.trim())return;
+ if(!confirm("Confirmer la validation humaine de cette étape ?"))return;
+ x.valideePar=nom.trim();x.dateValidation=new Date().toLocaleDateString("fr-FR");x.statut="Validée par responsable";
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape validée par "+x.valideePar+" : "+x.titre});
+ sauvegarder();voir(id);
+}
+
 function albaRendreCoordination(p){
  const points=albaPointsCoordinationProjet(p),suivis=Array.isArray(p.coordination)?p.coordination:[];
  if(!points.length)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
  return points.map(x=>{
   const v=suivis.find(y=>y.id===x.id)||{};
   const valide=v.statut==="Validé par le responsable";
-  return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+(valide?"Validé":"À examiner")+'</span></div><small class="muted">'+echapper(x.etape)+'</small><p class="muted">'+echapper(x.question)+'</p>'+(valide?'<p class="muted">Validé par '+echapper(v.validePar||"Non renseigné")+' · '+echapper(v.dateValidation||"")+'</p>':'<button class="secondary" style="width:100%" onclick="albaValiderCoordination('+p.id+',\''+x.id+'\')">VALIDER CE POINT APRÈS EXAMEN</button>')+(v.note?'<p class="muted">Note : '+echapper(v.note)+'</p>':'')+'</div>';
+  return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+(valide?"Validé":"À examiner")+'</span></div><small class="muted">'+echapper(x.etape)+'</small><p class="muted">'+echapper(x.question)+'</p>'+(valide?'<p class="muted">Validé par '+echapper(v.validePar||"Non renseigné")+' · '+echapper(v.dateValidation||"")+'</p>':'<button class="secondary" style="width:100%" onclick="albaValiderCoordination('+p.id+',\''+x.id+'\')">VALIDER CE POINT APRÈS EXAMEN</button>')+(v.note?'<p class="muted">Note : '+echapper(v.note)+'</p>':'')+'<button class="secondary" style="width:100%" onclick="albaAjouterAuPlanning('+p.id+','+JSON.stringify(x.id)+')">AJOUTER AU PLANNING</button>'+'</div>';
  }).join("");
 }
 const ALBA_METIER_PREF="alba_metier_reference_v01";
@@ -682,7 +731,8 @@ notes:document.getElementById("notes").value.trim(),
 visites:ancien?.visites||[],
 anomalies:ancien?.anomalies||[],
 journal:ancien?.journal||[],
-coordination:ancien?.coordination||[]
+coordination:ancien?.coordination||[],
+planningInterventions:ancien?.planningInterventions||[]
 };
 if(!p.nom)return;
 if(edition){
@@ -935,7 +985,7 @@ z.innerHTML=`
  <p class="muted">Repères proposés selon les métiers déclarés : dépendances possibles, préparation, ordre d’intervention à confirmer et contrôles. Chaque point doit être examiné par l’équipe ; ALBA ne prescrit pas de séquence universelle.</p>
  ${albaRendreCoordination(p)}
 </div>
-<p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
+<div class="visit" style="margin:12px 0"><div class="section-heading"><strong>ALBA PLANIFICATION · Interventions</strong><span class="status">${(p.planningInterventions||[]).length} étape(s)</span></div><p class="muted">Les étapes sont ajoutées volontairement depuis les points de coordination. Les dates, responsables et validations sont renseignés par l’équipe ; ALBA ne fixe pas automatiquement l’ordre réglementaire des travaux.</p>${albaRendrePlanningInterventions(p)}</div><p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
 <div class="visit" style="margin:14px 0">
 <div class="section-heading"><strong>Points de suivi ALBA SMART</strong><span class="status">${alertesDossier.length?alertesDossier.length+" point(s)":"Aucun point détecté"}</span></div>
 <p class="muted">${alertesDossier.length?"Des éléments méritent ton attention dans ce dossier. Le détail reste masqué tant que tu ne le demandes pas.":"Aucun point de suivi détecté dans les informations enregistrées."}</p>
