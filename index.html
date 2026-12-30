@@ -925,7 +925,7 @@ z.innerHTML=`
  ${albaInterfacesProjet(p).length?albaInterfacesProjet(p).map(x=>`<div class="visit"><strong>${echapper(x.titre)}</strong><p class="muted">${echapper(x.question)}</p><small class="muted">À examiner et valider par le responsable du chantier.</small></div>`).join(""):'<p class="muted">Aucune interface multi-métier identifiée avec les métiers actuellement déclarés. Cela ne signifie pas qu’aucune interface n’existe.</p>'}
 </div>
 <div class="visit" style="margin:12px 0">
- <div class="section-heading"><strong>ALBA CORE · Coordination du chantier</strong><span class="status">'${albaPointsCoordinationProjet(p).length} point(s)'</span></div>
+ <div class="section-heading"><strong>ALBA CORE · Coordination du chantier</strong><span class="status">${albaPointsCoordinationProjet(p).length} point(s)</span></div>
  <p class="muted">Repères proposés selon les métiers déclarés : dépendances possibles, préparation, ordre d’intervention à confirmer et contrôles. Chaque point doit être examiné par l’équipe ; ALBA ne prescrit pas de séquence universelle.</p>
  ${albaRendreCoordination(p)}
 </div>
