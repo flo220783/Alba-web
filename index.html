@@ -50,6 +50,9 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Tableau de bord chantier</h2>
 <p class="muted">Gérez vos projets et rattachez les visites techniques à chaque chantier.</p>
 <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
+<div class="section-title">ALBA SMART · VEILLE CHANTIER</div>
+<div id="albaSmart" class="visit"><p class="muted">Analyse des chantiers en cours…</p></div>
+<button class="secondary" style="width:100%" onclick="actualiserSMART()">ACTUALISER L'ANALYSE</button>
 <div class="section-title">PROTECTION DES DONNÉES</div>
 <p class="muted">Crée une copie de sécurité de tes chantiers, visites, photos et documents pour pouvoir les restaurer sur cet appareil ou un autre navigateur.</p>
 <button class="secondary" style="width:100%" onclick="exporterSauvegarde()">TÉLÉCHARGER UNE SAUVEGARDE</button>
@@ -81,7 +84,7 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Mes chantiers</h2><div id="liste"></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.1</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -133,7 +136,41 @@ if(i!==-1)projets[i]=p;
 }else projets.unshift(p);
 fermerForm();sauvegarder();
 });
+function analyserSMART(){
+ const alertes=[];
+ projets.forEach(p=>{
+  const visites=Array.isArray(p.visites)?p.visites:[];
+  if(p.statut!=="Terminé"){
+   if(p.statut==="En attente")alertes.push({niveau:"attention",chantier:p,texte:"Chantier marqué « En attente » : identifier la cause et la prochaine action."});
+   if(p.statut==="À préparer")alertes.push({niveau:"info",chantier:p,texte:"Préparation à organiser : vérifier les informations et planifier la visite si nécessaire."});
+   if(!visites.length)alertes.push({niveau:"info",chantier:p,texte:"Aucune visite technique enregistrée."});
+  }
+  visites.forEach(v=>{
+   const ref="Visite du "+(v.date||"date non renseignée");
+   if(v.etatToiture==="Dégradée")alertes.push({niveau:"priorite",chantier:p,texte:ref+" : toiture indiquée comme dégradée. Contrôle professionnel requis avant toute décision."});
+   else if(v.etatToiture==="À surveiller")alertes.push({niveau:"attention",chantier:p,texte:ref+" : toiture signalée « à surveiller »."});
+   else if(v.etatToiture==="Non vérifié"||!v.etatToiture)alertes.push({niveau:"attention",chantier:p,texte:ref+" : état de toiture non vérifié ou non renseigné."});
+   if(!v.alimentation||v.alimentation==="À confirmer")alertes.push({niveau:"attention",chantier:p,texte:ref+" : alimentation électrique à confirmer."});
+   const champs=[["Type de bâtiment",v.batiment],["Couverture",v.couverture],["Support / structure",v.support],["Dimensions / surface",v.dimensions],["Orientation / inclinaison",v.orientation],["Tableau électrique",v.tableau],["Emplacement des équipements",v.equipements],["Cheminement des câbles",v.cables]];
+   const manquants=champs.filter(x=>!String(x[1]||"").trim()).map(x=>x[0]);
+   if(manquants.length)alertes.push({niveau:"attention",chantier:p,texte:ref+" : informations non renseignées — "+manquants.join(", ")+"."});
+   if(v.verifier&&v.verifier.trim())alertes.push({niveau:"attention",chantier:p,texte:ref+" : points à vérifier signalés — "+v.verifier.trim()});
+   if(v.reserves&&v.reserves.trim())alertes.push({niveau:"priorite",chantier:p,texte:ref+" : réserve / risque déclaré — "+v.reserves.trim()});
+   if(!v.validation||v.validation!=="Validée par le responsable")alertes.push({niveau:"attention",chantier:p,texte:ref+" : validation humaine non confirmée."});
+  });
+ });
+ return alertes;
+}
+function actualiserSMART(){
+ const zone=document.getElementById("albaSmart");if(!zone)return;
+ const alertes=analyserSMART();
+ const compte={priorite:alertes.filter(a=>a.niveau==="priorite").length,attention:alertes.filter(a=>a.niveau==="attention").length,info:alertes.filter(a=>a.niveau==="info").length};
+ if(!projets.length){zone.innerHTML='<p class="muted">Aucun chantier à analyser pour le moment. Crée un chantier pour démarrer la veille.</p>';return;}
+ if(!alertes.length){zone.innerHTML='<strong>Analyse terminée</strong><p class="muted">Aucun point de suivi détecté dans les données actuellement renseignées. Cela ne constitue pas une validation technique ou réglementaire.</p>';return;}
+ zone.innerHTML='<strong>'+alertes.length+' point(s) de suivi détecté(s)</strong><p class="muted">Priorités : '+compte.priorite+' · À vérifier : '+compte.attention+' · Suggestions : '+compte.info+'</p><p class="notice">ALBA SMART analyse uniquement les informations enregistrées. Il ne vérifie pas physiquement le chantier et ne prend aucune décision technique à la place du responsable.</p>'+alertes.map(a=>'<div class="visit"><span class="status">'+(a.niveau==="priorite"?"PRIORITÉ":a.niveau==="attention"?"À VÉRIFIER":"SUGGESTION")+'</span><strong>'+echapper(a.chantier.nom)+'</strong><p class="muted">'+echapper(a.texte)+'</p><button class="secondary" style="width:100%" onclick="voir('+a.chantier.id+')">OUVRIR LE CHANTIER</button></div>').join("");
+}
 function afficher(){
+actualiserSMART();
 const z=document.getElementById("liste");
 if(!projets.length){
 z.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';return;
