@@ -254,7 +254,12 @@ footer{color:#7897ad}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
-\n/* ALBA v49 — écrans indépendants, navigation persistante */\nmain>.screen-hidden{display:none!important}\nmain>.screen-visible{display:block}\n@media(min-width:900px){main.screen-workspace{display:block;max-width:1240px}}\n.main-nav a{cursor:pointer}\n</style>
+
+/* ALBA v51 — affichage réel des écrans indépendants */
+main>section.screen-hidden{display:none!important}
+@media(min-width:900px){main.screen-workspace{display:block;max-width:1240px}}
+.main-nav a{cursor:pointer}
+</style>
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
@@ -1078,7 +1083,6 @@ function albaAfficherEcran(route,scrollTarget){
  const config=ALBA_ROUTES[route]||ALBA_ROUTES.accueil;
  const visibles=new Set(config.sections);
  document.querySelectorAll("main>section").forEach(section=>{
-  section.classList.toggle("screen-visible",visibles.has(section.id));
   section.classList.toggle("screen-hidden",!visibles.has(section.id));
  });
  document.querySelectorAll(".main-nav a").forEach(link=>{
