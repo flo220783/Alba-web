@@ -381,7 +381,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a><a href="#alba-maps"><span class="nav-icon">⌖</span><span>Maps</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#alba-cost"><span class="nav-icon">€</span><span>Chiffrage</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a><a href="#alba-maps"><span class="nav-icon">⌖</span><span>Maps</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -545,6 +545,27 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
 <div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div><div id="visit3dEditHost"></div>
 <div class="notice">Cette première brique conserve les relevés structurés. Elle ne reconstruit pas encore automatiquement les volumes 3D et ne stocke pas encore les vidéos. Ces fonctions seront ajoutées ensuite, sans confondre estimation visuelle et mesure réelle.</div>
+</section>
+<section id="alba-cost" class="card">
+<div class="section-heading"><div><div class="hero-kicker">ÉTUDE ÉCONOMIQUE</div><h2>ALBA COST</h2></div><span class="section-count">BÊTA v0.1</span></div>
+<p class="muted">Construis un premier quantitatif par chantier. Les lignes sont conservées dans le dossier projet et suivent la sauvegarde ALBA.</p>
+<label for="albaCostProject">Chantier associé</label><select id="albaCostProject"></select>
+<div class="notice">Base de chiffrage artisan : renseigne tes quantités et tes prix unitaires. Les montants calculés sont des estimations de travail, pas des prix fournisseurs vérifiés ni un devis validé.</div>
+<div class="form-grid">
+<div><label for="albaCostType">Nature de la ligne</label><select id="albaCostType"><option value="material">Matériaux / fournitures</option><option value="labor">Main-d'œuvre</option><option value="service">Prestation / location</option></select></div>
+<div><label for="albaCostCategory">Lot / métier</label><select id="albaCostCategory"><option>Gros œuvre</option><option>Plomberie</option><option>Électricité</option><option>Plâtrerie / isolation</option><option>Carrelage / revêtements</option><option>Menuiseries</option><option>Couverture / étanchéité</option><option>Peinture / finitions</option><option>Photovoltaïque</option><option>Terrassement</option><option>Autre</option></select></div>
+</div>
+<label for="albaCostLabel">Désignation</label><input id="albaCostLabel" maxlength="140" placeholder="Ex. : Plaque de plâtre BA13, pose comprise...">
+<div class="form-grid">
+<div><label for="albaCostQty">Quantité</label><input id="albaCostQty" type="number" min="0" step="0.01" value="1"></div>
+<div><label for="albaCostUnit">Unité</label><select id="albaCostUnit"><option value="u">unité</option><option value="m²">m²</option><option value="ml">ml</option><option value="m³">m³</option><option value="h">heure</option><option value="j">jour</option><option value="forfait">forfait</option><option value="kg">kg</option><option value="L">litre</option></select></div>
+<div><label for="albaCostPrice">Prix unitaire HT (€)</label><input id="albaCostPrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label for="albaCostVat">TVA (%)</label><select id="albaCostVat"><option value="20">20 %</option><option value="10">10 %</option><option value="5.5">5,5 %</option><option value="0">0 % / à vérifier</option></select></div>
+</div>
+<button type="button" class="primary" id="albaCostAdd">＋ AJOUTER LA LIGNE AU CHIFFRAGE</button>
+<div class="section-title">DÉTAIL DES POSTES</div><div id="albaCostLines"><div class="empty">Sélectionne un chantier pour afficher son chiffrage.</div></div>
+<div class="dashboard-grid"><div class="metric"><div class="metric-label">TOTAL HT</div><div class="metric-value" id="albaCostHT">0,00 €</div></div><div class="metric"><div class="metric-label">TVA ESTIMÉE</div><div class="metric-value" id="albaCostTVA">0,00 €</div></div><div class="metric"><div class="metric-label">TOTAL TTC</div><div class="metric-value" id="albaCostTTC">0,00 €</div></div></div>
+<div class="notice">Les prix et quantités doivent être contrôlés par l'artisan. Les taux de TVA dépendent notamment de la nature des travaux et de la situation du bâtiment ; le taux sélectionné doit être vérifié avant toute proposition commerciale.</div>
 </section>
 <section id="alba-plan" class="card plan-card">
 <div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">ATELIER v1.0</span></div>
@@ -1673,6 +1694,44 @@ async function supprimerDocument(id,pid){
 }
 
 
+/* ALBA COST v0.1 — lignes de chiffrage conservées dans le dossier projet */
+function albaCostInit(){
+ const sel=document.getElementById("albaCostProject");if(!sel)return;
+ const previous=sel.value;
+ sel.innerHTML='<option value="">Choisir un chantier</option>'+projets.map(p=>'<option value="'+echapper(p.id)+'">'+echapper(p.nom)+'</option>').join("");
+ if(previous&&projets.some(p=>String(p.id)===previous))sel.value=previous;
+ else if(projets.length===1)sel.value=String(projets[0].id);
+ albaCostRender();
+}
+function albaCostProject(){return projets.find(p=>String(p.id)===String(document.getElementById("albaCostProject")?.value));}
+function albaCostMoney(n){return Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});}
+function albaCostRender(){
+ const p=albaCostProject(),host=document.getElementById("albaCostLines");if(!host)return;
+ if(!p){host.innerHTML='<div class="empty">Crée ou sélectionne un chantier pour commencer.</div>';["albaCostHT","albaCostTVA","albaCostTTC"].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=albaCostMoney(0);});return;}
+ const lines=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ let ht=0,tva=0;
+ host.innerHTML=lines.length?lines.map((l,i)=>{const total=Math.max(0,Number(l.quantite)||0)*Math.max(0,Number(l.prix)||0),tax=total*Math.max(0,Number(l.tva)||0)/100;ht+=total;tva+=tax;return '<div class="visit"><div class="section-heading"><strong>'+echapper(l.designation)+'</strong><span class="status">'+(l.type==="labor"?"Main-d'œuvre":l.type==="service"?"Prestation":"Fourniture")+'</span></div><p class="muted">'+echapper(l.lot)+' · '+Number(l.quantite).toLocaleString("fr-FR")+' '+echapper(l.unite)+' × '+albaCostMoney(l.prix)+' HT · TVA '+Number(l.tva).toLocaleString("fr-FR")+' %</p><strong>'+albaCostMoney(total)+' HT</strong><button type="button" class="secondary" style="margin-top:9px;width:100%" onclick="albaCostRemove('+i+')">RETIRER CETTE LIGNE</button></div>';}).join(""):'<div class="empty">Aucune ligne pour ce chantier.</div>';
+ document.getElementById("albaCostHT").textContent=albaCostMoney(ht);document.getElementById("albaCostTVA").textContent=albaCostMoney(tva);document.getElementById("albaCostTTC").textContent=albaCostMoney(ht+tva);
+}
+function albaCostAdd(){
+ const p=albaCostProject();if(!p){alert("Sélectionne d'abord un chantier.");return;}
+ const designation=document.getElementById("albaCostLabel").value.trim(),quantite=Number(document.getElementById("albaCostQty").value),prix=Number(document.getElementById("albaCostPrice").value);
+ if(!designation){alert("Renseigne la désignation du poste.");return;}
+ if(!Number.isFinite(quantite)||quantite<=0||!Number.isFinite(prix)||prix<0){alert("Vérifie la quantité et le prix unitaire.");return;}
+ const line={id:Date.now(),type:document.getElementById("albaCostType").value,lot:document.getElementById("albaCostCategory").value,designation,quantite,unite:document.getElementById("albaCostUnit").value,prix,tva:Number(document.getElementById("albaCostVat").value)};
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];p.chiffrage.push(line);
+ if(!sauvegarder()){p.chiffrage.pop();return;}
+ document.getElementById("albaCostLabel").value="";document.getElementById("albaCostQty").value="1";document.getElementById("albaCostPrice").value="";
+ albaCostInit();
+}
+function albaCostRemove(index){
+ const p=albaCostProject();if(!p||!Array.isArray(p.chiffrage)||!p.chiffrage[index])return;
+ if(!confirm("Retirer cette ligne du chiffrage ?"))return;
+ p.chiffrage.splice(index,1);if(!sauvegarder())return;albaCostRender();
+}
+document.getElementById("albaCostProject")?.addEventListener("change",albaCostRender);
+document.getElementById("albaCostAdd")?.addEventListener("click",albaCostAdd);
+
 /* Navigation par espaces : les ancres existantes restent compatibles. */
 const ALBA_ROUTES={
  accueil:{sections:["accueil","espaces"],nav:"#accueil"},
@@ -1680,6 +1739,7 @@ const ALBA_ROUTES={
  sauvegarde:{sections:["sauvegarde"],nav:"#accueil"},
  chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
  plan:{sections:["alba-plan"],nav:"#alba-plan"},
+ cost:{sections:["alba-cost"],nav:"#alba-cost"},
  maps:{sections:["alba-maps"],nav:"#alba-maps"},
  visites:{sections:["alba-visit3d","espace-visites"],nav:"#espace-visites"},
  documents:{sections:["espace-documents"],nav:"#espace-documents"}
@@ -1687,6 +1747,7 @@ const ALBA_ROUTES={
 function albaRouteForHash(hash){
  if(hash==="#chantiers"||hash==="#formulaire"||hash==="#details")return "chantiers";
  if(hash==="#alba-plan")return "plan";
+ if(hash==="#alba-cost")return "cost";
  if(hash==="#alba-maps")return "maps";
  if(hash==="#espace-visites"||hash==="#alba-visit3d")return "visites";
  if(hash==="#espace-documents")return "documents";
@@ -1695,6 +1756,7 @@ function albaRouteForHash(hash){
  return "accueil";
 }
 function albaAfficherEcran(route,scrollTarget){
+ if(route==="cost")albaCostInit();
  if(route==="maps"){setTimeout(albaMapsInit,100);setTimeout(()=>albaMapsInstance&&albaMapsInstance.invalidateSize(),350);}
  const config=ALBA_ROUTES[route]||ALBA_ROUTES.accueil;
  const visibles=new Set(config.sections);
