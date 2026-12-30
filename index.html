@@ -263,16 +263,22 @@ main>section.screen-hidden{display:none!important}
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#sauvegarde"><span class="nav-icon">◈</span><span>Backup</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-top"><div><div class="hero-kicker">VOTRE ESPACE DE PILOTAGE</div><h2>Tableau de bord</h2><p class="hero-copy">Pilotez vos chantiers, préparez vos visites et gardez une vision claire de chaque intervention.</p></div><div class="hero-mark">✳</div></div>
 <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
 <div class="dashboard-grid"><div class="metric"><div class="metric-label">Chantiers</div><div class="metric-value" id="metricTotal">0</div></div><div class="metric"><div class="metric-label">En cours</div><div class="metric-value" id="metricCours">0</div></div><div class="metric"><div class="metric-label">Visites</div><div class="metric-value" id="metricVisites">0</div></div></div>
-<div id="veille" class="section-title"><span class="smart-pulse"></span>ALBA SMART · VEILLE CHANTIER</div>
+<div class="notice" style="margin-top:14px">Tes dossiers et tes outils restent accessibles depuis les espaces ci-dessous. Les alertes sont consultables séparément dans Notifications.</div>
+</section>
+<section id="veille" class="card">
+<div class="section-heading"><div><div class="hero-kicker">ASSISTANCE PROACTIVE</div><h2>ALBA SMART</h2></div><span class="section-count">NOTIFICATIONS</span></div>
+<p class="muted">Retrouve ici les alertes utiles et les prochaines actions détectées sur tes chantiers. Rien ne s'affiche en détail sur l'accueil.</p>
 <div id="albaSmart" class="visit"><p class="muted">Analyse des chantiers en cours…</p></div>
 <button class="secondary" style="width:100%" onclick="actualiserSMART()">ACTUALISER L'ANALYSE</button>
-<div id="sauvegarde" class="section-title">PROTECTION DES DONNÉES</div>
+</section>
+<section id="sauvegarde" class="card">
+<div class="section-heading"><div><div class="hero-kicker">PARAMÈTRES ET PROTECTION</div><h2>Sauvegarde des données</h2></div><span class="section-count">LOCAL</span></div>
 <p class="muted">Crée une copie de sécurité de tes chantiers, visites, photos et documents pour pouvoir les restaurer sur cet appareil ou un autre navigateur.</p>
 <button class="secondary" style="width:100%" onclick="exporterSauvegarde()">TÉLÉCHARGER UNE SAUVEGARDE</button>
 <label style="margin-top:12px">Restaurer une sauvegarde ALBA (.json)</label>
@@ -288,7 +294,8 @@ main>section.screen-hidden{display:none!important}
   <a class="workspace-tile" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" href="#espace-documents"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Dossiers, plans et notices fabricants</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#veille"><span class="workspace-icon">⌁</span><strong>ALBA SMART</strong><small>Alertes, points bloquants et prochaines actions</small><span class="workspace-open">VOIR LA VEILLE ↗</span></a>
+  <a class="workspace-tile" href="#veille"><span class="workspace-icon">⌁</span><strong>Notifications</strong><small>Alertes utiles et prochaines actions</small><span class="workspace-open">CONSULTER ↗</span></a>
+  <a class="workspace-tile" href="#sauvegarde"><span class="workspace-icon">◈</span><strong>Sauvegarde</strong><small>Protéger et restaurer les données locales</small><span class="workspace-open">OUVRIR ↗</span></a>
  </div>
 </section>
 <section id="formulaire" class="card hidden">
@@ -1067,6 +1074,8 @@ async function supprimerDocument(id,pid){
 /* Navigation par espaces : les ancres existantes restent compatibles. */
 const ALBA_ROUTES={
  accueil:{sections:["accueil","espaces"],nav:"#accueil"},
+ smart:{sections:["veille"],nav:"#veille"},
+ sauvegarde:{sections:["sauvegarde"],nav:"#accueil"},
  chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
  plan:{sections:["alba-plan"],nav:"#alba-plan"},
  visites:{sections:["alba-visit3d","espace-visites"],nav:"#espace-visites"},
@@ -1077,6 +1086,8 @@ function albaRouteForHash(hash){
  if(hash==="#alba-plan")return "plan";
  if(hash==="#espace-visites"||hash==="#alba-visit3d")return "visites";
  if(hash==="#espace-documents")return "documents";
+ if(hash==="#veille")return "smart";
+ if(hash==="#sauvegarde")return "sauvegarde";
  return "accueil";
 }
 function albaAfficherEcran(route,scrollTarget){
@@ -1086,7 +1097,7 @@ function albaAfficherEcran(route,scrollTarget){
   section.classList.toggle("screen-hidden",!visibles.has(section.id));
  });
  document.querySelectorAll(".main-nav a").forEach(link=>{
-  const active=link.getAttribute("href")===config.nav || (route==="accueil"&&["#veille","#sauvegarde"].includes(link.getAttribute("href")));
+  const active=link.getAttribute("href")===config.nav || (route==="sauvegarde"&&link.getAttribute("href")==="#accueil");
   link.classList.toggle("active",active);
   if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
  });
@@ -1099,7 +1110,7 @@ function albaAfficherEcran(route,scrollTarget){
 function albaNaviguer(hash){
  const route=albaRouteForHash(hash);
  if(location.hash!==hash)history.pushState(null,"",hash);
- const target=["#veille","#sauvegarde"].includes(hash)?hash:null;
+ const target=null;
  albaAfficherEcran(route,target);
 }
 document.querySelectorAll('a[href^="#"]').forEach(link=>{
