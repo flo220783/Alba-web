@@ -562,18 +562,37 @@ function albaMetiersProjet(p){
  if(principal==="Multi-métiers"&&!list.length)list.push("Multi-métiers");
  return [...new Set(list)];
 }
-function albaInterfacesProjet(p){
- const m=albaMetiersProjet(p),has=(a)=>m.includes(a),out=[];
- const add=(a,b,titre,question)=>{if(has(a)&&has(b))out.push({titre,question});};
- add("Photovoltaïque","Couverture","Photovoltaïque ↔ Couverture","Vérifier ensemble l’état et la compatibilité de la couverture, les fixations, les traversées et le maintien de l’étanchéité.");
- add("Photovoltaïque","Électricité","Photovoltaïque ↔ Électricité","Coordonner l’architecture AC/DC, les protections, les sections et cheminements de câbles, les équipements et les conditions de consignation.");
- add("Photovoltaïque","Étanchéité","Photovoltaïque ↔ Étanchéité","Examiner les interfaces de fixation et de traversée, les relevés, les zones sensibles et la méthode de préservation de l’étanchéité.");
- add("Électricité","Maçonnerie","Électricité ↔ Maçonnerie","Repérer les percements, réservations, rebouchages, traversées coupe-feu éventuelles et leur ordre d’exécution.");
- add("Électricité","Rénovation","Électricité ↔ Rénovation","Coordonner les passages de réseaux, les doublages, l’accessibilité future et l’ordre de fermeture des parois.");
- add("Couverture","Étanchéité","Couverture ↔ Étanchéité","Définir les limites d’intervention, les raccords, les relevés et la responsabilité de continuité de l’enveloppe.");
- add("Terrassement","Maçonnerie","Terrassement ↔ Maçonnerie","Coordonner niveaux, plateformes, fouilles, fondations, réseaux enterrés et contrôles avant remblaiement.");
- add("Photovoltaïque","Maçonnerie","Photovoltaïque ↔ Maçonnerie","Repérer les supports, ancrages, percements et renforcements éventuels ; faire confirmer leur dimensionnement par les responsables compétents.");
+function albaPointsCoordinationProjet(p){
+ const m=albaMetiersProjet(p),has=(x)=>m.includes(x),out=[];
+ const add=(id,titre,etape,question)=>out.push({id,titre,etape,question});
+ if(has("Photovoltaïque")&&has("Couverture")){
+  add("pv-couv-etat","Couverture avant implantation","Préparation","Faire examiner l’état, la compatibilité et les éventuelles réparations de la couverture avant de retenir l’implantation PV.");
+  add("pv-couv-fixations","Fixations et traversées","Coordination des interventions","Faire définir et coordonner les fixations, percements et dispositions de préservation de l’étanchéité par les responsables concernés.");
+ }
+ if(has("Photovoltaïque")&&has("Électricité")){
+  add("pv-elec-architecture","Architecture électrique","Études et préparation","Faire confirmer l’architecture AC/DC, les équipements, protections et limites d’intervention avant exécution.");
+  add("pv-elec-cheminements","Cheminements et accès","Préparation des travaux","Repérer et coordonner les parcours de câbles, traversées, accès et conditions de consignation avant pose.");
+  add("pv-elec-essais","Contrôles avant mise en service","Contrôles et réception","Définir les contrôles, essais et documents attendus avant toute mise en service, selon le dossier et les règles applicables.");
+ }
+ if(has("Photovoltaïque")&&has("Étanchéité"))add("pv-etancheite-interface","Interface photovoltaïque / étanchéité","Coordination des interventions","Faire préciser les détails de fixation et traversée, les zones sensibles et qui contrôle la continuité de l’étanchéité.");
+ if(has("Électricité")&&has("Maçonnerie"))add("elec-macon-reservations","Réservations et percements","Avant fermeture des ouvrages","Repérer les réservations et percements nécessaires, puis coordonner leur réalisation et leur rebouchage avec les intervenants concernés.");
+ if(has("Électricité")&&has("Rénovation"))add("elec-reno-reseaux","Réseaux avant doublages","Ordre d’intervention à confirmer","Vérifier les parcours, l’accessibilité et les réseaux à intégrer avant fermeture des doublages ou finitions.");
+ if(has("Couverture")&&has("Étanchéité"))add("couv-etancheite-limites","Limites entre couverture et étanchéité","Coordination des interventions","Définir les zones, raccords, relevés et responsabilités de contrôle de l’enveloppe avant intervention.");
+ if(has("Terrassement")&&has("Maçonnerie")){
+  add("terr-macon-reseaux","Réseaux et zones à risque","Avant terrassement","Repérer les réseaux existants et contraintes connues avant ouverture des fouilles.");
+  add("terr-macon-fouilles","Fouilles, niveaux et fondations","Contrôle avant poursuite","Faire vérifier les niveaux, dimensions et conditions des fouilles/fondations par les responsables avant l’étape suivante et avant remblaiement.");
+ }
+ if(has("Photovoltaïque")&&has("Maçonnerie"))add("pv-macon-supports","Supports et ancrages","Études avant exécution","Faire vérifier les supports, ancrages, percements et éventuels renforcements ; le dimensionnement reste à confirmer par les personnes compétentes.");
  return out;
+}
+function albaRendreCoordination(p){
+ const points=albaPointsCoordinationProjet(p),suivis=Array.isArray(p.coordination)?p.coordination:[];
+ if(!points.length)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
+ return points.map(x=>{
+  const v=suivis.find(y=>y.id===x.id)||{};
+  const valide=v.statut==="Validé par le responsable";
+  return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+(valide?"Validé":"À examiner")+'</span></div><small class="muted">'+echapper(x.etape)+'</small><p class="muted">'+echapper(x.question)+'</p>'+(valide?'<p class="muted">Validé par '+echapper(v.validePar||"Non renseigné")+' · '+echapper(v.dateValidation||"")+'</p>':'<button class="secondary" style="width:100%" onclick="albaValiderCoordination('+p.id+',\''+x.id+'\')">VALIDER CE POINT APRÈS EXAMEN</button>')+(v.note?'<p class="muted">Note : '+echapper(v.note)+'</p>':'')+'</div>';
+ }).join("");
 }
 const ALBA_METIER_PREF="alba_metier_reference_v01";
 const ALBA_METIERS_PRATIQUES="alba_metiers_pratiques_v01";
@@ -662,7 +681,8 @@ statut:document.getElementById("statut").value,
 notes:document.getElementById("notes").value.trim(),
 visites:ancien?.visites||[],
 anomalies:ancien?.anomalies||[],
-journal:ancien?.journal||[]
+journal:ancien?.journal||[],
+coordination:ancien?.coordination||[]
 };
 if(!p.nom)return;
 if(edition){
@@ -904,6 +924,11 @@ z.innerHTML=`
  <p class="muted">Pistes de coordination générées à partir des métiers déclarés. Ce ne sont ni des conflits constatés ni des validations techniques.</p>
  ${albaInterfacesProjet(p).length?albaInterfacesProjet(p).map(x=>`<div class="visit"><strong>${echapper(x.titre)}</strong><p class="muted">${echapper(x.question)}</p><small class="muted">À examiner et valider par le responsable du chantier.</small></div>`).join(""):'<p class="muted">Aucune interface multi-métier identifiée avec les métiers actuellement déclarés. Cela ne signifie pas qu’aucune interface n’existe.</p>'}
 </div>
+<div class="visit" style="margin:12px 0">
+ <div class="section-heading"><strong>ALBA CORE · Coordination du chantier</strong><span class="status">'${albaPointsCoordinationProjet(p).length} point(s)'</span></div>
+ <p class="muted">Repères proposés selon les métiers déclarés : dépendances possibles, préparation, ordre d’intervention à confirmer et contrôles. Chaque point doit être examiné par l’équipe ; ALBA ne prescrit pas de séquence universelle.</p>
+ ${albaRendreCoordination(p)}
+</div>
 <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
 <div class="visit" style="margin:14px 0">
 <div class="section-heading"><strong>Points de suivi ALBA SMART</strong><span class="status">${alertesDossier.length?alertesDossier.length+" point(s)":"Aucun point détecté"}</span></div>
@@ -960,6 +985,19 @@ function albaPreparerProjet(id,module){
 function albaJournaliser(p,action){
  if(!Array.isArray(p.journal))p.journal=[];
  p.journal.push({id:Date.now(),date:new Date().toLocaleString("fr-FR"),action});
+}
+function albaValiderCoordination(id,pointId){
+ const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+ const point=albaPointsCoordinationProjet(p).find(x=>x.id===pointId);if(!point)return;
+ const responsable=prompt("Nom du responsable ayant examiné ce point de coordination :");if(!responsable?.trim())return;
+ const note=prompt("Note ou décision retenue (facultatif) :")||"";
+ if(!confirm("Confirmer que ce point a été examiné et validé par le responsable indiqué ?"))return;
+ if(!Array.isArray(p.coordination))p.coordination=[];
+ const ancienne=p.coordination.find(x=>x.id===pointId);
+ const entree={id:pointId,statut:"Validé par le responsable",validePar:responsable.trim(),dateValidation:new Date().toLocaleString("fr-FR"),note:note.trim()};
+ if(ancienne)Object.assign(ancienne,entree);else p.coordination.push(entree);
+ albaJournaliser(p,"Point de coordination examiné : "+point.titre+" — "+responsable.trim());
+ if(sauvegarder())voir(id);
 }
 function albaAjouterAnomalie(id){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
