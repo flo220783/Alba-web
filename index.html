@@ -245,7 +245,7 @@ function albaPlanInit(){
 function afficher(){
 actualiserSMART();
 afficherEspacesTravail();
-if(document.getElementById("alba-plan")&&!albaPlanCanvasReady)albaPlanInit();
+if(document.getElementById("alba-plan")&&!albaPlanCanvasReady)albaPlanInit();else if(albaPlanCanvasReady){const sel=document.getElementById("planProjet"),ancien=sel.value;sel.innerHTML=projets.length?projets.map(p=>`<option value="${p.id}">${echapper(p.nom)}</option>`).join(""):`<option value="">Créer un chantier pour commencer</option>`;if(projets.some(p=>String(p.id)===String(ancien)))sel.value=ancien;}
 const total=document.getElementById("metricTotal"),cours=document.getElementById("metricCours"),visites=document.getElementById("metricVisites");
 if(total)total.textContent=projets.length;
 if(cours)cours.textContent=projets.filter(p=>p.statut==="En cours").length;
@@ -508,7 +508,7 @@ async function exporterSauvegarde(){
    const buffer=await d.fichier.arrayBuffer();
    documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
   }
-  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents};
+  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll()};
   const blob=new Blob([JSON.stringify(sauvegarde)],{type:"application/json"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
   a.href=url;a.download="ALBA-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
@@ -532,7 +532,7 @@ async function importerSauvegarde(){
    const fichier=depuisBase64(d.fichierBase64,d.type);
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
-  const nouvelleValeur=JSON.stringify(data.projets);
+  const nouvelleValeur=JSON.stringify(data.projets);\n  const nouveauxPlans=(data.plans&&typeof data.plans==="object"&&!Array.isArray(data.plans))?data.plans:{};
   ancienneValeur=localStorage.getItem(CLE);ancienneValeurLue=true;
   // Vérifie d'abord que les chantiers peuvent être écrits, avant de toucher aux documents.
   localStorage.setItem(CLE,nouvelleValeur);nouvelleValeurEcrite=true;
