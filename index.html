@@ -259,6 +259,49 @@ footer{color:#7897ad}
 main>section.screen-hidden{display:none!important}
 @media(min-width:900px){main.screen-workspace{display:block;max-width:1240px}}
 .main-nav a{cursor:pointer}
+
+/* ALBA v58 — accueil immersif et espaces différenciés */
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,3vw,34px);min-height:320px}
+.hero-atmosphere{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 82% 18%,rgba(55,190,244,.18),transparent 36%),radial-gradient(ellipse at 12% 100%,rgba(22,116,169,.14),transparent 42%)}
+.hero-atmosphere span{position:absolute;border:1px solid rgba(115,215,255,.13);border-radius:50%;width:210px;height:210px;right:-65px;top:-105px;box-shadow:0 0 0 22px rgba(105,207,245,.025),0 0 0 46px rgba(105,207,245,.02)}
+.hero-atmosphere span:nth-child(2){width:130px;height:130px;right:35px;top:-65px}
+.hero-atmosphere span:nth-child(3){width:8px;height:8px;background:#67d8ff;right:18%;top:32%;box-shadow:0 0 24px 8px #37b9ed55;border:0}
+.hero-kicker{display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#56d8bd;box-shadow:0 0 0 5px #56d8bd19}
+.hero h2{font-size:clamp(27px,4vw,39px);letter-spacing:-1.2px;margin:12px 0 9px}
+.hero h2 em{font-style:normal;color:#75d8ff}
+.hero-copy{font-size:14px;line-height:1.7;color:#c0d8e9}
+.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:15px}
+.hero-actions .primary{width:auto;min-width:190px}
+.hero-link{color:#bdeaff;text-decoration:none;font-size:12px;font-weight:750;padding:12px 0}
+.hero-link span{color:#70d9ff;margin-left:5px}
+.hero .dashboard-grid{margin:23px 0 8px;max-width:760px}
+.hero .metric{background:rgba(3,19,33,.42);backdrop-filter:blur(8px);border-color:rgba(139,211,243,.17);padding:14px 16px}
+.hero .metric-label{font-size:9px;letter-spacing:1.2px}
+.hero .metric-value{font-size:29px}
+.hero .metric small{display:block;color:#89abc1;font-size:10px;margin-top:2px}
+.hero-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid rgba(137,207,238,.15);padding-top:13px;margin-top:14px;color:#8fb4ca;font-size:10px}
+.hero-foot b{color:#c7e9f8}
+.workspace-tile{transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.workspace-tile:hover{transform:translateY(-3px);border-color:rgba(100,211,255,.45);background:linear-gradient(145deg,rgba(22,65,94,.98),rgba(9,33,53,.98))}
+.workspace-tile:nth-child(1){background-image:linear-gradient(145deg,rgba(20,68,95,.95),rgba(9,30,48,.97))}
+.workspace-tile:nth-child(2){background-image:linear-gradient(145deg,rgba(17,58,86,.95),rgba(9,29,49,.97))}
+.workspace-tile:nth-child(3){background-image:linear-gradient(145deg,rgba(28,57,83,.95),rgba(9,29,49,.97))}
+.workspace-tile:nth-child(4){background-image:linear-gradient(145deg,rgba(20,67,78,.95),rgba(9,31,45,.97))}
+.workspace-tile:nth-child(5){background-image:linear-gradient(145deg,rgba(44,57,83,.95),rgba(13,28,47,.97))}
+.workspace-tile:nth-child(6){background-image:linear-gradient(145deg,rgba(26,65,80,.95),rgba(9,29,46,.97))}
+.workspace-tile:nth-child(7){background-image:linear-gradient(145deg,rgba(53,54,78,.95),rgba(20,27,45,.97))}
+@media(max-width:600px){
+ .hero{padding:19px;min-height:0}
+ .hero-actions{gap:9px}
+ .hero-actions .primary{flex:1;min-width:0}
+ .hero-link{padding:8px 2px}
+ .hero .dashboard-grid{gap:7px;margin-top:17px}
+ .hero .metric{padding:11px 9px}
+ .hero .metric-value{font-size:24px}
+ .hero-foot{font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -266,10 +309,11 @@ main>section.screen-hidden{display:none!important}
 <nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
-<div class="hero-top"><div><div class="hero-kicker">VOTRE ESPACE DE PILOTAGE</div><h2>Tableau de bord</h2><p class="hero-copy">Pilotez vos chantiers, préparez vos visites et gardez une vision claire de chaque intervention.</p></div><div class="hero-mark">✳</div></div>
-<button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
-<div class="dashboard-grid"><div class="metric"><div class="metric-label">Chantiers</div><div class="metric-value" id="metricTotal">0</div></div><div class="metric"><div class="metric-label">En cours</div><div class="metric-value" id="metricCours">0</div></div><div class="metric"><div class="metric-label">Visites</div><div class="metric-value" id="metricVisites">0</div></div></div>
-<div class="notice" style="margin-top:14px">Tes dossiers et tes outils restent accessibles depuis les espaces ci-dessous. Les alertes sont consultables séparément dans Notifications.</div>
+<div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="hero-top"><div><div class="hero-kicker"><span class="live-dot"></span> VOTRE ENVIRONNEMENT DE TRAVAIL</div><h2>Bienvenue dans <em>ALBA</em></h2><p class="hero-copy">Votre activité, vos chantiers et vos outils réunis dans un espace conçu pour le terrain.</p></div><div class="hero-mark">✳</div></div>
+<div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><a href="#chantiers" class="hero-link">Retrouver un dossier <span>↗</span></a></div>
+<div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
+<div class="hero-foot"><span>✦ <b>Un espace, plusieurs métiers.</b></span><span>La maîtrise reste humaine.</span></div>
 </section>
 <section id="veille" class="card">
 <div class="section-heading"><div><div class="hero-kicker">ASSISTANCE PROACTIVE</div><h2>ALBA SMART</h2></div><span class="section-count">NOTIFICATIONS</span></div>
