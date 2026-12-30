@@ -356,6 +356,21 @@ header:after{content:"";position:absolute;z-index:-1;right:9%;top:-65px;width:21
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75d8ff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media(max-width:520px){header p{display:none}.brand-mark{flex:0 0 42px}.header-tag{font-size:9px;padding:7px 9px}.main-nav a.active:after{bottom:2px}}
+
+/* v68 — cockpit d'accueil : accès immédiats, sans alourdir le tableau de bord */
+.cockpit-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0 4px}
+.cockpit-shortcuts a{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:11px 12px;text-decoration:none;color:#eaf7ff;background:linear-gradient(135deg,#123652aa,#0a2138cc);border:1px solid #5ba6ce35;border-radius:13px;transition:border-color .18s,background .18s,transform .18s}
+.cockpit-shortcuts a:hover{border-color:#58c8f2;background:#123b59;transform:translateY(-2px)}
+.cockpit-shortcuts a>span{grid-row:1/3;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#1a4b6a;color:#83dcff;font-size:19px}
+.cockpit-shortcuts b{font-size:12px;letter-spacing:.2px}
+.cockpit-shortcuts small{font-size:10px;color:#a8c4d8;line-height:1.35}
+.cockpit-shortcuts a:focus-visible{outline:2px solid #75d8ff;outline-offset:3px}
+#accueil .dashboard-grid{margin-top:17px}
+#accueil .metric{position:relative;overflow:hidden}
+#accueil .metric:after{content:"";position:absolute;right:-20px;bottom:-32px;width:78px;height:78px;border:1px solid #66cafa18;border-radius:50%;box-shadow:0 0 0 12px #66cafa08;pointer-events:none}
+@media(max-width:520px){.cockpit-shortcuts{gap:7px}.cockpit-shortcuts a{grid-template-columns:1fr;gap:6px;padding:10px 8px}.cockpit-shortcuts a>span{grid-row:auto;width:30px;height:30px}.cockpit-shortcuts b{font-size:11px}.cockpit-shortcuts small{font-size:9px}}
+@media(max-width:360px){.cockpit-shortcuts{grid-template-columns:1fr}.cockpit-shortcuts a{grid-template-columns:32px 1fr;grid-template-rows:auto auto}.cockpit-shortcuts a>span{grid-row:1/3}}
+
 </style>
 </head>
 <body>
@@ -366,6 +381,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="hero-top"><div><div class="hero-kicker"><span class="live-dot"></span> VOTRE ENVIRONNEMENT DE TRAVAIL</div><h2>Bienvenue dans <em>ALBA</em></h2><p class="hero-copy">Votre activité, vos chantiers et vos outils réunis dans un espace conçu pour le terrain.</p></div><div class="hero-mark">✳</div></div>
 <div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><a href="#chantiers" class="hero-link">Retrouver un dossier <span>↗</span></a></div>
+<div class="cockpit-shortcuts" aria-label="Accès rapides"><a href="#chantiers"><span>▦</span><b>Dossiers</b><small>Retrouver un chantier</small></a><a href="#alba-plan"><span>⌗</span><b>Conception</b><small>Ouvrir ALBA PLAN</small></a><a href="#alba-visit3d"><span>◇</span><b>Relevés</b><small>Préparer une visite 3D</small></a></div>
 <div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
 <div class="hero-foot"><span>✦ <b>Un espace, plusieurs métiers.</b></span><span>La maîtrise reste humaine.</span></div>
 </section>
