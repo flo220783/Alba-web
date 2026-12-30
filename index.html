@@ -549,7 +549,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
 <label for="visit3dNotes">Observations / points à vérifier</label><textarea id="visit3dNotes" rows="2" placeholder="Obstacles, accès, dimensions manquantes, réserves..."></textarea>
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
-<div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div><div id="visit3dEditHost"></div>
+<div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div><div id="visit3dEditHost"></div><div id="alba3dCostBridge" class="notice"></div>
 <div class="notice">Cette première brique conserve les relevés structurés. Elle ne reconstruit pas encore automatiquement les volumes 3D et ne stocke pas encore les vidéos. Ces fonctions seront ajoutées ensuite, sans confondre estimation visuelle et mesure réelle.</div>
 </section>
 <section id="alba-cost" class="card">
@@ -1005,6 +1005,28 @@ function albaCreerTestNumero1(){
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
 function albaVisit3DLocalisation(){const host=document.getElementById("visit3dLocationCard"),pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid));if(!host)return;if(!p){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Sélectionne un chantier pour afficher son emplacement cartographique.</p>";return;}if(!p.localisation){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Aucune position MAPS enregistrée dans ce dossier.</p><button class=\"secondary\" onclick=\"albaMapsAssocierDepuisDossier("+p.id+")\">AJOUTER UN REPÉRAGE DANS MAPS</button>";return;}const l=p.localisation;host.innerHTML="<strong>REPÉRAGE DU CHANTIER · "+echapper(p.nom)+"</strong><p class=\"muted\">Latitude : "+Number(l.lat).toFixed(6)+" · Longitude : "+Number(l.lon).toFixed(6)+"</p><p class=\"muted\">Cette position sert de repère géographique au relevé. Elle ne fournit pas les dimensions ni la géométrie du bâtiment.</p><button class=\"secondary\" onclick=\"albaMapsOuvrirProjet("+p.id+")\">VOIR LE CHANTIER SUR MAPS</button>";}
+function alba3DMetresCalculer(pid){
+ const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[];
+ return zones.filter(z=>Number(z.longueur)>0&&Number(z.largeur)>0).map(z=>({zone:z.zone,longueur:Number(z.longueur),largeur:Number(z.largeur),hauteur:Number(z.hauteur)||null,surface:Number(z.longueur)*Number(z.largeur),volume:Number(z.longueur)*Number(z.largeur)*(Number(z.hauteur)||0),source:z.source||"non précisée"}));
+}
+function alba3DVersChiffrage(type){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid));
+ if(!p){alert("Sélectionne le chantier concerné.");return;}
+ const zones=alba3DMetresCalculer(pid),mesure=zones.reduce((n,z)=>n+(type==="volume"?z.volume:z.surface),0);
+ if(!zones.length||mesure<=0){alert("Aucun métré exploitable. Renseigne d'abord longueur et largeur des zones.");return;}
+ const unite=type==="volume"?"m³":"m²",label=type==="volume"?"Volume indicatif des zones relevées en 3D":"Surface au sol indicative des zones relevées en 3D";
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ p.chiffrage.push({id:Date.now(),type:"material",lot:"Autre",designation:label,quantite:Number(mesure.toFixed(2)),unite,prix:0,tva:20,source:"ALBA VISIT 3D",fiabilite:"calcul géométrique à partir des dimensions saisies — à vérifier; ouvertures non déduites"});
+ if(!sauvegarder()){p.chiffrage.pop();return;}
+ alert("Métré ajouté au chiffrage avec prix unitaire à renseigner. Vérifie les dimensions et les quantités avant devis.");
+ albaNaviguer("#alba-cost");const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(pid);albaCostRender();}
+}
+function alba3DMetresAfficher(){
+ const host=document.getElementById("alba3dCostBridge"),pid=document.getElementById("visit3dProject")?.value;
+ if(!host)return;if(!pid){host.innerHTML="<strong>LIEN AVEC LE CHIFFRAGE</strong><p>Sélectionne un chantier pour calculer les métrés.</p>";return;}
+ const zones=alba3DMetresCalculer(pid),surface=zones.reduce((n,z)=>n+z.surface,0),volume=zones.reduce((n,z)=>n+z.volume,0);
+ host.innerHTML="<strong>MÉTRÉS INDICATIFS · "+zones.length+" zone(s) dimensionnée(s)</strong><p class=\"muted\">Surface au sol cumulée : "+surface.toLocaleString("fr-FR",{maximumFractionDigits:2})+" m² · Volume calculable : "+volume.toLocaleString("fr-FR",{maximumFractionDigits:2})+" m³</p><p class=\"muted\">Calculs issus des dimensions saisies. Les ouvertures, doublons, épaisseurs, pentes et pertes ne sont pas déduits automatiquement.</p><div class=\"plan-actions\"><button type=\"button\" class=\"secondary\" onclick=\"alba3DVersChiffrage('surface')\" "+(surface>0?"":"disabled")+">AJOUTER SURFACE AU CHIFFRAGE</button><button type=\"button\" class=\"secondary\" onclick=\"alba3DVersChiffrage('volume')\" "+(volume>0?"":"disabled")+">AJOUTER VOLUME AU CHIFFRAGE</button></div>";
+}
 function albaVisit3DPreview(){
  const host=document.getElementById("visit3dPreview");if(!host)return;
  const read=id=>{const n=Number(document.getElementById(id)?.value);return Number.isFinite(n)&&n>0?n:null;};
@@ -1041,6 +1063,7 @@ function albaVisit3DPreview(){
  host.innerHTML='<svg viewBox="0 0 390 280" role="img" aria-label="Volume 3D indicatif avec ouverture" style="width:100%;max-width:520px;height:auto"><polygon points="'+side+'" fill="#27618a" stroke="#9bc9ec" stroke-width="1.5"/><polygon points="'+front+'" fill="#17476d" stroke="#9bc9ec" stroke-width="1.5"/>'+opening+roofSvg+label(pL[0]-10,pL[1]+24,"L "+L+" m")+label(pW[0]+5,pW[1]+12,"l "+W+" m")+label(pH[0]+8,pH[1],"H "+H+" m")+'<text x="12" y="270" fill="#9bb3ca" font-size="10">Volume indicatif · toiture '+(roof==="flat"?"plate":roof==="mono"?"un pan":"deux pans")+'</text></svg>';
 }
 function albaVisit3DRefresh(){
+ alba3DMetresAfficher();
  const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;albaVisit3DPreview();
  const old=sel.value;sel.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
  if(projets.some(p=>String(p.id)===String(old)))sel.value=old;
