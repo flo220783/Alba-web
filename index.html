@@ -1021,46 +1021,51 @@ function albaVisit3DRefresh(){
 let alba3DState=null;
 function alba3DConstruire(host,items){
  if(!host)return;
- if(alba3DState&&alba3DState.renderer){try{alba3DState.controls?.dispose();alba3DState.renderer.dispose();}catch(e){}alba3DState=null;}
+ if(alba3DState){try{alba3DState.controls?.dispose();alba3DState.observer?.disconnect();alba3DState.renderer?.dispose();cancelAnimationFrame(alba3DState.frame||0);}catch(e){}alba3DState=null;}
  const valid=(items||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0&&Number(v.hauteur)>0);
- if(!valid.length){host.innerHTML='<div class="muted">Renseigne longueur, largeur et hauteur pour chaque zone afin de construire la maquette 3D.</div>';return;}
- if(!window.THREE){host.innerHTML='<div class="muted">La bibliothèque Three.js ne répond pas. Vérifie la connexion internet ou le chargement du CDN.</div>';return;}if(!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D est chargé, mais ses commandes de rotation ne répondent pas. Le module OrbitControls est indisponible.</div>';return;}
- host.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">RECADRER LA MAQUETTE</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer · deux doigts pour déplacer</span></div><div id="alba3DCanvas" style="height:360px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Maquette volumétrique indicative issue des dimensions saisies. Les zones sont indépendantes : murs, ouvertures et raccords ne sont pas encore modélisés.</p>';
+ if(!valid.length){host.innerHTML='<div class="muted">Renseigne longueur, largeur et hauteur pour chaque zone afin de construire le bâtiment.</div>';return;}
+ if(!window.THREE||!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D ou ses commandes de rotation sont indisponibles.</div>';return;}
+ host.innerHTML='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">RECADRER</button><button type="button" class="secondary" id="alba3DWalls">MASQUER LES MURS</button><button type="button" class="secondary" id="alba3DRoof">MASQUER LA TOITURE</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer</span></div><div id="alba3DCanvas" style="height:380px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Bâtiment indicatif assemblé depuis les zones enregistrées. Les murs communs sont dédoublonnés ; ouvertures et raccords restent à confirmer sur place.</p>';
  const canvasHost=host.querySelector("#alba3DCanvas");
  let scene,camera,renderer,controls;
  try{
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1726);
-  camera=new THREE.PerspectiveCamera(42,1,.1,2000);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;
-  canvasHost.appendChild(renderer.domElement);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1726);camera=new THREE.PerspectiveCamera(42,1,.1,3000);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;canvasHost.appendChild(renderer.domElement);
   controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.screenSpacePanning=true;
-  scene.add(new THREE.HemisphereLight(0xdceeff,0x26384b,1.35));
-  const light=new THREE.DirectionalLight(0xffffff,1.1);light.position.set(20,30,18);scene.add(light);
-  const minX=Math.min(...valid.map(v=>Number(v.position?.x)||0)),minY=Math.min(...valid.map(v=>Number(v.position?.y)||0));
-  const maxX=Math.max(...valid.map(v=>(Number(v.position?.x)||0)+Number(v.longueur))),maxY=Math.max(...valid.map(v=>(Number(v.position?.y)||0)+Number(v.largeur)));
-  const centerX=(minX+maxX)/2,centerZ=(minY+maxY)/2;
-  const colors=[0x2879a8,0x328c9b,0x526fa6,0x9a7848,0x687d91,0x477f70];
+  scene.add(new THREE.HemisphereLight(0xdceeff,0x26384b,1.4));const light=new THREE.DirectionalLight(0xffffff,1.15);light.position.set(20,35,18);scene.add(light);
+  const minX=Math.min(...valid.map(v=>Number(v.position?.x)||0)),minZ=Math.min(...valid.map(v=>Number(v.position?.y)||0));
+  const maxX=Math.max(...valid.map(v=>(Number(v.position?.x)||0)+Number(v.longueur))),maxZ=Math.max(...valid.map(v=>(Number(v.position?.y)||0)+Number(v.largeur)));
+  const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2,wallGroup=new THREE.Group(),roofGroup=new THREE.Group(),floorGroup=new THREE.Group();scene.add(floorGroup,wallGroup,roofGroup);
+  const seen=new Set(),wallMat=new THREE.MeshPhongMaterial({color:0x78a9c8,transparent:true,opacity:.32,side:THREE.DoubleSide});
+  function addWall(a,b,h){
+   const key=[a,b].map(p=>p.map(n=>Math.round(n*100)/100).join(",")).sort().join("|")+"|"+Math.round(h*100)/100;
+   if(seen.has(key))return;seen.add(key);
+   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),mesh=new THREE.Mesh(new THREE.BoxGeometry(len,h,.09),wallMat);
+   mesh.position.set((a[0]+b[0])/2,h/2,(a[1]+b[1])/2);mesh.rotation.y=-Math.atan2(dz,dx);wallGroup.add(mesh);
+   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(len,h,.09)),new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:.8}));edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);wallGroup.add(edge);
+  }
   valid.forEach((v,i)=>{
-   const x=(Number(v.position?.x)||0)-centerX,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur),z=(Number(v.position?.y)||0)-centerZ;
-   const group=new THREE.Group();group.position.set(x+l/2,0,z+w/2);scene.add(group);
-   const color=colors[i%colors.length];
-   const floor=new THREE.Mesh(new THREE.BoxGeometry(l,.08,w),new THREE.MeshPhongMaterial({color,transparent:true,opacity:.85,shininess:30}));floor.position.y=.04;group.add(floor);
-   const wallMat=new THREE.MeshPhongMaterial({color,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
-   const wallDefs=[[l,h,.06,0,h/2,-w/2],[l,h,.06,0,h/2,w/2],[.06,h,w,-l/2,h/2,0],[.06,h,w,l/2,h/2,0]];
-   wallDefs.forEach(d=>{const m=new THREE.Mesh(new THREE.BoxGeometry(d[0],d[1],d[2]),wallMat);m.position.set(d[3],d[4],d[5]);group.add(m);});
-   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(l,h,w)),new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:.8}));edge.position.y=h/2;group.add(edge);
-   const label=document.createElement("div");label.textContent=v.zone||("Zone "+(i+1));label.style.cssText="color:#eaf5ff;background:#18344c;border:1px solid #6d9fc0;border-radius:5px;padding:3px 6px;font:12px sans-serif;white-space:nowrap";
-   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture((()=>{const c=document.createElement("canvas");c.width=512;c.height=64;const x2=c.getContext("2d");x2.fillStyle="#eaf5ff";x2.font="28px sans-serif";x2.fillText(label.textContent,8,42);return c;})()),transparent:true}));sprite.scale.set(Math.min(l,6),Math.min(.65,h*.25),1);sprite.position.set(0,h+.5,0);group.add(sprite);
+   const x=(Number(v.position?.x)||0)-cx,z=(Number(v.position?.y)||0)-cz,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur),rise=Math.max(0,Number(v.surelevation)||0),roof=v.toiture||"flat";
+   const floor=new THREE.Mesh(new THREE.BoxGeometry(l,.08,w),new THREE.MeshPhongMaterial({color:[0x2879a8,0x328c9b,0x526fa6,0x9a7848][i%4],transparent:true,opacity:.72}));floor.position.set(x+l/2,.02,z+w/2);floorGroup.add(floor);
+   addWall([x,z],[x+l,z],h);addWall([x+l,z],[x+l,z+w],h);addWall([x+l,z+w],[x,z+w],h);addWall([x,z+w],[x,z],h);
+   const mat=new THREE.MeshPhongMaterial({color:0x397da8,side:THREE.DoubleSide,transparent:true,opacity:.78});
+   const V=(a,b,c)=>new THREE.Vector3(a,b,c),face=pts=>{const g=new THREE.BufferGeometry();g.setFromPoints(pts);g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();roofGroup.add(new THREE.Mesh(g,mat));};
+   if(roof==="gable"){const ridge=z+w/2,peak=h+rise;face([V(x,h,z),V(x+l,h,z),V(x+l,peak,ridge),V(x,peak,ridge)]);face([V(x,peak,ridge),V(x+l,peak,ridge),V(x+l,h,z+w),V(x,h,z+w)]);}
+   else if(roof==="mono")face([V(x,h,z),V(x+l,h,z),V(x+l,h+rise,z+w),V(x,h+rise,z+w)]);
+   else face([V(x,h,z),V(x+l,h,z),V(x+l,h,z+w),V(x,h,z+w)]);
+   const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
+   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,h+rise+.65,z+w/2);scene.add(sprite);
   });
-  const grid=new THREE.GridHelper(Math.max(20,Math.ceil(Math.max(maxX-minX,maxY-minY)+8)),Math.max(20,Math.ceil(Math.max(maxX-minX,maxY-minY)+8)),0x49627a,0x263c50);grid.position.y=-.06;scene.add(grid);
-  const span=Math.max(maxX-minX,maxY-minY,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)),0),8);
-  camera.position.set(span*1.35,span*1.15,span*1.55);controls.target.set(0,1,0);controls.minDistance=2;controls.maxDistance=span*8;controls.update();
-  const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
-  resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
+  const span=Math.max(maxX-minX,maxZ-minZ,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)+(Number(v.surelevation)||0)),0),8);
+  const grid=new THREE.GridHelper(Math.max(20,Math.ceil(span+8)),Math.max(20,Math.ceil(span+8)),0x49627a,0x263c50);grid.position.y=-.08;scene.add(grid);
+  controls.target.set(0,1,0);camera.position.set(span*1.35,span*1.15,span*1.55);controls.minDistance=2;controls.maxDistance=span*8;controls.update();
+  const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
   let frame=0;const render=()=>{if(!renderer.domElement.isConnected){cancelAnimationFrame(frame);observer.disconnect();return;}frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera);};render();
+  let walls=true,roofOn=true;host.querySelector("#alba3DReset").onclick=()=>{camera.position.set(span*1.35,span*1.15,span*1.55);controls.target.set(0,1,0);controls.update();};
+  host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
+  host.querySelector("#alba3DRoof").onclick=e=>{roofOn=!roofOn;roofGroup.visible=roofOn;e.currentTarget.textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   alba3DState={renderer,controls,scene,camera,observer,frame};
-  host.querySelector("#alba3DReset").onclick=()=>{camera.position.set(span*1.35,span*1.15,span*1.55);controls.target.set(0,1,0);controls.update();};
- }catch(e){console.error("ALBA 3D",e);host.innerHTML='<div class="muted">Impossible d’initialiser la vue 3D sur cet appareil : '+echapper(e.message||"erreur WebGL")+'</div>';}
+ }catch(e){console.error("ALBA 3D",e);host.innerHTML='<div class="muted">Impossible de construire le bâtiment 3D : '+echapper(e.message||"erreur WebGL")+'</div>';}
 }
 function albaVisit3DLiaisons(){
  const host=document.getElementById("visit3dConnections"),sel=document.getElementById("visit3dProject");if(!host||!sel)return;
