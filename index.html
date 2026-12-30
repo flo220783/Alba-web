@@ -318,7 +318,13 @@ main>section.screen-hidden{display:none!important}
 </section>
 <section id="details" class="card hidden"></section>
 <section id="chantiers" class="card">
-<div class="section-heading"><div><div class="hero-kicker">SUIVI OPÉRATIONNEL</div><h2>Mes chantiers</h2></div><span class="section-count" id="projectCount">ALBA</span></div><div id="liste"></div>
+<div class="section-heading"><div><div class="hero-kicker">DOSSIERS ET SUIVI</div><h2>Mes chantiers</h2><p class="muted" style="margin:5px 0 0">Retrouve rapidement un dossier sans afficher tous ses détails.</p></div><span class="section-count" id="projectCount">ALBA</span></div>
+<div class="form-grid" style="margin-top:16px;align-items:end">
+<div><label for="rechercheChantier">Rechercher un dossier</label><input id="rechercheChantier" type="search" placeholder="Nom, client, adresse…" oninput="afficher()"></div>
+<div><label for="filtreStatut">Filtrer par statut</label><select id="filtreStatut" onchange="afficher()"><option value="">Tous les statuts</option><option>À préparer</option><option>En cours</option><option>En attente</option><option>Terminé</option></select></div>
+</div>
+<div id="resumeDossiers" class="dashboard-grid" style="margin-top:14px"></div>
+<div id="liste"></div>
 </section>
 <section id="alba-visit3d" class="card">
 <div class="section-heading"><div><div class="hero-kicker">RELEVÉ IMMERSIF · FONDATION 3D</div><h2>ALBA VISIT 3D</h2></div><span class="section-count">RELEVÉ v0.1</span></div>
@@ -639,17 +645,35 @@ if(total)total.textContent=projets.length;
 if(cours)cours.textContent=projets.filter(p=>p.statut==="En cours").length;
 if(visites)visites.textContent=projets.reduce((n,p)=>n+(Array.isArray(p.visites)?p.visites.length:0),0);
 const z=document.getElementById("liste");
+const recherche=(document.getElementById("rechercheChantier")?.value||"").trim().toLocaleLowerCase("fr");
+const statutFiltre=document.getElementById("filtreStatut")?.value||"";
+const filtrés=projets.filter(p=>{
+ const texte=[p.nom,p.client,p.adresse,p.metier].filter(Boolean).join(" ").toLocaleLowerCase("fr");
+ return (!recherche||texte.includes(recherche))&&(!statutFiltre||p.statut===statutFiltre);
+});
+const compteur=document.getElementById("projectCount");
+if(compteur)compteur.textContent=`${filtrés.length} / ${projets.length} DOSSIER(S)`;
+const résumé=document.getElementById("resumeDossiers");
+if(résumé)résumé.innerHTML=[
+ ["À préparer",projets.filter(p=>p.statut==="À préparer").length],
+ ["En cours",projets.filter(p=>p.statut==="En cours").length],
+ ["En attente",projets.filter(p=>p.statut==="En attente").length],
+ ["Terminés",projets.filter(p=>p.statut==="Terminé").length]
+].map(([label,n])=>`<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${n}</div></div>`).join("");
 if(!projets.length){
-z.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';return;
+z.innerHTML='<div class="empty">Aucun dossier pour le moment.<br>Crée ton premier chantier ALBA.</div>';return;
 }
-z.innerHTML=projets.map(p=>`
+if(!filtrés.length){
+z.innerHTML='<div class="empty">Aucun dossier ne correspond à ta recherche.<br>Essaie un autre mot ou change le filtre.</div>';return;
+}
+z.innerHTML=filtrés.map(p=>`
 <div class="project">
-<h3>${echapper(p.nom)}</h3>
+<div class="section-heading"><h3>${echapper(p.nom)}</h3><span class="status">${echapper(p.statut)}</span></div>
 <div class="muted">${echapper(p.client||"Client non renseigné")}</div>
-<span class="status">${echapper(p.statut)}</span>
+<div class="muted">${echapper(p.adresse||"Adresse à renseigner")}</div>
 <div class="muted">${echapper(p.metier)} · ${(p.visites||[]).length} visite(s)</div>
 <div class="actions">
-<button class="secondary" onclick="voir(${p.id})">OUVRIR</button>
+<button class="secondary" onclick="voir(${p.id})">OUVRIR LE DOSSIER</button>
 <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
 </div></div>`).join("");
 }
