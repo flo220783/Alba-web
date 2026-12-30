@@ -32,6 +32,53 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 @media(min-width:760px){main{padding-top:34px}.hero{padding:28px}}@media(max-width:520px){header{padding:14px 16px}.main-nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-width:none;padding:7px 10px calc(7px + env(safe-area-inset-bottom));gap:7px;border-top:1px solid #244664;border-bottom:0;box-shadow:0 -10px 28px #020b1680}.main-nav a{flex:1;min-width:0;font-size:10px;padding:7px 3px;border-radius:10px}.main-nav a span:last-child{font-size:10px}main{padding-bottom:105px}.header-tag{display:none}main{padding:16px 13px 36px}.card{padding:17px;border-radius:16px}.hero h2{font-size:22px}.hero-mark{font-size:29px;padding:0}.dashboard-grid{gap:8px}.metric{padding:11px 9px}.metric-value{font-size:20px}.metric-label{font-size:9px}.actions button{min-width:100px}}
 
 .plan-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.plan-toolbar label{align-self:end;font-size:12px;color:#a9c5da}.plan-toolbar input,.plan-toolbar select{width:100%;min-width:0}.plan-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.plan-canvas-wrap{width:100%;overflow:hidden;border:1px solid #315675;border-radius:13px;background:#f4f7fa;touch-action:none}.plan-canvas-wrap canvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair}.plan-legend{display:flex;gap:12px;flex-wrap:wrap;color:#a9c5da;font-size:11px;margin-top:10px}@media(max-width:520px){.plan-canvas-wrap canvas{height:390px}.plan-actions button{flex:1;min-width:0;font-size:10px;padding:10px 6px}}
+
+/* ALBA UI REFRESH 2026 — couche visuelle, sans toucher aux données ni aux fonctions */
+:root{--ink:#eaf5ff;--muted:#9bb4ca;--line:rgba(111,178,220,.19);--cyan:#62d3ff;--panel:#0b2035;--panel2:#102b46}
+body{background:radial-gradient(ellipse at 50% -18%,rgba(28,112,164,.34),transparent 48%),linear-gradient(160deg,#061321 0%,#091b2d 48%,#071625 100%);background-attachment:fixed}
+header{position:relative;padding-top:20px;padding-bottom:20px;background:rgba(4,16,29,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.brand-mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#8be4ff,#168ac6);box-shadow:0 8px 26px #1aa9e633, inset 0 1px 0 #ffffff80}
+.logo{font-size:27px;letter-spacing:4px;text-shadow:0 0 24px #48c8ff35}
+header p{font-size:12px;letter-spacing:.25px}
+main{max-width:1240px;padding-top:30px}
+.card{background:linear-gradient(145deg,rgba(15,39,63,.94),rgba(8,26,44,.96));border:1px solid rgba(111,178,220,.2);border-radius:22px;padding:25px;box-shadow:0 18px 48px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.025);backdrop-filter:blur(12px)}
+.card h2{font-size:21px;letter-spacing:-.55px}
+.hero{padding:30px;background:radial-gradient(circle at 88% 18%,rgba(48,177,230,.16),transparent 28%),linear-gradient(120deg,#123b5b,#0d2b47 58%,#0a2138);border-color:rgba(85,190,239,.32);box-shadow:0 22px 55px #020b1670,inset 0 1px 0 #ffffff0b}
+.hero h2{font-size:clamp(25px,4vw,34px);letter-spacing:-1px}
+.hero-copy{font-size:14px;max-width:660px}
+.hero-mark{font-size:52px;text-shadow:0 0 32px #54cfff80}
+.hero-kicker{letter-spacing:2.2px;color:#7bdcff}
+.section-title{font-size:10px;letter-spacing:1.8px;color:#80d9ff}
+.section-heading{margin-bottom:16px}
+.section-count{background:#0b2942;color:#8cddff;border-color:#36739a;font-weight:800}
+.main-nav{max-width:1240px;border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;background:rgba(5,18,31,.91);box-shadow:0 12px 30px #020b1640}
+.main-nav a{border:1px solid transparent;background:transparent;border-radius:12px;color:#a8c2d7;transition:background .18s,border-color .18s,color .18s}
+.main-nav a:hover,.main-nav a.active{background:linear-gradient(135deg,#123d5c,#10304b);border-color:#34749a;color:#8ce0ff}
+.main-nav a:first-child{color:#8ce0ff;border-color:#34749a;background:linear-gradient(135deg,#123d5c,#10304b)}
+.main-nav a span:last-child{font-size:10px;font-weight:800;letter-spacing:.45px}
+input,select,textarea{background:rgba(4,19,33,.82);border:1px solid #315675;border-radius:12px;padding:13px 14px;transition:border-color .18s,box-shadow .18s,background .18s}
+input:hover,select:hover,textarea:hover{border-color:#47799b}
+input:focus,select:focus,textarea:focus{background:#071d31;border-color:#54c9fa;box-shadow:0 0 0 3px #36b8f422,0 5px 18px #020b1640}
+label{font-size:11px;letter-spacing:.35px;text-transform:uppercase;color:#9fc4dc}
+button{border-radius:12px;min-height:42px;transition:transform .16s,filter .16s,box-shadow .16s}
+button:hover{filter:brightness(1.09);box-shadow:0 7px 20px #020b1640}
+.primary{background:linear-gradient(105deg,#73dcff,#269bd8 70%,#187ebc);color:#042039;box-shadow:0 8px 24px #159bd533,inset 0 1px 0 #ffffff80}
+.secondary{background:linear-gradient(135deg,#173e5d,#12324d);border-color:#376486;color:#e5f5ff}
+.metric{position:relative;overflow:hidden;background:linear-gradient(145deg,#0d2b46,#091e32);border:1px solid rgba(107,177,219,.2);border-radius:16px;padding:17px}
+.metric:after{content:"";position:absolute;right:-20px;top:-30px;width:90px;height:90px;border-radius:50%;border:1px solid #55caff18;box-shadow:0 0 0 12px #55caff08}
+.metric-value{font-size:28px;color:#f1f9ff;letter-spacing:-1px}
+.metric-label{font-size:9px;letter-spacing:1.35px}
+.project,.visit{background:linear-gradient(145deg,rgba(8,29,49,.96),rgba(10,36,58,.92));border:1px solid rgba(101,167,208,.2);border-radius:16px;padding:18px}
+.notice{background:linear-gradient(110deg,#102f49,#0d2942);border:1px solid #2b5877;border-left:3px solid #48c5f4;border-radius:12px}
+.photos img{border-radius:13px;box-shadow:0 6px 18px #020b1650}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#visit3dPreview,#visit3dBuildingPlan{box-shadow:inset 0 1px 0 #ffffff08,0 10px 24px #020b1630}
+.plan-canvas-wrap{box-shadow:0 12px 28px #020b1640}
+footer{padding-bottom:35px}
+@media(min-width:900px){main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}main>section{margin-bottom:0}#accueil,#chantiers,#alba-plan,#alba-visit3d,#espace-visites,#espace-documents{grid-column:1/-1}#formulaire,#details{grid-column:1/-1}}
+@media(max-width:759px){main{padding-top:16px}.card{padding:18px}.hero{padding:21px}.hero-mark{font-size:36px}.form-grid{grid-template-columns:1fr}}
+@media(max-width:520px){header{padding:13px 15px}.brand-mark{width:42px;height:42px;border-radius:14px}.logo{font-size:24px}.main-nav{border-radius:0;background:rgba(5,18,31,.96);backdrop-filter:blur(20px)}.main-nav a{min-height:52px}.main-nav a span:last-child{font-size:9px;letter-spacing:0}.card{border-radius:18px}.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{border-radius:13px}.metric-value{font-size:23px}.hero-copy{font-size:13px}}
+
 </style>
 </head>
 <body>
