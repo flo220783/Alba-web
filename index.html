@@ -302,6 +302,21 @@ main>section.screen-hidden{display:none!important}
  .hero-foot{font-size:9px}
 }
 
+
+/* ALBA v59 — découverte et filtrage des espaces */
+.space-discovery{margin:18px 0 15px;padding:15px;border:1px solid rgba(119,193,226,.14);border-radius:15px;background:linear-gradient(120deg,rgba(6,24,40,.72),rgba(12,39,59,.55))}
+.space-intro{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.space-spark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:#1a4b69;color:#83dcff;font-size:17px}
+.space-intro b,.space-intro small{display:block}.space-intro b{font-size:12px;color:#e4f6ff}.space-intro small{font-size:10px;color:#8faec2;margin-top:3px}
+.space-search-label{font-size:9px;letter-spacing:1px;color:#82a9c1}
+.space-search{margin:6px 0 10px;padding:11px 13px;font-size:13px;background:rgba(3,17,30,.8)}
+.space-filters{display:flex;gap:7px;flex-wrap:wrap}
+.space-filter{padding:8px 13px;border-radius:30px;background:rgba(20,54,78,.72);border:1px solid rgba(112,177,210,.17);color:#a9c8da;font-size:10px}
+.space-filter.active{background:#1b668c;border-color:#55c7f5;color:#f0fbff;box-shadow:0 4px 16px #27a8df22}
+.space-result{margin:10px 0 0;color:#789bb2;font-size:10px}
+.workspace-tile[hidden]{display:none!important}
+@media(max-width:600px){.space-discovery{padding:12px}.space-filters{gap:5px}.space-filter{flex:1;padding:9px 7px}}
+
 </style>
 </head>
 <body>
@@ -332,14 +347,26 @@ main>section.screen-hidden{display:none!important}
 </section>
 <section id="espaces" class="card workspace-hub">
  <div class="section-heading"><div><div class="hero-kicker">ENVIRONNEMENT DE TRAVAIL</div><h2>Mes espaces ALBA</h2><p class="muted" style="margin:6px 0 0">Accède directement aux outils de préparation, de conception et de suivi.</p></div><span class="section-count">MODULES</span></div>
+ <div class="space-discovery">
+  <div class="space-intro"><span class="space-spark">✦</span><div><b>Explorez votre environnement</b><small>Retrouvez rapidement les outils adaptés à votre activité.</small></div></div>
+  <label class="space-search-label" for="albaSpaceSearch">RECHERCHER UN OUTIL</label>
+  <input id="albaSpaceSearch" class="space-search" type="search" placeholder="Ex. : plan, visite, documents…" oninput="albaFiltrerEspaces()" />
+  <div class="space-filters" role="group" aria-label="Filtrer les espaces">
+   <button type="button" class="space-filter active" data-space-filter="all" onclick="albaChoisirFiltreEspace('all',this)">Tout</button>
+   <button type="button" class="space-filter" data-space-filter="terrain" onclick="albaChoisirFiltreEspace('terrain',this)">Terrain</button>
+   <button type="button" class="space-filter" data-space-filter="conception" onclick="albaChoisirFiltreEspace('conception',this)">Conception</button>
+   <button type="button" class="space-filter" data-space-filter="pilotage" onclick="albaChoisirFiltreEspace('pilotage',this)">Pilotage</button>
+  </div>
+  <p id="albaSpaceResult" class="space-result" aria-live="polite">7 espaces disponibles</p>
+ </div>
  <div class="workspace-grid">
-  <a class="workspace-tile" href="#chantiers"><span class="workspace-icon">▦</span><strong>Chantiers</strong><small>Projets, clients et suivi opérationnel</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#alba-plan"><span class="workspace-icon">⌗</span><strong>ALBA PLAN</strong><small>Plans, implantation et conception graphique</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#espace-documents"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Dossiers, plans et notices fabricants</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
-  <a class="workspace-tile" href="#veille"><span class="workspace-icon">⌁</span><strong>Notifications</strong><small>Alertes utiles et prochaines actions</small><span class="workspace-open">CONSULTER ↗</span></a>
-  <a class="workspace-tile" href="#sauvegarde"><span class="workspace-icon">◈</span><strong>Sauvegarde</strong><small>Protéger et restaurer les données locales</small><span class="workspace-open">OUVRIR ↗</span></a>
+  <a class="workspace-tile" data-space-family="pilotage" href="#chantiers"><span class="workspace-icon">▦</span><strong>Chantiers</strong><small>Projets, clients et suivi opérationnel</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="conception" href="#alba-plan"><span class="workspace-icon">⌗</span><strong>ALBA PLAN</strong><small>Plans, implantation et conception graphique</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="terrain" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="terrain" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="pilotage" href="#espace-documents"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Dossiers, plans et notices fabricants</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="pilotage" href="#veille"><span class="workspace-icon">⌁</span><strong>Notifications</strong><small>Alertes utiles et prochaines actions</small><span class="workspace-open">CONSULTER ↗</span></a>
+  <a class="workspace-tile" data-space-family="pilotage" href="#sauvegarde"><span class="workspace-icon">◈</span><strong>Sauvegarde</strong><small>Protéger et restaurer les données locales</small><span class="workspace-open">OUVRIR ↗</span></a>
  </div>
 </section>
 <section id="formulaire" class="card hidden">
@@ -477,6 +504,26 @@ return false;
 }
 function echapper(v){
 return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+let albaEspaceFiltre="all";
+function albaChoisirFiltreEspace(f,b){
+ albaEspaceFiltre=f;
+ document.querySelectorAll(".space-filter").forEach(x=>x.classList.toggle("active",x===b));
+ albaFiltrerEspaces();
+}
+function albaFiltrerEspaces(){
+ const q=(document.getElementById("albaSpaceSearch")?.value||"").trim().toLocaleLowerCase("fr");
+ const cards=[...document.querySelectorAll(".workspace-tile[data-space-family]")];
+ let visible=0;
+ cards.forEach(card=>{
+  const family=card.dataset.spaceFamily||"";
+  const content=(card.innerText||"").toLocaleLowerCase("fr");
+  const show=(albaEspaceFiltre==="all"||family===albaEspaceFiltre)&&(!q||content.includes(q));
+  card.hidden=!show;
+  if(show)visible++;
+ });
+ const out=document.getElementById("albaSpaceResult");
+ if(out)out.textContent=visible+" espace"+(visible>1?"s":"")+" disponible"+(visible>1?"s":"");
 }
 function nouveauProjet(){
 edition=null;
