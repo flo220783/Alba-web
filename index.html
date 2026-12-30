@@ -25,21 +25,24 @@ button{border:1px solid transparent;border-radius:11px;padding:12px 16px;font-we
 .hero-kicker{font-size:10px;letter-spacing:2px;color:#75d8ff;font-weight:800;margin-bottom:10px}.hero h2{font-size:25px;margin-bottom:7px}.hero-copy{max-width:600px;color:#b1c9dc;font-size:13px;line-height:1.6;margin:0 0 18px}.hero-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}.hero-mark{font-size:38px;color:#57c9ff;opacity:.85;padding:4px 12px}
 .dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 22px}.metric{background:#081f35;border:1px solid #244664;border-radius:14px;padding:14px}.metric-label{font-size:10px;color:#91aec6;letter-spacing:1px;text-transform:uppercase}.metric-value{font-size:24px;font-weight:800;color:#eaf7ff;margin-top:5px}
 #albaSmart{background:#091f35}.smart-pulse{width:9px;height:9px;border-radius:50%;background:#48d6a0;box-shadow:0 0 0 5px #48d6a01b;display:inline-block;margin-right:8px}
+
+.main-nav{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;gap:8px;position:sticky;top:0;z-index:20;background:rgba(6,20,38,.94);backdrop-filter:blur(14px);border-bottom:1px solid #244664}.main-nav a{flex:1;text-align:center;text-decoration:none;color:#a9c5da;font-size:12px;font-weight:750;padding:11px 8px;border:1px solid #244664;border-radius:12px;background:#0b2944}.main-nav a:first-child{color:#75d8ff;border-color:#34749a;background:#103653}.main-nav a:active{background:#174567}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.section-heading h2{margin-bottom:0}.section-count{font-size:10px;letter-spacing:1px;color:#75d8ff;border:1px solid #285577;border-radius:20px;padding:7px 10px}
 footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-spacing:.3px}
-@media(min-width:760px){main{padding-top:34px}.hero{padding:28px}}@media(max-width:520px){header{padding:14px 16px}.header-tag{display:none}main{padding:16px 13px 36px}.card{padding:17px;border-radius:16px}.hero h2{font-size:22px}.hero-mark{font-size:29px;padding:0}.dashboard-grid{gap:8px}.metric{padding:11px 9px}.metric-value{font-size:20px}.metric-label{font-size:9px}.actions button{min-width:100px}}
+@media(min-width:760px){main{padding-top:34px}.hero{padding:28px}}@media(max-width:520px){header{padding:14px 16px}.main-nav{padding:8px 12px;gap:6px}.main-nav a{font-size:11px;padding:10px 5px}.header-tag{display:none}main{padding:16px 13px 36px}.card{padding:17px;border-radius:16px}.hero h2{font-size:22px}.hero-mark{font-size:29px;padding:0}.dashboard-grid{gap:8px}.metric{padding:11px 9px}.metric-value{font-size:20px}.metric-label{font-size:9px}.actions button{min-width:100px}}
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil">⌂ <span>Accueil</span></a><a href="#chantiers">▦ <span>Chantiers</span></a><a href="#sauvegarde">◈ <span>Sauvegarde</span></a></nav>
 <main>
-<section class="card hero">
+<section id="accueil" class="card hero">
 <div class="hero-top"><div><div class="hero-kicker">VOTRE ESPACE DE PILOTAGE</div><h2>Tableau de bord</h2><p class="hero-copy">Pilotez vos chantiers, préparez vos visites et gardez une vision claire de chaque intervention.</p></div><div class="hero-mark">✳</div></div>
 <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
 <div class="dashboard-grid"><div class="metric"><div class="metric-label">Chantiers</div><div class="metric-value" id="metricTotal">0</div></div><div class="metric"><div class="metric-label">En cours</div><div class="metric-value" id="metricCours">0</div></div><div class="metric"><div class="metric-label">Visites</div><div class="metric-value" id="metricVisites">0</div></div></div>
 <div class="section-title"><span class="smart-pulse"></span>ALBA SMART · VEILLE CHANTIER</div>
 <div id="albaSmart" class="visit"><p class="muted">Analyse des chantiers en cours…</p></div>
 <button class="secondary" style="width:100%" onclick="actualiserSMART()">ACTUALISER L'ANALYSE</button>
-<div class="section-title">PROTECTION DES DONNÉES</div>
+<div id="sauvegarde" class="section-title">PROTECTION DES DONNÉES</div>
 <p class="muted">Crée une copie de sécurité de tes chantiers, visites, photos et documents pour pouvoir les restaurer sur cet appareil ou un autre navigateur.</p>
 <button class="secondary" style="width:100%" onclick="exporterSauvegarde()">TÉLÉCHARGER UNE SAUVEGARDE</button>
 <label style="margin-top:12px">Restaurer une sauvegarde ALBA (.json)</label>
@@ -66,8 +69,8 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 </form>
 </section>
 <section id="details" class="card hidden"></section>
-<section class="card">
-<h2>Mes chantiers</h2><div id="liste"></div>
+<section id="chantiers" class="card">
+<div class="section-heading"><div><div class="hero-kicker">SUIVI OPÉRATIONNEL</div><h2>Mes chantiers</h2></div><span class="section-count" id="projectCount">ALBA</span></div><div id="liste"></div>
 </section>
 </main>
 <footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1</footer>
