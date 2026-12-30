@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1c33">
+<meta name="description" content="ALBA — L’intelligence au service du terrain.">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>ALBA — Espace professionnel</title>
+<style>
+:root{--bg:#081629;--panel:#10243d;--line:#24415f;--text:#eef5ff;--muted:#a9bdd3;--blue:#43a5ff;--cyan:#54d5e8;--gold:#f3bd61;--green:#69d6a2}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#102b49,#081629 42%,#071321);color:var(--text);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+button{font:inherit}
+.app{max-width:760px;margin:auto;padding:16px 16px 100px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 2px}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:42px;height:42px;border:1px solid #3c83bd;border-radius:13px;display:grid;place-items:center;background:#174b79;font-weight:800;color:#8edcff;font-size:20px}
+.brand-name{font-weight:800;letter-spacing:2px;font-size:20px}
+.tagline{font-size:10px;color:var(--muted)}
+.avatar{border:1px solid var(--line);border-radius:50%;width:40px;height:40px;background:#183754;color:#c5e8ff}
+.welcome{padding:10px 2px 22px}
+.eyebrow{color:var(--cyan);font-size:11px;font-weight:700;letter-spacing:1.6px}
+h1{font-size:27px;line-height:1.15;margin:7px 0}
+.welcome p{color:var(--muted)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:23px 2px 12px}
+.section-head h2{font-size:16px;margin:0}
+.link{border:0;background:none;color:#79c5ff;padding:5px}
+.status{border:1px solid #2c5a75;background:#123650;border-radius:16px;padding:15px;display:flex;gap:12px}
+.pulse{width:10px;height:10px;background:var(--green);border-radius:50%;margin-top:6px;flex-shrink:0}
+.status strong{display:block;font-size:14px}
+.status span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile{background:linear-gradient(145deg,#142e4b,#0e2037);border:1px solid var(--line);border-radius:15px;padding:15px;min-height:126px}
+.tile-icon{font-size:20px;margin-bottom:9px}
+.tile strong{display:block;font-size:14px}
+.tile small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.project{display:flex;gap:12px;align-items:center;padding:13px;background:#10243d;border:1px solid var(--line);border-radius:14px;margin-bottom:9px}
+.project-symbol{width:42px;height:42px;border-radius:12px;background:#173c5d;display:grid;place-items:center;font-size:19px}
+.project-info{flex:1}
+.project-info strong{display:block;font-size:13px}
+.project-info small{color:var(--muted);font-size:11px}
+.pill{font-size:10px;border:1px solid #3a617c;color:#9bd8ff;padding:3px 8px;border-radius:20px}
+.notice{border-left:3px solid var(--gold);background:#302b24;border-radius:0 12px 12px 0;padding:12px 14px;color:#f5dfbd;font-size:12px;margin-top:12px}
+.notice strong{display:block;color:#ffcf80;margin-bottom:3px}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#09182aee;border-top:1px solid var(--line);padding:10px 12px;display:flex;justify-content:center}
+.nav{width:min(760px,100%);display:flex;justify-content:space-around}
+.nav button{background:none;border:0;color:#91a9c2;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 10px}
+.nav button b{font-size:19px;font-weight:500}
+.nav button.active{color:#7dcaff}
+footer{text-align:center;color:#6f89a4;font-size:10px;margin-top:25px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+<div class="brand">
+<div class="mark">A</div>
+<div><div class="brand-name">ALBA</div><div class="tagline">L’INTELLIGENCE AU SERVICE DU TERRAIN</div></div>
+</div>
+<button class="avatar" aria-label="Profil">A</button>
+</header>
+<section class="welcome">
+<div class="eyebrow">Espace professionnel · Prototype</div>
+<h1>Bienvenue sur ALBA.</h1>
+<p>Votre vision technique du terrain, réunie au même endroit.</p>
+</section>
+<section class="status">
+<div class="pulse"></div>
+<div><strong>Votre espace ALBA est prêt à être configuré</strong>
+<span>Prototype de démonstration — aucune donnée chantier réelle n’est enregistrée.</span></div>
+</section>
+<div class="section-head"><h2>Votre espace de travail</h2><button class="link" id="allModules">Voir les modules</button></div>
+<section class="grid">
+<article class="tile"><div class="tile-icon">⌂</div><strong>Projets & chantiers</strong><small>Clients, sites, équipes et suivi</small></article>
+<article class="tile"><div class="tile-icon">⌁</div><strong>ALBA CORE</strong><small>Analyse technique multi-métiers</small></article>
+<article class="tile"><div class="tile-icon">▤</div><strong>Documents</strong><small>Dossiers, plans et comptes rendus</small></article>
+<article class="tile"><div class="tile-icon">◉</div><strong>ALBA SMART</strong><small>Alertes et prochaines actions</small></article>
+</section>
+<div class="section-head"><h2>Projets récents</h2><button class="link" id="newProject">+ Ajouter</button></div>
+<section>
+<div class="project"><div class="project-symbol">☀</div><div class="project-info"><strong>Photovoltaïque</strong><small>Espace de démonstration · à configurer</small></div><span class="pill">Démo</span></div>
+<div class="project"><div class="project-symbol">⌖</div><div class="project-info"><strong>Multi-métiers</strong><small>Interfaces entre lots · à configurer</small></div><span class="pill">Démo</span></div>
+</section>
+<div class="notice"><strong>Validation humaine prioritaire</strong>ALBA assiste, analyse et propose. Les décisions techniques, réglementaires et de conformité restent sous validation du professionnel compétent.</div>
+<footer>ALBA MOBILE v0.1 · PROTOTYPE DE DÉMONSTRATION</footer>
+</main>
+<nav class="bottom"><div class="nav">
+<button class="active"><b>⌂</b>Accueil</button>
+<button><b>▦</b>Projets</button>
+<button><b>⌁</b>Analyse</button>
+<button><b>◉</b>Profil</button>
+</div></nav>
+<script>
+document.getElementById('newProject').addEventListener('click',()=>alert('La création de projets sera ajoutée dans une prochaine version.'));
+document.getElementById('allModules').addEventListener('click',()=>alert('Les modules ALBA seront activés progressivement.'));
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
