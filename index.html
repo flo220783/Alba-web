@@ -8,49 +8,35 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <title>ALBA PROJECT · VISIT · DOCUMENTS</title>
 <style>
-:root{font-family:Arial,sans-serif;color:#eaf3ff;background:#071b31}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(145deg,#071b31,#103d67);min-height:100vh}
-header{padding:25px 20px;background:#092b50;border-bottom:1px solid #28618c}
-.logo{font-size:27px;font-weight:bold;letter-spacing:3px;color:#55c7ff}
-header p{margin:7px 0 0;color:#b5cce0;font-size:13px}
-main{max-width:850px;margin:auto;padding:20px}
-.card{background:#102e4c;border:1px solid #285477;border-radius:15px;padding:18px;margin-bottom:16px}
-h2{font-size:19px;margin:0 0 15px}
-h3{font-size:16px;margin:0 0 8px}
-input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #416786;border-radius:9px;background:#09233d;color:white;font-size:15px}
-textarea{min-height:85px;resize:vertical}
-label{font-size:13px;color:#b9d5eb;display:block}
-button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;font-size:14px;cursor:pointer}
-.primary{background:#24a9ec;color:#06233d;width:100%}
-.secondary{background:#244b6c;color:white}
-.danger{background:#733d49;color:white}
-.project,.visit{padding:15px;background:#0a2540;border:1px solid #315a7b;border-radius:11px;margin:10px 0}
-.muted{color:#abc4d9;font-size:13px;line-height:1.6}
-.status{display:inline-block;background:#245477;color:#c8edff;border-radius:20px;padding:5px 10px;font-size:12px;margin:7px 0}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{flex:1}
-.hidden{display:none}
-.empty{text-align:center;color:#abc4d9;padding:20px}
-.section-title{color:#55c7ff;font-size:14px;font-weight:bold;margin:20px 0 8px;padding-bottom:7px;border-bottom:1px solid #315a7b}
-.notice{background:#173d59;border-left:3px solid #24a9ec;padding:11px;border-radius:7px;color:#c5dced;font-size:12px;line-height:1.5;margin:12px 0}
-.photos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.photos img{width:100px;height:100px;object-fit:cover;border-radius:9px;border:1px solid #416786}
-footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf3ff;background:#061426;color-scheme:dark;--muted:#9bb4ca}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#123b5e 0,transparent 38%),linear-gradient(145deg,#061426,#091d32 60%,#0b2944)}
+header{padding:18px max(20px,calc((100vw - 1120px)/2));background:rgba(5,20,36,.92);border-bottom:1px solid #244664;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#42c5ff,#147db9);color:#062039;font-size:23px;font-weight:900}.logo{font-size:25px;font-weight:850;letter-spacing:3px;color:#75d8ff}header strong{display:block;font-size:10px;letter-spacing:2px;color:#a8c4da;margin-top:3px}header p{margin:0;color:#9bb4ca;font-size:12px}.header-tag{border:1px solid #285577;border-radius:30px;padding:8px 12px;color:#a9dfff;font-size:11px;letter-spacing:1px}
+main{max-width:1120px;margin:auto;padding:26px 20px 50px}.card{background:linear-gradient(155deg,rgba(16,43,71,.97),rgba(10,31,52,.97));border:1px solid #244664;border-radius:20px;padding:22px;margin-bottom:18px;box-shadow:0 14px 35px #020b1670}
+h2{font-size:20px;letter-spacing:-.3px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+input,select,textarea{width:100%;padding:14px;margin:7px 0 15px;border:1px solid #315675;border-radius:11px;background:#081b2e;color:#f1f8ff;font-size:15px;outline:none}input:focus,select:focus,textarea:focus{border-color:#39baf5;box-shadow:0 0 0 3px #36b8f422}textarea{min-height:90px;resize:vertical}label{font-size:12px;color:#a9c5da;display:block;font-weight:650}
+button{border:1px solid transparent;border-radius:11px;padding:12px 16px;font-weight:750;font-size:12px;letter-spacing:.45px;cursor:pointer;transition:transform .15s}button:active{transform:scale(.985)}button:disabled{opacity:.55;cursor:wait}
+.primary{background:linear-gradient(100deg,#43c5fa,#209bdc);color:#042039;width:100%;box-shadow:0 7px 20px #159bd533}.secondary{background:#173c5b;border-color:#315c7d;color:#e1f3ff}.danger{background:#603747;border-color:#895064;color:white}
+.project,.visit{padding:16px;background:#091f35;border:1px solid #244664;border-radius:14px;margin:11px 0}.muted{color:var(--muted);font-size:13px;line-height:1.65}.status{display:inline-flex;background:#174567;color:#c8edff;border:1px solid #28658a;border-radius:30px;padding:5px 10px;font-size:11px;margin:8px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}.hidden{display:none}.empty{text-align:center;color:#9bb4ca;padding:24px 12px}
+.section-title{color:#69d2ff;font-size:11px;font-weight:800;letter-spacing:1.5px;margin:23px 0 11px;padding-bottom:9px;border-bottom:1px solid #244664}.notice{background:#102f4a;border:1px solid #285477;border-left:3px solid #36b8f4;padding:12px;border-radius:9px;color:#c5dced;font-size:12px;line-height:1.6;margin:13px 0}
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.photos img{width:100px;height:100px;object-fit:cover;border-radius:11px;border:1px solid #416786}
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#103c5d,#0c2946 65%,#0b2239);border-color:#2b6288}.hero:after{content:"";position:absolute;width:250px;height:250px;border:1px solid #50c8ff22;border-radius:50%;right:-85px;top:-130px;box-shadow:0 0 0 28px #50c8ff0a,0 0 0 58px #50c8ff08;pointer-events:none}
+.hero-kicker{font-size:10px;letter-spacing:2px;color:#75d8ff;font-weight:800;margin-bottom:10px}.hero h2{font-size:25px;margin-bottom:7px}.hero-copy{max-width:600px;color:#b1c9dc;font-size:13px;line-height:1.6;margin:0 0 18px}.hero-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start}.hero-mark{font-size:38px;color:#57c9ff;opacity:.85;padding:4px 12px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 22px}.metric{background:#081f35;border:1px solid #244664;border-radius:14px;padding:14px}.metric-label{font-size:10px;color:#91aec6;letter-spacing:1px;text-transform:uppercase}.metric-value{font-size:24px;font-weight:800;color:#eaf7ff;margin-top:5px}
+#albaSmart{background:#091f35}.smart-pulse{width:9px;height:9px;border-radius:50%;background:#48d6a0;box-shadow:0 0 0 5px #48d6a01b;display:inline-block;margin-right:8px}
+footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-spacing:.3px}
+@media(min-width:760px){main{padding-top:34px}.hero{padding:28px}}@media(max-width:520px){header{padding:14px 16px}.header-tag{display:none}main{padding:16px 13px 36px}.card{padding:17px;border-radius:16px}.hero h2{font-size:22px}.hero-mark{font-size:29px;padding:0}.dashboard-grid{gap:8px}.metric{padding:11px 9px}.metric-value{font-size:20px}.metric-label{font-size:9px}.actions button{min-width:100px}}
 </style>
 </head>
 <body>
-<header>
-<div class="logo">ALBA</div>
-<strong>PROJECT · VISIT</strong>
-<p>L'intelligence au service du terrain</p>
-</header>
+<header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
 <main>
-<section class="card">
-<h2>Tableau de bord chantier</h2>
-<p class="muted">Gérez vos projets et rattachez les visites techniques à chaque chantier.</p>
+<section class="card hero">
+<div class="hero-top"><div><div class="hero-kicker">VOTRE ESPACE DE PILOTAGE</div><h2>Tableau de bord</h2><p class="hero-copy">Pilotez vos chantiers, préparez vos visites et gardez une vision claire de chaque intervention.</p></div><div class="hero-mark">✳</div></div>
 <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
-<div class="section-title">ALBA SMART · VEILLE CHANTIER</div>
+<div class="dashboard-grid"><div class="metric"><div class="metric-label">Chantiers</div><div class="metric-value" id="metricTotal">0</div></div><div class="metric"><div class="metric-label">En cours</div><div class="metric-value" id="metricCours">0</div></div><div class="metric"><div class="metric-label">Visites</div><div class="metric-value" id="metricVisites">0</div></div></div>
+<div class="section-title"><span class="smart-pulse"></span>ALBA SMART · VEILLE CHANTIER</div>
 <div id="albaSmart" class="visit"><p class="muted">Analyse des chantiers en cours…</p></div>
 <button class="secondary" style="width:100%" onclick="actualiserSMART()">ACTUALISER L'ANALYSE</button>
 <div class="section-title">PROTECTION DES DONNÉES</div>
@@ -171,6 +157,10 @@ function actualiserSMART(){
 }
 function afficher(){
 actualiserSMART();
+const total=document.getElementById("metricTotal"),cours=document.getElementById("metricCours"),visites=document.getElementById("metricVisites");
+if(total)total.textContent=projets.length;
+if(cours)cours.textContent=projets.filter(p=>p.statut==="En cours").length;
+if(visites)visites.textContent=projets.reduce((n,p)=>n+(Array.isArray(p.visites)?p.visites.length:0),0);
 const z=document.getElementById("liste");
 if(!projets.length){
 z.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';return;
