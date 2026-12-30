@@ -371,11 +371,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 @media(max-width:520px){.cockpit-shortcuts{gap:7px}.cockpit-shortcuts a{grid-template-columns:1fr;gap:6px;padding:10px 8px}.cockpit-shortcuts a>span{grid-row:auto;width:30px;height:30px}.cockpit-shortcuts b{font-size:11px}.cockpit-shortcuts small{font-size:9px}}
 @media(max-width:360px){.cockpit-shortcuts{grid-template-columns:1fr}.cockpit-shortcuts a{grid-template-columns:32px 1fr;grid-template-rows:auto auto}.cockpit-shortcuts a>span{grid-row:1/3}}
 
+/* ALBA MAPS v0.1 */
+.maps-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:14px 0 10px}.maps-controls input{min-width:0}.maps-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}.map-layer{padding:9px 12px;border:1px solid #315675;border-radius:10px;background:#0b2944;color:#a9c5da;font-size:10px;font-weight:800}.map-layer.active{background:#164a6b;color:#8ce0ff;border-color:#4ca8d5}
+#albaMapsMap{height:430px;min-height:300px;width:100%;border:1px solid #315675;border-radius:15px;overflow:hidden;background:#102b43;z-index:1}.maps-coordinates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.maps-coordinates>div{padding:10px;background:#0a2137;border:1px solid #294d68;border-radius:11px;min-width:0}.maps-coordinates small{display:block;color:#86abc4;font-size:9px;letter-spacing:1px}.maps-coordinates b{display:block;margin-top:4px;color:#e5f6ff;font-size:12px;overflow-wrap:anywhere}.maps-save{margin-top:12px}.leaflet-container{font-family:inherit}.leaflet-control-attribution{font-size:9px!important}
+@media(max-width:600px){.maps-controls{grid-template-columns:1fr 1fr}.maps-controls input{grid-column:1/-1}.maps-controls button{font-size:10px;padding:10px 6px}#albaMapsMap{height:390px}.maps-coordinates{gap:5px}.maps-coordinates>div{padding:8px 6px}.maps-coordinates b{font-size:10px}}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a><a href="#alba-maps"><span class="nav-icon">⌖</span><span>Maps</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -437,6 +442,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
  </div>
  <div class="workspace-grid">
   <a class="workspace-tile" data-space-family="pilotage" href="#chantiers"><span class="workspace-icon">▦</span><strong>Chantiers</strong><small>Projets, clients et suivi opérationnel</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="conception" href="#alba-maps"><span class="workspace-icon">⌖</span><strong>ALBA MAPS</strong><small>Localisation, satellite et repérage du bâtiment</small><span class="workspace-open">OUVRIR LA CARTE ↗</span></a>
   <a class="workspace-tile" data-space-family="conception" href="#alba-plan"><span class="workspace-icon">⌗</span><strong>ALBA PLAN</strong><small>Plans, implantation et conception graphique</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" data-space-family="terrain" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" data-space-family="terrain" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
@@ -487,6 +493,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div id="resumeDossiers" class="dashboard-grid" style="margin-top:14px"></div>
 <div id="liste"></div>
 </section>
+<section id="alba-maps" class="card"><div class="section-heading"><div><div class="hero-kicker">CARTOGRAPHIE · PRÉPARATION 3D</div><h2>ALBA MAPS</h2></div><span class="section-count">MAPS v0.1</span></div>
+<p class="muted">Repère un chantier sur la carte, observe son environnement et enregistre sa position pour préparer le relevé terrain et la future modélisation.</p>
+<div class="maps-controls"><input id="albaMapsSearch" type="search" placeholder="Adresse, commune ou lieu-dit…" aria-label="Rechercher une adresse"><button class="primary" type="button" onclick="albaMapsRechercher()">RECHERCHER</button><button class="secondary" type="button" onclick="albaMapsLocaliser()">MA POSITION GPS</button></div>
+<div class="maps-toolbar"><button type="button" class="map-layer active" data-layer="satellite" onclick="albaMapsCouche('satellite',this)">SATELLITE</button><button type="button" class="map-layer" data-layer="street" onclick="albaMapsCouche('street',this)">PLAN</button><span id="albaMapsStatus" class="muted" aria-live="polite">Recherche un lieu ou utilise la position GPS.</span></div>
+<div id="albaMapsMap" role="application" aria-label="Carte interactive des chantiers"></div>
+<div class="maps-coordinates"><div><small>LATITUDE</small><b id="albaMapsLat">—</b></div><div><small>LONGITUDE</small><b id="albaMapsLon">—</b></div><div><small>ZOOM</small><b id="albaMapsZoom">—</b></div></div>
+<div class="form-grid maps-save"><div><label for="albaMapsProject">Nom du chantier / repère</label><input id="albaMapsProject" maxlength="100" placeholder="Ex. : Maison — Entrecasteaux"></div><div><label for="albaMapsNote">Observation cartographique</label><input id="albaMapsNote" maxlength="220" placeholder="Ex. : bâtiment principal, dépendance…"></div></div>
+<button class="primary" type="button" style="width:100%;margin-top:10px" onclick="albaMapsEnregistrer()">ENREGISTRER CE REPÉRAGE</button>
+<div class="notice">La carte sert au repérage et à la préparation. Les images satellite ne garantissent ni les dimensions, ni l'état actuel de la toiture. Les mesures et vérifications sur place restent indispensables. La vue satellite utilise un service cartographique tiers et peut être indisponible selon sa couverture ou ses conditions d'utilisation.</div><div class="section-title">REPÉRAGES ENREGISTRÉS SUR CET APPAREIL</div><div id="albaMapsSaved"><div class="empty">Aucun repérage enregistré.</div></div></section>
 <section id="alba-visit3d" class="card">
 <div class="section-heading"><div><div class="hero-kicker">RELEVÉ IMMERSIF · FONDATION 3D</div><h2>ALBA VISIT 3D</h2></div><span class="section-count">RELEVÉ v0.1</span></div>
 <p class="muted">Prépare la reconstruction du bâtiment à partir de tes observations sur téléphone. Les mesures saisies par le professionnel restent la référence.</p>
@@ -574,6 +589,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </section>
 </main>
 <footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.2 · ALBA SMART v0.1 · ALBA MOBILE v0.5 · ALBA PLAN v1.0</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -1526,6 +1542,7 @@ function albaRouteForHash(hash){
  return "accueil";
 }
 function albaAfficherEcran(route,scrollTarget){
+ if(route==="maps"){setTimeout(albaMapsInit,100);setTimeout(()=>albaMapsInstance&&albaMapsInstance.invalidateSize(),350);}
  const config=ALBA_ROUTES[route]||ALBA_ROUTES.accueil;
  const visibles=new Set(config.sections);
  document.querySelectorAll("main>section").forEach(section=>{
@@ -1567,6 +1584,19 @@ if("serviceWorker"in navigator){
 window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 albaChargerMetier();
+let albaMapsInstance=null,albaMapsMarker=null,albaMapsLayers={},albaMapsCurrentLayer="satellite",albaMapsInitialisee=false;let albaMapsPosition={lat:43.515,lon:6.245};const ALBA_MAPS_KEY="alba_maps_v01";
+function albaMapsStatut(t){const e=document.getElementById("albaMapsStatus");if(e)e.textContent=t;}
+function albaMapsCoordonnees(lat,lon){albaMapsPosition={lat,lon};document.getElementById("albaMapsLat").textContent=lat.toFixed(6);document.getElementById("albaMapsLon").textContent=lon.toFixed(6);document.getElementById("albaMapsZoom").textContent=albaMapsInstance?albaMapsInstance.getZoom():"—";}
+function albaMapsPlacer(lat,lon,label){albaMapsCoordonnees(lat,lon);if(!albaMapsInstance)return;if(albaMapsMarker)albaMapsMarker.setLatLng([lat,lon]);else albaMapsMarker=L.marker([lat,lon]).addTo(albaMapsInstance);if(label)albaMapsMarker.bindPopup(label);albaMapsInstance.setView([lat,lon],18);if(label)albaMapsMarker.openPopup();}
+function albaMapsInit(){if(albaMapsInitialisee||!document.getElementById("albaMapsMap"))return;if(!window.L){albaMapsStatut("Bibliothèque cartographique indisponible.");return;}albaMapsInitialisee=true;albaMapsInstance=L.map("albaMapsMap").setView([albaMapsPosition.lat,albaMapsPosition.lon],14);albaMapsLayers.satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri — Sources: Esri, Maxar, Earthstar Geographics"});albaMapsLayers.street=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});albaMapsLayers.satellite.addTo(albaMapsInstance);albaMapsInstance.on("click",e=>albaMapsPlacer(e.latlng.lat,e.latlng.lng,"Point de repérage sélectionné"));albaMapsInstance.on("zoomend",()=>{const z=document.getElementById("albaMapsZoom");if(z)z.textContent=albaMapsInstance.getZoom();});albaMapsCoordonnees(albaMapsPosition.lat,albaMapsPosition.lon);albaMapsStatut("Carte prête. Touchez la carte pour placer le repère.");setTimeout(()=>albaMapsInstance.invalidateSize(),150);albaMapsAfficherEnregistres();}
+function albaMapsCouche(type,btn){if(!albaMapsInstance||!albaMapsLayers[type])return;Object.values(albaMapsLayers).forEach(l=>albaMapsInstance.removeLayer(l));albaMapsLayers[type].addTo(albaMapsInstance);albaMapsCurrentLayer=type;document.querySelectorAll(".map-layer").forEach(b=>b.classList.toggle("active",b===btn));}
+async function albaMapsRechercher(){const q=document.getElementById("albaMapsSearch").value.trim();if(!q){albaMapsStatut("Saisis une adresse ou un lieu.");return;}albaMapsStatut("Recherche en cours…");try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}});if(!r.ok)throw Error();const d=await r.json();if(!d.length){albaMapsStatut("Aucun résultat trouvé.");return;}albaMapsPlacer(Number(d[0].lat),Number(d[0].lon),d[0].display_name);albaMapsStatut("Lieu trouvé : "+d[0].display_name);}catch(e){albaMapsStatut("Recherche momentanément indisponible.");}}
+function albaMapsLocaliser(){if(!navigator.geolocation){albaMapsStatut("Géolocalisation indisponible.");return;}albaMapsStatut("Demande de position GPS…");navigator.geolocation.getCurrentPosition(p=>{albaMapsPlacer(p.coords.latitude,p.coords.longitude,"Position GPS de l'appareil");albaMapsStatut("Position GPS obtenue.");},e=>albaMapsStatut(e.code===1?"Autorisation GPS refusée.":"Position GPS indisponible."),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});}
+function albaMapsLire(){try{return JSON.parse(localStorage.getItem(ALBA_MAPS_KEY)||"[]");}catch(e){return[];}}
+function albaMapsEnregistrer(){if(!albaMapsInstance||!albaMapsMarker){albaMapsStatut("Place d'abord un repère sur la carte.");return;}const nom=document.getElementById("albaMapsProject").value.trim();if(!nom){alert("Indique un nom de chantier ou un repère.");return;}const l=albaMapsLire();l.unshift({id:Date.now(),nom,note:document.getElementById("albaMapsNote").value.trim(),lat:albaMapsPosition.lat,lon:albaMapsPosition.lon,zoom:albaMapsInstance.getZoom(),couche:albaMapsCurrentLayer,date:new Date().toISOString()});try{localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(l));albaMapsAfficherEnregistres();albaMapsStatut("Repérage enregistré sur cet appareil.");}catch(e){alert("Espace de stockage insuffisant.");}}
+function albaMapsAfficherEnregistres(){const c=document.getElementById("albaMapsSaved");if(!c)return;const l=albaMapsLire();c.innerHTML=l.length?l.map(x=>'<div class="visit"><strong>'+echapper(x.nom)+'</strong><p class="muted">'+x.lat.toFixed(6)+', '+x.lon.toFixed(6)+(x.note?" · "+echapper(x.note):"")+'</p><button class="secondary" onclick="albaMapsOuvrir('+x.id+')">OUVRIR SUR LA CARTE</button> <button class="secondary" onclick="albaMapsSupprimer('+x.id+')">SUPPRIMER</button></div>').join(""):'<div class="empty">Aucun repérage enregistré.</div>';}
+function albaMapsOuvrir(id){const x=albaMapsLire().find(v=>v.id===id);if(!x)return;albaMapsPlacer(x.lat,x.lon,x.nom);document.getElementById("albaMapsProject").value=x.nom;document.getElementById("albaMapsNote").value=x.note||"";const b=document.querySelector('.map-layer[data-layer="'+(x.couche||"satellite")+'"]');albaMapsCouche(x.couche||"satellite",b);albaMapsInstance.setZoom(x.zoom||18);}
+function albaMapsSupprimer(id){if(!confirm("Supprimer ce repérage cartographique ?"))return;localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(albaMapsLire().filter(x=>x.id!==id)));albaMapsAfficherEnregistres();}
 </script>
 </body>
 </html>
