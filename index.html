@@ -94,6 +94,22 @@ footer{padding-bottom:35px}
 @media(max-width:760px){.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.workspace-tile{min-height:145px;padding:14px}}
 @media(max-width:380px){.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:120px}}
 
+
+/* ALBA PLAN — atelier de conception à panneaux */
+#alba-plan{display:grid;grid-template-columns:minmax(245px, .34fr) minmax(0,1fr);column-gap:18px;row-gap:12px;align-items:start}
+#alba-plan>.section-heading,#alba-plan>p.muted,#alba-plan>label[for="planProjet"],#alba-plan>#planProjet{grid-column:1/-1}
+#alba-plan>.plan-toolbar{grid-column:1;grid-row:5 / span 5;display:flex;flex-direction:column;align-self:stretch;gap:9px;padding:15px;background:linear-gradient(160deg,#102b43,#091d30);border:1px solid #294d68;border-radius:16px}
+#alba-plan .plan-toolbar label{margin:5px 0 0;color:#9fc4dc;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+#alba-plan .plan-toolbar select,#alba-plan .plan-toolbar input{width:100%;min-height:42px}
+#alba-plan .plan-toolbar .plan-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+#alba-plan .plan-toolbar .plan-actions button{width:100%;margin:0}
+#alba-plan>.plan-actions{grid-column:2;grid-row:5;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#0b1c2c;border:1px solid #29415d;border-radius:13px}
+#alba-plan>.plan-canvas-wrap{grid-column:2;grid-row:6;min-width:0;min-height:420px}
+#alba-plan>.plan-legend{grid-column:2;grid-row:7;display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px;background:#0b1c2c;border-radius:12px}
+#alba-plan>#planStatus{grid-column:2;grid-row:8;padding:10px 12px;background:#102b43;border-radius:10px}
+#alba-plan>.notice{grid-column:1/-1}
+@media(max-width:760px){#alba-plan{display:flex;flex-direction:column;gap:12px}#alba-plan>.plan-toolbar,#alba-plan>.plan-actions,#alba-plan>.plan-canvas-wrap,#alba-plan>.plan-legend,#alba-plan>#planStatus{width:100%;box-sizing:border-box}#alba-plan>.plan-canvas-wrap{min-height:280px;order:0}#alba-plan>.plan-toolbar{order:1}#alba-plan>.plan-actions{order:2}#alba-plan>.plan-legend{order:3}#alba-plan>#planStatus{order:4}}
+
 </style>
 </head>
 <body>
