@@ -709,8 +709,8 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 </div>
 <div class="section-title">ANOMALIES & RÉSERVES</div>
 <p class="muted">Observations du terrain : leur traitement et leur validation restent sous contrôle humain.</p>
-<div class="visit"><label for="albaAnomalieTexte"><strong>Nouvelle anomalie ou réserve</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire le constat, sa localisation et les éléments utiles..."></textarea><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
-${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)}</small>${a.statut!=="Traitée par le responsable"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">MARQUER COMME TRAITÉE</button>`:"<p class='muted'>Traitement déclaré par le responsable.</p>"}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
+<div class="visit"><label for="albaAnomalieAuteur">Observée par</label><input id="albaAnomalieAuteur" placeholder="Nom du technicien / responsable"><label for="albaAnomalieTexte"><strong>Nouvelle anomalie ou réserve</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire le constat, sa localisation et les éléments utiles..."></textarea><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
+${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)} · Observée par : ${echapper(a.auteur||"Non renseigné")}</small>${a.statut==="À traiter"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">DÉCLARER LE TRAITEMENT</button>`:a.statut==="Traitée — à valider"?`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · ${echapper(a.dateTraitement||"")}</p><button class="primary" style="width:100%;margin-top:8px" onclick="albaValiderAnomalie(${p.id},${a.id})">VALIDER LE TRAITEMENT</button>`:`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · Validée par ${echapper(a.valideePar||"Non renseigné")} · ${echapper(a.dateValidation||"")}</p>`}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
 <div class="section-title">HISTORIQUE DU DOSSIER</div>
 ${p.journal.length?p.journal.slice().reverse().map(e=>`<div class="visit"><strong>${echapper(e.action)}</strong><small class="muted">${echapper(e.date)}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
 <div class="section-title">SUIVI DES VISITES</div>
@@ -755,16 +755,27 @@ function albaAjouterAnomalie(id){
  if(!texte){alert("Décris d'abord l'observation.");return;}
  if(!Array.isArray(p.anomalies))p.anomalies=[];
  const niveau=document.getElementById("albaAnomaliePriorite")?.value||"À suivre";
- p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",date:new Date().toLocaleString("fr-FR")});
+ const auteur=document.getElementById("albaAnomalieAuteur")?.value.trim()||"Non renseigné";
+ p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",auteur,date:new Date().toLocaleString("fr-FR")});
  albaJournaliser(p,"Observation ajoutée : "+texte.slice(0,100));
  sauvegarder();voir(id);
 }
 function albaCloreAnomalie(id,anomalieId){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
  const a=(p.anomalies||[]).find(x=>String(x.id)===String(anomalieId));if(!a)return;
- if(!confirm("Confirmer que cette observation a été traitée par le responsable ?"))return;
- a.statut="Traitée par le responsable";a.dateTraitement=new Date().toLocaleString("fr-FR");
- albaJournaliser(p,"Observation déclarée traitée : "+a.texte.slice(0,100));
+ const intervenant=prompt("Nom de la personne ayant effectué le traitement :");if(!intervenant?.trim())return;
+ if(!confirm("Confirmer que cette observation a été traitée ? Elle restera à valider par un responsable."))return;
+ a.statut="Traitée — à valider";a.traiteePar=intervenant.trim();a.dateTraitement=new Date().toLocaleString("fr-FR");
+ albaJournaliser(p,"Observation traitée par "+a.traiteePar+" : "+a.texte.slice(0,100));
+ sauvegarder();voir(id);
+}
+function albaValiderAnomalie(id,anomalieId){
+ const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+ const a=(p.anomalies||[]).find(x=>String(x.id)===String(anomalieId));if(!a||a.statut!=="Traitée — à valider")return;
+ const responsable=prompt("Nom du responsable qui valide le traitement :");if(!responsable?.trim())return;
+ if(!confirm("Confirmer la validation humaine de cette observation ?"))return;
+ a.statut="Validée par le responsable";a.valideePar=responsable.trim();a.dateValidation=new Date().toLocaleString("fr-FR");
+ albaJournaliser(p,"Traitement validé par "+a.valideePar+" : "+a.texte.slice(0,100));
  sauvegarder();voir(id);
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
