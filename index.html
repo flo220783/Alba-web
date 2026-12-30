@@ -75,6 +75,24 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <section id="chantiers" class="card">
 <div class="section-heading"><div><div class="hero-kicker">SUIVI OPÉRATIONNEL</div><h2>Mes chantiers</h2></div><span class="section-count" id="projectCount">ALBA</span></div><div id="liste"></div>
 </section>
+<section id="alba-visit3d" class="card">
+<div class="section-heading"><div><div class="hero-kicker">RELEVÉ IMMERSIF · FONDATION 3D</div><h2>ALBA VISIT 3D</h2></div><span class="section-count">RELEVÉ v0.1</span></div>
+<p class="muted">Prépare la reconstruction du bâtiment à partir de tes observations sur téléphone. Les mesures saisies par le professionnel restent la référence.</p>
+<label for="visit3dProject">Chantier associé</label><select id="visit3dProject"></select>
+<label for="visit3dZone">Pièce / zone visitée *</label><input id="visit3dZone" maxlength="80" placeholder="Ex. : garage, séjour, combles, toiture..." />
+<div class="form-grid">
+<div><label for="visit3dLength">Longueur (m)</label><input id="visit3dLength" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
+<div><label for="visit3dWidth">Largeur (m)</label><input id="visit3dWidth" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
+<div><label for="visit3dHeight">Hauteur (m)</label><input id="visit3dHeight" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
+</div>
+<label for="visit3dSource">Source du relevé</label><select id="visit3dSource"><option value="Observation téléphone">Observation / vidéo téléphone</option><option value="Photo">Photographies</option><option value="Plan">Plan existant</option><option value="Croquis">Croquis</option><option value="Mesure directe">Mesure directe</option></select>
+<label for="visit3dEquipment">Équipements et emplacements observés</label><textarea id="visit3dEquipment" rows="2" placeholder="Ex. : tableau dans le garage, emplacement onduleur envisagé..."></textarea>
+<label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
+<label for="visit3dNotes">Observations / points à vérifier</label><textarea id="visit3dNotes" rows="2" placeholder="Obstacles, accès, dimensions manquantes, réserves..."></textarea>
+<div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
+<div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
+<div class="notice">Cette première brique conserve les relevés structurés. Elle ne reconstruit pas encore automatiquement les volumes 3D et ne stocke pas encore les vidéos. Ces fonctions seront ajoutées ensuite, sans confondre estimation visuelle et mesure réelle.</div>
+</section>
 <section id="alba-plan" class="card plan-card">
 <div class="section-heading"><div><div class="hero-kicker">ATELIER GRAPHIQUE</div><h2>ALBA PLAN</h2></div><span class="section-count">ATELIER v1.0</span></div>
 <p class="muted">Dessine librement ou construis un plan technique. Les plans sont enregistrés séparément et associés au chantier choisi.</p>
@@ -253,8 +271,31 @@ function albaPlanInit(){
  load();albaPlanSize();window.addEventListener("resize",albaPlanSize);
 }
 
+/* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
+const ALBA_VISIT3D_KEY="alba_visit3d_v01";
+function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
+function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
+function albaVisit3DRefresh(){
+ const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;
+ const old=sel.value;sel.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
+ if(projets.some(p=>String(p.id)===String(old)))sel.value=old;
+ const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
+ list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+'</div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
+}
+function albaVisit3DSave(){
+ const pid=document.getElementById("visit3dProject").value,zone=document.getElementById("visit3dZone").value.trim();
+ if(!pid){alert("Crée ou sélectionne un chantier avant d'enregistrer un relevé.");return;}
+ if(!zone){alert("Indique la pièce ou la zone visitée.");return;}
+ const number=id=>{const v=document.getElementById(id).value.trim();if(!v)return null;const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
+ const item={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),date:new Date().toISOString(),zone,source:document.getElementById("visit3dSource").value,longueur:number("visit3dLength"),largeur:number("visit3dWidth"),hauteur:number("visit3dHeight"),equipements:document.getElementById("visit3dEquipment").value.trim(),cheminement:document.getElementById("visit3dRoute").value.trim(),notes:document.getElementById("visit3dNotes").value.trim()};
+ try{const all=albaVisit3DLoadAll();all[pid]=Array.isArray(all[pid])?all[pid]:[];all[pid].push(item);albaVisit3DSaveAll(all);["visit3dZone","visit3dLength","visit3dWidth","visit3dHeight","visit3dEquipment","visit3dRoute","visit3dNotes"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Relevé enregistré sur cet appareil.");}
+ catch(e){alert("Enregistrement impossible : stockage local indisponible ou saturé. Exporte une sauvegarde et réessaie.");}
+}
+document.getElementById("visit3dSave")?.addEventListener("click",albaVisit3DSave);
+document.getElementById("visit3dProject")?.addEventListener("change",albaVisit3DRefresh);
 function afficher(){
 actualiserSMART();
+albaVisit3DRefresh();
 afficherEspacesTravail();
 if(document.getElementById("alba-plan")&&!albaPlanCanvasReady)albaPlanInit();else if(albaPlanCanvasReady){const sel=document.getElementById("planProjet"),ancien=sel.value;sel.innerHTML=projets.length?projets.map(p=>`<option value="${p.id}">${echapper(p.nom)}</option>`).join(""):`<option value="">Créer un chantier pour commencer</option>`;if(projets.some(p=>String(p.id)===String(ancien)))sel.value=ancien;}
 const total=document.getElementById("metricTotal"),cours=document.getElementById("metricCours"),visites=document.getElementById("metricVisites");
@@ -519,7 +560,7 @@ async function exporterSauvegarde(){
    const buffer=await d.fichier.arrayBuffer();
    documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
   }
-  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll()};
+  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll(),releves3D:albaVisit3DLoadAll()};
   const blob=new Blob([JSON.stringify(sauvegarde)],{type:"application/json"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
   a.href=url;a.download="ALBA-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
@@ -556,6 +597,7 @@ async function importerSauvegarde(){
   });
   projets=data.projets;
   albaPlanSaveAll(nouveauxPlans);
+  albaVisit3DSaveAll(data.releves3D&&typeof data.releves3D==="object"&&!Array.isArray(data.releves3D)?data.releves3D:{});
   afficher();
   alert("Restauration terminée. Les chantiers, visites, photos, documents et plans ont été restaurés.");
  }catch(e){
