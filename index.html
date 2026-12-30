@@ -411,9 +411,23 @@ main>section.screen-hidden{display:none!important}
 <label>Client</label><input id="client" placeholder="Nom du client">
 <label>Adresse du chantier</label><input id="adresse" placeholder="Adresse complète">
 <label>Métier / activité</label>
-<select id="metier">
+<select id="metier" onchange="albaSyncMetierChantier()">
 <option>Photovoltaïque</option><option>Électricité</option><option>Maçonnerie</option><option>Terrassement</option><option>Couverture</option><option>Étanchéité</option><option>Rénovation</option><option>Multi-métiers</option><option>Autre</option>
 </select>
+<div style="margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px">
+ <b style="font-size:12px">Métiers mobilisés sur ce chantier</b>
+ <p class="muted" style="font-size:11px;margin:4px 0 9px">Sélectionne tous les lots concernés. Le métier principal reste conservé séparément.</p>
+ <div id="albaChantierMetiers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+  <label><input type="checkbox" value="Photovoltaïque"> Photovoltaïque</label>
+  <label><input type="checkbox" value="Électricité"> Électricité</label>
+  <label><input type="checkbox" value="Couverture"> Couverture</label>
+  <label><input type="checkbox" value="Maçonnerie"> Maçonnerie</label>
+  <label><input type="checkbox" value="Terrassement"> Terrassement</label>
+  <label><input type="checkbox" value="Étanchéité"> Étanchéité</label>
+  <label><input type="checkbox" value="Rénovation"> Rénovation</label>
+ </div>
+ <small id="albaChantierMetiersFeedback" class="muted">Aucun lot secondaire sélectionné.</small>
+</div>
 <label>Statut</label>
 <select id="statut"><option>À préparer</option><option>En cours</option><option>En attente</option><option>Terminé</option></select>
 <label>Description / notes</label><textarea id="notes"></textarea>
@@ -584,6 +598,18 @@ function albaFiltrerEspaces(){
  const out=document.getElementById("albaSpaceResult");
  if(out)out.textContent=visible+" espace"+(visible>1?"s":"")+" disponible"+(visible>1?"s":"");
 }
+function albaSyncMetierChantier(){
+ const principal=document.getElementById("metier")?.value||"";
+ const checks=[...document.querySelectorAll("#albaChantierMetiers input[type=checkbox]")];
+ if(principal!=="Multi-métiers"&&principal!=="Autre")checks.forEach(c=>{if(c.value===principal)c.checked=true;});
+ albaMajCompteurMetiersChantier();
+}
+function albaMajCompteurMetiersChantier(){
+ const n=[...document.querySelectorAll("#albaChantierMetiers input:checked")].length;
+ const out=document.getElementById("albaChantierMetiersFeedback");
+ if(out)out.textContent=n?n+" lot(s) sélectionné(s).":"Aucun lot sélectionné ; le métier principal sera conservé.";
+}
+document.querySelectorAll("#albaChantierMetiers input").forEach(c=>c.addEventListener("change",albaMajCompteurMetiersChantier));
 function nouveauProjet(){
 edition=null;
 document.getElementById("projectForm").reset();
@@ -591,6 +617,8 @@ let metierPref="Photovoltaïque";
 try{metierPref=localStorage.getItem(ALBA_METIER_PREF)||metierPref}catch(e){}
 const champMetier=document.getElementById("metier");
 if(champMetier&&[...champMetier.options].some(o=>o.value===metierPref))champMetier.value=metierPref;
+document.querySelectorAll("#albaChantierMetiers input").forEach(c=>c.checked=c.value===metierPref);
+albaMajCompteurMetiersChantier();
 document.getElementById("titreForm").textContent="Nouveau chantier";
 document.getElementById("formulaire").classList.remove("hidden");
 document.getElementById("details").classList.add("hidden");
@@ -607,6 +635,7 @@ nom:document.getElementById("nom").value.trim(),
 client:document.getElementById("client").value.trim(),
 adresse:document.getElementById("adresse").value.trim(),
 metier:document.getElementById("metier").value,
+metiers:[...document.querySelectorAll("#albaChantierMetiers input:checked")].map(c=>c.value),
 statut:document.getElementById("statut").value,
 notes:document.getElementById("notes").value.trim(),
 visites:ancien?.visites||[],
