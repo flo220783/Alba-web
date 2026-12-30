@@ -79,6 +79,21 @@ footer{padding-bottom:35px}
 @media(max-width:759px){main{padding-top:16px}.card{padding:18px}.hero{padding:21px}.hero-mark{font-size:36px}.form-grid{grid-template-columns:1fr}}
 @media(max-width:520px){header{padding:13px 15px}.brand-mark{width:42px;height:42px;border-radius:14px}.logo{font-size:24px}.main-nav{border-radius:0;background:rgba(5,18,31,.96);backdrop-filter:blur(20px)}.main-nav a{min-height:52px}.main-nav a span:last-child{font-size:9px;letter-spacing:0}.card{border-radius:18px}.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{border-radius:13px}.metric-value{font-size:23px}.hero-copy{font-size:13px}}
 
+
+/* Workspace hub — accès métier direct */
+.workspace-hub{background:linear-gradient(145deg,rgba(13,36,58,.97),rgba(7,24,41,.98))}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.workspace-tile{min-height:154px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:17px;text-decoration:none;color:#eaf5ff;border:1px solid rgba(105,176,219,.22);border-radius:16px;background:linear-gradient(145deg,#102f4b,#0a2137);transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.workspace-tile:hover{transform:translateY(-3px);border-color:#4bbbe9;background:linear-gradient(145deg,#143c5c,#0d2943);box-shadow:0 12px 26px #020b164a}
+.workspace-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;color:#7bdcff;font-size:21px;background:#1b5274;border:1px solid #34799d}
+.workspace-tile strong{font-size:14px;letter-spacing:.1px}
+.workspace-tile small{font-size:11px;line-height:1.5;color:#a6bfd2}
+.workspace-open{margin-top:auto;padding-top:8px;color:#70d5ff;font-size:9px;font-weight:850;letter-spacing:1px}
+.workspace-tile:focus-visible{outline:2px solid #63d5ff;outline-offset:3px}
+#espaces{scroll-margin-top:90px}
+@media(max-width:760px){.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.workspace-tile{min-height:145px;padding:14px}}
+@media(max-width:380px){.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:120px}}
+
 </style>
 </head>
 <body>
@@ -99,6 +114,17 @@ footer{padding-bottom:35px}
 <input id="fichierSauvegarde" type="file" accept=".json,application/json">
 <button class="secondary" style="width:100%" onclick="importerSauvegarde()">RESTAURER LA SAUVEGARDE</button>
 <div class="notice">La restauration remplace les données locales actuelles. Exporte d'abord une sauvegarde récente avant de restaurer.</div>
+</section>
+<section id="espaces" class="card workspace-hub">
+ <div class="section-heading"><div><div class="hero-kicker">ENVIRONNEMENT DE TRAVAIL</div><h2>Mes espaces ALBA</h2><p class="muted" style="margin:6px 0 0">Accède directement aux outils de préparation, de conception et de suivi.</p></div><span class="section-count">MODULES</span></div>
+ <div class="workspace-grid">
+  <a class="workspace-tile" href="#chantiers"><span class="workspace-icon">▦</span><strong>Chantiers</strong><small>Projets, clients et suivi opérationnel</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" href="#alba-plan"><span class="workspace-icon">⌗</span><strong>ALBA PLAN</strong><small>Plans, implantation et conception graphique</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" href="#espace-documents"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Dossiers, plans et notices fabricants</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" href="#veille"><span class="workspace-icon">⌁</span><strong>ALBA SMART</strong><small>Alertes, points bloquants et prochaines actions</small><span class="workspace-open">VOIR LA VEILLE ↗</span></a>
+ </div>
 </section>
 <section id="formulaire" class="card hidden">
 <h2 id="titreForm">Nouveau chantier</h2>
