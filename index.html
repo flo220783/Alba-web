@@ -713,6 +713,12 @@ function analyserSMART(){
    if(v.reserves&&v.reserves.trim())alertes.push({niveau:"priorite",chantier:p,texte:ref+" : réserve / risque déclaré — "+v.reserves.trim()});
    if(!v.validation||v.validation!=="Validée par le responsable")alertes.push({niveau:"attention",chantier:p,texte:ref+" : validation humaine non confirmée."});
   });
+  if(p.statut!=="Terminé"){
+   const points=albaPointsCoordinationProjet(p);
+   const suivis=Array.isArray(p.coordination)?p.coordination:[];
+   const enAttente=points.filter(point=>!suivis.some(x=>x.id===point.id&&x.statut==="Validé par le responsable"));
+   if(enAttente.length)alertes.push({niveau:"attention",chantier:p,texte:enAttente.length+" point(s) de coordination multi-métiers restent à examiner ou à valider par un responsable."});
+  }
  });
  return alertes;
 }
