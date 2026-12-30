@@ -509,6 +509,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <p class="muted">Prépare la reconstruction du bâtiment à partir de tes observations sur téléphone. Les mesures saisies par le professionnel restent la référence.</p>
 <label for="visit3dProject">Chantier associé</label><select id="visit3dProject"></select>
 <div class="visit" id="visit3dLocationCard"><strong>REPÉRAGE DU CHANTIER</strong><p class="muted">Sélectionne un chantier pour afficher son emplacement cartographique.</p></div>
+<div class="notice"><strong>PRÉPARATION DU RELEVÉ · MÉTHODE ALBA</strong><p class="muted">1. Repère le bâtiment sur MAPS. 2. Capture les façades, accès et zones utiles avec le téléphone. 3. Mesure sur place les longueurs, largeurs, hauteurs et ouvertures. 4. Positionne chaque zone avec le même point d’origine. 5. Note les équipements et le cheminement électrique envisagé.</p><p class="muted">Les images satellite et les photos aident au repérage, mais ne remplacent jamais les mesures terrain ni les vérifications de structure et d’accès.</p></div>
 <label for="visit3dZone">Pièce / zone visitée *</label><input id="visit3dZone" maxlength="80" placeholder="Ex. : garage, séjour, combles, toiture..." />
 <div class="form-grid">
 <div><label for="visit3dLength">Longueur (m)</label><input id="visit3dLength" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
@@ -1355,7 +1356,7 @@ async function exporterSauvegarde(){
    const buffer=await d.fichier.arrayBuffer();
    documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
   }
-  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll(),releves3D:albaVisit3DLoadAll()};
+  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll(),releves3D:albaVisit3DLoadAll(),reperagesMAPS:JSON.parse(localStorage.getItem("alba_maps_v01")||"[]")};
   const blob=new Blob([JSON.stringify(sauvegarde)],{type:"application/json"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
   a.href=url;a.download="ALBA-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
@@ -1393,8 +1394,9 @@ async function importerSauvegarde(){
   projets=data.projets;
   albaPlanSaveAll(nouveauxPlans);
   albaVisit3DSaveAll(data.releves3D&&typeof data.releves3D==="object"&&!Array.isArray(data.releves3D)?data.releves3D:{});
+  localStorage.setItem("alba_maps_v01",JSON.stringify(Array.isArray(data.reperagesMAPS)?data.reperagesMAPS:[]));
   afficher();
-  alert("Restauration terminée. Les chantiers, visites, photos, documents et plans ont été restaurés.");
+  alert("Restauration terminée. Les chantiers, visites, photos, documents, plans, relevés 3D et repérages MAPS ont été restaurés.");
  }catch(e){
   if(ancienneValeurLue&&nouvelleValeurEcrite){
    try{
