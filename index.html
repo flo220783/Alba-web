@@ -1112,6 +1112,7 @@ window.addEventListener("popstate",()=>albaAfficherEcran(albaRouteForHash(locati
 
 document.querySelectorAll(".main-nav a").forEach(lien=>lien.addEventListener("click",()=>{document.querySelectorAll(".main-nav a").forEach(a=>{a.classList.remove("active");a.removeAttribute("aria-current");});lien.classList.add("active");lien.setAttribute("aria-current","page");}));
 afficher();
+albaAfficherEcran(albaRouteForHash(location.hash));
 if("serviceWorker"in navigator){
 window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
