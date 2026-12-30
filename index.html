@@ -393,7 +393,7 @@ function formulaireDocument(pid){
   <label>Fichier (PDF ou image, 15 Mo maximum)</label><input id="docFichier" type="file" accept="application/pdf,image/*" required>
   <div class="notice">Les documents sont conservés dans le stockage de ce navigateur, sur cet appareil. Ils ne sont pas encore synchronisés avec d'autres appareils ou utilisateurs.</div>
   <button class="primary" type="submit">ENREGISTRER LE DOCUMENT</button>
-  <button class="secondary" type="button" onclick="voir(\${pid})" style="width:100%;margin-top:9px">ANNULER</button>
+  <button class="secondary" type="button" onclick="voir(${pid})" style="width:100%;margin-top:9px">ANNULER</button>
  </form>\`;
  z.classList.remove("hidden");
  document.getElementById("documentForm").addEventListener("submit",e=>enregistrerDocument(e,pid));
@@ -421,7 +421,7 @@ async function afficherDocuments(pid){
    <div class="visit">
     <strong>\${echapper(d.titre)}</strong><div class="muted">\${echapper(d.categorie)} · \${echapper(d.nomFichier)} · \${(d.taille/1024/1024).toFixed(2)} Mo</div>
     <div class="muted">\${echapper(d.description||"Aucune description")}</div>
-    <div class="actions"><button class="secondary" onclick="ouvrirDocument('\${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('\${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('\${d.id}',\${pid})">SUPPRIMER</button></div>
+    <div class="actions"><button class="secondary" onclick="ouvrirDocument('\${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('\${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('\${d.id}',${pid})">SUPPRIMER</button></div>
    </div>\`).join("");
  }catch(err){z.textContent="Lecture des documents impossible sur cet appareil.";}
 }
