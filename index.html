@@ -537,7 +537,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </div>
 <div class="notice"><strong>PLAN D'ENSEMBLE DES ZONES ENREGISTRÉES</strong><p class="muted" style="margin:5px 0">Vue 2D indicative construite à partir des dimensions et positions renseignées. Elle ne représente pas encore des murs communicants en 3D.</p></div>
 <div id="visit3dBuildingPlan" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:130px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs pièces avec leurs positions pour composer le plan.</div>
-<div class="notice"><strong>VOLUME 3D · APERÇU COMPOSÉ</strong><p class="muted">Volumes indicatifs construits à partir des dimensions et positions enregistrées. Les hauteurs non renseignées restent inconnues.</p></div><div id="visit3dBuilding3D" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:150px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs zones pour composer une vue 3D.</div></div></div>
+<div class="notice"><strong>VOLUME 3D · APERÇU COMPOSÉ</strong><p class="muted">Volumes indicatifs construits à partir des dimensions et positions enregistrées. Les hauteurs non renseignées restent inconnues.</p></div><div id="visit3dBuilding3D" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:150px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs zones pour composer une vue 3D.</div>
+<div class="notice"><strong>RELATIONS SPATIALES ENTRE ZONES</strong><p class="muted">ALBA repère les pièces dont les contours se touchent sur le plan. Cela indique une proximité géométrique, pas une porte ni une communication réelle vérifiée.</p><div id="visit3dConnections" class="muted">Enregistre plusieurs zones positionnées pour analyser leurs relations.</div></div></div></div>
 <label for="visit3dSource">Source du relevé</label><select id="visit3dSource"><option value="Observation téléphone">Observation / vidéo téléphone</option><option value="Photo">Photographies</option><option value="Plan">Plan existant</option><option value="Croquis">Croquis</option><option value="Mesure directe">Mesure directe</option></select>
 <label for="visit3dEquipment">Équipements et emplacements observés</label><textarea id="visit3dEquipment" rows="2" placeholder="Ex. : tableau dans le garage, emplacement onduleur envisagé..."></textarea>
 <label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
@@ -957,6 +958,7 @@ function albaVisit3DRefresh(){
  const old=sel.value;sel.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
  if(projets.some(p=>String(p.id)===String(old)))sel.value=old;
  albaVisit3DLocalisation();
+ albaVisit3DLiaisons();
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+'</div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
  const map=document.getElementById("visit3dBuildingPlan");
@@ -985,6 +987,19 @@ function albaVisit3DRefresh(){
   host3d.innerHTML='<svg viewBox="0 0 390 220" role="img" aria-label="Volumes 3D indicatifs" style="width:100%;height:auto;max-width:520px">'+content+'<text x="12" y="214" fill="#9bb3ca" font-size="10">X : largeur · Y : profondeur · H : hauteur renseignée</text></svg>';
  }
 
+}
+function albaVisit3DLiaisons(){
+ const host=document.getElementById("visit3dConnections"),sel=document.getElementById("visit3dProject");if(!host||!sel)return;
+ const all=albaVisit3DLoadAll(),items=(all[sel.value]||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0);
+ if(items.length<2){host.textContent="Ajoute au moins deux zones avec dimensions et positions pour analyser leurs proximités.";return;}
+ const rects=items.map(v=>({name:v.zone,x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,r:(Number(v.position?.x)||0)+Number(v.longueur),b:(Number(v.position?.y)||0)+Number(v.largeur)}));
+ const links=[];
+ for(let a=0;a<rects.length;a++)for(let b=a+1;b<rects.length;b++){
+  const A=rects[a],B=rects[b],overlapX=Math.min(A.r,B.r)-Math.max(A.x,B.x),overlapY=Math.min(A.b,B.b)-Math.max(A.y,B.y),tol=.15;
+  if((Math.abs(A.r-B.x)<=tol||Math.abs(B.r-A.x)<=tol)&&overlapY>tol)links.push(A.name+" ↔ "+B.name+" · contours latéraux proches");
+  else if((Math.abs(A.b-B.y)<=tol||Math.abs(B.b-A.y)<=tol)&&overlapX>tol)links.push(A.name+" ↔ "+B.name+" · contours proches");
+ }
+ host.innerHTML=links.length?'<ul>'+links.map(x=>'<li>'+echapper(x)+'</li>').join("")+'</ul><p class="muted">À confirmer sur place : cloison, mur porteur, ouverture, passage ou simple proximité.</p>':'Aucun contact de contour détecté avec la tolérance de 15 cm. Vérifie le positionnement X/Y et les dimensions.';
 }
 function albaVisit3DSave(){
  const pid=document.getElementById("visit3dProject").value,zone=document.getElementById("visit3dZone").value.trim();
