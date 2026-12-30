@@ -536,7 +536,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div><label for="visit3dPosY">Position Y (m)</label><input id="visit3dPosY" type="number" step="0.1" value="0"></div>
 </div>
 <div class="notice"><strong>PLAN D'ENSEMBLE DES ZONES ENREGISTRÉES</strong><p class="muted" style="margin:5px 0">Vue 2D indicative construite à partir des dimensions et positions renseignées. Elle ne représente pas encore des murs communicants en 3D.</p></div>
-<div id="visit3dBuildingPlan" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:130px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs pièces avec leurs positions pour composer le plan.</div></div>
+<div id="visit3dBuildingPlan" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:130px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs pièces avec leurs positions pour composer le plan.</div>
+<div class="notice"><strong>VOLUME 3D · APERÇU COMPOSÉ</strong><p class="muted">Volumes indicatifs construits à partir des dimensions et positions enregistrées. Les hauteurs non renseignées restent inconnues.</p></div><div id="visit3dBuilding3D" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:150px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs zones pour composer une vue 3D.</div></div></div>
 <label for="visit3dSource">Source du relevé</label><select id="visit3dSource"><option value="Observation téléphone">Observation / vidéo téléphone</option><option value="Photo">Photographies</option><option value="Plan">Plan existant</option><option value="Croquis">Croquis</option><option value="Mesure directe">Mesure directe</option></select>
 <label for="visit3dEquipment">Équipements et emplacements observés</label><textarea id="visit3dEquipment" rows="2" placeholder="Ex. : tableau dans le garage, emplacement onduleur envisagé..."></textarea>
 <label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
@@ -968,6 +969,22 @@ function albaVisit3DRefresh(){
   const shapes=valid.map(v=>{const x=35+((Number(v.position?.x)||0)-minX)*scale,y=20+((Number(v.position?.y)||0)-minY)*scale,w=Number(v.longueur)*scale,h=Number(v.largeur)*scale;return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="#27618a" fill-opacity=".72" stroke="#b8ddf5" stroke-width="1.5"/><text x="'+(x+w/2)+'" y="'+(y+h/2)+'" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="11">'+echapper(v.zone).slice(0,22)+'</text>';}).join("");
   map.innerHTML='<svg viewBox="0 0 390 225" role="img" aria-label="Plan 2D indicatif des pièces" style="width:100%;height:auto;max-width:520px">'+shapes+'<text x="12" y="215" fill="#9bb3ca" font-size="10">X : gauche/droite · Y : profondeur · schéma non coté à l’échelle chantier</text></svg>';
  }
+ const host3d=document.getElementById("visit3dBuilding3D");
+ if(host3d){
+  const blocks=valid.map(v=>({v,x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,l:Number(v.longueur),w:Number(v.largeur),h:Number(v.hauteur)||0}));
+  const minX=Math.min(...blocks.map(b=>b.x)),minY=Math.min(...blocks.map(b=>b.y)),maxH=Math.max(1,...blocks.map(b=>b.h));
+  const spanX=Math.max(1,...blocks.map(b=>b.x+b.l))-minX,spanY=Math.max(1,...blocks.map(b=>b.y+b.w))-minY;
+  const k=Math.min(250/Math.max(1,spanX+spanY),110/maxH),sx=k*.72,sy=k*.36,sz=k*.8,bx=195,by=180;
+  const P=(x,y,z)=>[bx+(x-minX)*sx-(y-minY)*sx,by+(x-minX)*sy+(y-minY)*sy-z*sz];
+  const face=(pts,col)=>'<polygon points="'+pts.map(p=>p.join(",")).join(" ")+'" fill="'+col+'" stroke="#d7e8f7" stroke-width="1.2"/>';
+  const content=blocks.map(b=>{
+   if(!b.h){const p=P(b.x+b.l/2,b.y+b.w/2,0);return '<text x="'+p[0]+'" y="'+p[1]+'" fill="#fff" text-anchor="middle" font-size="9">'+echapper(b.v.zone).slice(0,16)+' · H ?</text>';}
+   const A=P(b.x,b.y,0),B=P(b.x+b.l,b.y,0),C=P(b.x+b.l,b.y+b.w,0),E=P(b.x,b.y,b.h),F=P(b.x+b.l,b.y,b.h),G=P(b.x+b.l,b.y+b.w,b.h),H=P(b.x,b.y+b.w,b.h),T=P(b.x+b.l/2,b.y+b.w/2,b.h);
+   return face([A,B,F,E],"#245477")+face([B,C,G,F],"#1b3d59")+face([E,F,G,H],"#4b91bd")+'<text x="'+T[0]+'" y="'+(T[1]-4)+'" fill="#fff" text-anchor="middle" font-size="9">'+echapper(b.v.zone).slice(0,16)+'</text>';
+  }).join("");
+  host3d.innerHTML='<svg viewBox="0 0 390 220" role="img" aria-label="Volumes 3D indicatifs" style="width:100%;height:auto;max-width:520px">'+content+'<text x="12" y="214" fill="#9bb3ca" font-size="10">X : largeur · Y : profondeur · H : hauteur renseignée</text></svg>';
+ }
+
 }
 function albaVisit3DSave(){
  const pid=document.getElementById("visit3dProject").value,zone=document.getElementById("visit3dZone").value.trim();
