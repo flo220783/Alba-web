@@ -1,101 +1,245 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1c33">
-<meta name="description" content="ALBA — L’intelligence au service du terrain.">
+<meta name="theme-color" content="#092b50">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>ALBA — Espace professionnel</title>
+<title>ALBA PROJECT</title>
 <style>
-:root{--bg:#081629;--panel:#10243d;--line:#24415f;--text:#eef5ff;--muted:#a9bdd3;--blue:#43a5ff;--cyan:#54d5e8;--gold:#f3bd61;--green:#69d6a2}
+:root{font-family:Arial,sans-serif;color:#eaf3ff;background:#071b31}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(160deg,#102b49,#081629 42%,#071321);color:var(--text);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
-button{font:inherit}
-.app{max-width:760px;margin:auto;padding:16px 16px 100px}
-header{display:flex;align-items:center;justify-content:space-between;padding:22px 2px}
-.brand{display:flex;align-items:center;gap:11px}
-.mark{width:42px;height:42px;border:1px solid #3c83bd;border-radius:13px;display:grid;place-items:center;background:#174b79;font-weight:800;color:#8edcff;font-size:20px}
-.brand-name{font-weight:800;letter-spacing:2px;font-size:20px}
-.tagline{font-size:10px;color:var(--muted)}
-.avatar{border:1px solid var(--line);border-radius:50%;width:40px;height:40px;background:#183754;color:#c5e8ff}
-.welcome{padding:10px 2px 22px}
-.eyebrow{color:var(--cyan);font-size:11px;font-weight:700;letter-spacing:1.6px}
-h1{font-size:27px;line-height:1.15;margin:7px 0}
-.welcome p{color:var(--muted)}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:23px 2px 12px}
-.section-head h2{font-size:16px;margin:0}
-.link{border:0;background:none;color:#79c5ff;padding:5px}
-.status{border:1px solid #2c5a75;background:#123650;border-radius:16px;padding:15px;display:flex;gap:12px}
-.pulse{width:10px;height:10px;background:var(--green);border-radius:50%;margin-top:6px;flex-shrink:0}
-.status strong{display:block;font-size:14px}
-.status span{color:var(--muted);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.tile{background:linear-gradient(145deg,#142e4b,#0e2037);border:1px solid var(--line);border-radius:15px;padding:15px;min-height:126px}
-.tile-icon{font-size:20px;margin-bottom:9px}
-.tile strong{display:block;font-size:14px}
-.tile small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-.project{display:flex;gap:12px;align-items:center;padding:13px;background:#10243d;border:1px solid var(--line);border-radius:14px;margin-bottom:9px}
-.project-symbol{width:42px;height:42px;border-radius:12px;background:#173c5d;display:grid;place-items:center;font-size:19px}
-.project-info{flex:1}
-.project-info strong{display:block;font-size:13px}
-.project-info small{color:var(--muted);font-size:11px}
-.pill{font-size:10px;border:1px solid #3a617c;color:#9bd8ff;padding:3px 8px;border-radius:20px}
-.notice{border-left:3px solid var(--gold);background:#302b24;border-radius:0 12px 12px 0;padding:12px 14px;color:#f5dfbd;font-size:12px;margin-top:12px}
-.notice strong{display:block;color:#ffcf80;margin-bottom:3px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#09182aee;border-top:1px solid var(--line);padding:10px 12px;display:flex;justify-content:center}
-.nav{width:min(760px,100%);display:flex;justify-content:space-around}
-.nav button{background:none;border:0;color:#91a9c2;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 10px}
-.nav button b{font-size:19px;font-weight:500}
-.nav button.active{color:#7dcaff}
-footer{text-align:center;color:#6f89a4;font-size:10px;margin-top:25px}
-@media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+body{margin:0;background:linear-gradient(145deg,#071b31,#103d67);min-height:100vh}
+header{padding:25px 20px;background:#092b50;border-bottom:1px solid #28618c}
+.logo{font-size:27px;font-weight:bold;letter-spacing:3px;color:#55c7ff}
+header p{margin:7px 0 0;color:#b5cce0;font-size:13px}
+main{max-width:850px;margin:auto;padding:20px}
+.card{background:#102e4c;border:1px solid #285477;border-radius:15px;padding:18px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 15px}
+input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #416786;border-radius:9px;background:#09233d;color:white;font-size:15px}
+textarea{min-height:85px;resize:vertical}
+label{font-size:13px;color:#b9d5eb}
+button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;font-size:14px;cursor:pointer}
+.primary{background:#24a9ec;color:#06233d;width:100%}
+.secondary{background:#244b6c;color:white}
+.danger{background:#733d49;color:white}
+.project{padding:15px;background:#0a2540;border:1px solid #315a7b;border-radius:11px;margin:10px 0}
+.project h3{margin:0 0 7px}
+.muted{color:#abc4d9;font-size:13px;line-height:1.6}
+.status{display:inline-block;background:#245477;color:#c8edff;border-radius:20px;padding:5px 10px;font-size:12px;margin:7px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1}
+.hidden{display:none}
+.empty{text-align:center;color:#abc4d9;padding:20px}
+footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
-<main class="app">
 <header>
-<div class="brand">
-<div class="mark">A</div>
-<div><div class="brand-name">ALBA</div><div class="tagline">L’INTELLIGENCE AU SERVICE DU TERRAIN</div></div>
-</div>
-<button class="avatar" aria-label="Profil">A</button>
+ <div class="logo">ALBA</div>
+ <strong>PROJECT</strong>
+ <p>L'intelligence au service du terrain</p>
 </header>
-<section class="welcome">
-<div class="eyebrow">Espace professionnel · Prototype</div>
-<h1>Bienvenue sur ALBA.</h1>
-<p>Votre vision technique du terrain, réunie au même endroit.</p>
-</section>
-<section class="status">
-<div class="pulse"></div>
-<div><strong>Votre espace ALBA est prêt à être configuré</strong>
-<span>Prototype de démonstration — aucune donnée chantier réelle n’est enregistrée.</span></div>
-</section>
-<div class="section-head"><h2>Votre espace de travail</h2><button class="link" id="allModules">Voir les modules</button></div>
-<section class="grid">
-<article class="tile"><div class="tile-icon">⌂</div><strong>Projets & chantiers</strong><small>Clients, sites, équipes et suivi</small></article>
-<article class="tile"><div class="tile-icon">⌁</div><strong>ALBA CORE</strong><small>Analyse technique multi-métiers</small></article>
-<article class="tile"><div class="tile-icon">▤</div><strong>Documents</strong><small>Dossiers, plans et comptes rendus</small></article>
-<article class="tile"><div class="tile-icon">◉</div><strong>ALBA SMART</strong><small>Alertes et prochaines actions</small></article>
-</section>
-<div class="section-head"><h2>Projets récents</h2><button class="link" id="newProject">+ Ajouter</button></div>
-<section>
-<div class="project"><div class="project-symbol">☀</div><div class="project-info"><strong>Photovoltaïque</strong><small>Espace de démonstration · à configurer</small></div><span class="pill">Démo</span></div>
-<div class="project"><div class="project-symbol">⌖</div><div class="project-info"><strong>Multi-métiers</strong><small>Interfaces entre lots · à configurer</small></div><span class="pill">Démo</span></div>
-</section>
-<div class="notice"><strong>Validation humaine prioritaire</strong>ALBA assiste, analyse et propose. Les décisions techniques, réglementaires et de conformité restent sous validation du professionnel compétent.</div>
-<footer>ALBA MOBILE v0.1 · PROTOTYPE DE DÉMONSTRATION</footer>
+
+<main>
+ <section class="card">
+  <h2>Tableau de bord chantier</h2>
+  <p class="muted">Gérez vos projets, vos clients et le suivi de vos chantiers.</p>
+  <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
+ </section>
+
+ <section id="formulaire" class="card hidden">
+  <h2 id="titreForm">Nouveau chantier</h2>
+  <form id="projectForm">
+   <label>Nom du chantier *</label>
+   <input id="nom" required placeholder="Ex : Installation photovoltaïque">
+
+   <label>Client</label>
+   <input id="client" placeholder="Nom du client">
+
+   <label>Adresse du chantier</label>
+   <input id="adresse" placeholder="Adresse complète">
+
+   <label>Métier / activité</label>
+   <select id="metier">
+    <option>Photovoltaïque</option>
+    <option>Électricité</option>
+    <option>Maçonnerie</option>
+    <option>Terrassement</option>
+    <option>Couverture</option>
+    <option>Étanchéité</option>
+    <option>Rénovation</option>
+    <option>Multi-métiers</option>
+    <option>Autre</option>
+   </select>
+
+   <label>Statut</label>
+   <select id="statut">
+    <option>À préparer</option>
+    <option>En cours</option>
+    <option>En attente</option>
+    <option>Terminé</option>
+   </select>
+
+   <label>Description / notes</label>
+   <textarea id="notes" placeholder="Informations utiles sur le chantier..."></textarea>
+
+   <button class="primary" type="submit">ENREGISTRER LE CHANTIER</button>
+   <button class="secondary" type="button" onclick="fermerForm()" style="width:100%;margin-top:9px">ANNULER</button>
+  </form>
+ </section>
+
+ <section id="details" class="card hidden"></section>
+
+ <section class="card">
+  <h2>Mes chantiers</h2>
+  <div id="liste"></div>
+ </section>
 </main>
-<nav class="bottom"><div class="nav">
-<button class="active"><b>⌂</b>Accueil</button>
-<button><b>▦</b>Projets</button>
-<button><b>⌁</b>Analyse</button>
-<button><b>◉</b>Profil</button>
-</div></nav>
+
+<footer>ALBA PROJECT v0.2 · Gestion des chantiers</footer>
+
 <script>
-document.getElementById('newProject').addEventListener('click',()=>alert('La création de projets sera ajoutée dans une prochaine version.'));
-document.getElementById('allModules').addEventListener('click',()=>alert('Les modules ALBA seront activés progressivement.'));
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+const CLE="alba_projects_v02";
+let projets=charger();
+let edition=null;
+
+function charger(){
+ try{return JSON.parse(localStorage.getItem(CLE))||[]}
+ catch(e){return []}
+}
+
+function sauvegarder(){
+ localStorage.setItem(CLE,JSON.stringify(projets));
+ afficher();
+}
+
+function echapper(valeur){
+ return String(valeur??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function nouveauProjet(){
+ edition=null;
+ document.getElementById("projectForm").reset();
+ document.getElementById("titreForm").textContent="Nouveau chantier";
+ document.getElementById("formulaire").classList.remove("hidden");
+ document.getElementById("details").classList.add("hidden");
+ document.getElementById("nom").focus();
+}
+
+function fermerForm(){
+ document.getElementById("formulaire").classList.add("hidden");
+ edition=null;
+}
+
+document.getElementById("projectForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ const projet={
+  id:edition||Date.now(),
+  nom:document.getElementById("nom").value.trim(),
+  client:document.getElementById("client").value.trim(),
+  adresse:document.getElementById("adresse").value.trim(),
+  metier:document.getElementById("metier").value,
+  statut:document.getElementById("statut").value,
+  notes:document.getElementById("notes").value.trim()
+ };
+
+ if(!projet.nom)return;
+
+ if(edition){
+  const index=projets.findIndex(p=>p.id===edition);
+  if(index!==-1)projets[index]=projet;
+ }else{
+  projets.unshift(projet);
+ }
+
+ fermerForm();
+ sauvegarder();
+});
+
+function afficher(){
+ const zone=document.getElementById("liste");
+
+ if(!projets.length){
+  zone.innerHTML='<div class="empty">Aucun chantier pour le moment.<br>Créez votre premier projet ALBA.</div>';
+  return;
+ }
+
+ zone.innerHTML=projets.map(p=>`
+  <div class="project">
+   <h3>${echapper(p.nom)}</h3>
+   <div class="muted">${echapper(p.client||"Client non renseigné")}</div>
+   <span class="status">${echapper(p.statut)}</span>
+   <div class="muted">${echapper(p.metier)}</div>
+   <div class="actions">
+    <button class="secondary" onclick="voir(${p.id})">OUVRIR</button>
+    <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+function voir(id){
+ const p=projets.find(x=>x.id===id);
+ if(!p)return;
+
+ const zone=document.getElementById("details");
+ zone.innerHTML=`
+  <h2>${echapper(p.nom)}</h2>
+  <span class="status">${echapper(p.statut)}</span>
+  <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
+  <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
+  <p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
+  <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
+  <div class="actions">
+   <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
+   <button class="danger" onclick="supprimer(${p.id})">SUPPRIMER</button>
+  </div>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>
+ `;
+ zone.classList.remove("hidden");
+ document.getElementById("formulaire").classList.add("hidden");
+ zone.scrollIntoView({behavior:"smooth"});
+}
+
+function fermerDetails(){
+ document.getElementById("details").classList.add("hidden");
+}
+
+function modifier(id){
+ const p=projets.find(x=>x.id===id);
+ if(!p)return;
+
+ edition=id;
+ document.getElementById("nom").value=p.nom;
+ document.getElementById("client").value=p.client;
+ document.getElementById("adresse").value=p.adresse;
+ document.getElementById("metier").value=p.metier;
+ document.getElementById("statut").value=p.statut;
+ document.getElementById("notes").value=p.notes;
+ document.getElementById("titreForm").textContent="Modifier le chantier";
+ document.getElementById("formulaire").classList.remove("hidden");
+ document.getElementById("details").classList.add("hidden");
+ document.getElementById("formulaire").scrollIntoView({behavior:"smooth"});
+}
+
+function supprimer(id){
+ if(!confirm("Supprimer définitivement ce chantier de ce téléphone ?"))return;
+ projets=projets.filter(p=>p.id!==id);
+ fermerDetails();
+ sauvegarder();
+}
+
+afficher();
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ });
+}
 </script>
 </body>
 </html>
