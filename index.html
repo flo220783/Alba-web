@@ -254,7 +254,7 @@ footer{color:#7897ad}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
-</style>
+\n/* ALBA v49 — écrans indépendants, navigation persistante */\nmain>.screen-hidden{display:none!important}\nmain>.screen-visible{display:block}\n@media(min-width:900px){main.screen-workspace{display:block;max-width:1240px}}\n.main-nav a{cursor:pointer}\n</style>
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark">A</div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L'intelligence au service du terrain</p><div class="header-tag">ESPACE PROFESSIONNEL</div></header>
@@ -1057,6 +1057,55 @@ async function supprimerDocument(id,pid){
  try{const db=await ouvrirBaseDocuments();await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});afficherDocuments(pid);}
  catch(e){alert("Suppression impossible.");}
 }
+
+
+/* Navigation par espaces : les ancres existantes restent compatibles. */
+const ALBA_ROUTES={
+ accueil:{sections:["accueil","espaces"],nav:"#accueil"},
+ chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
+ plan:{sections:["alba-plan"],nav:"#alba-plan"},
+ visites:{sections:["alba-visit3d","espace-visites"],nav:"#espace-visites"},
+ documents:{sections:["espace-documents"],nav:"#espace-documents"}
+};
+function albaRouteForHash(hash){
+ if(hash==="#chantiers"||hash==="#formulaire"||hash==="#details")return "chantiers";
+ if(hash==="#alba-plan")return "plan";
+ if(hash==="#espace-visites"||hash==="#alba-visit3d")return "visites";
+ if(hash==="#espace-documents")return "documents";
+ return "accueil";
+}
+function albaAfficherEcran(route,scrollTarget){
+ const config=ALBA_ROUTES[route]||ALBA_ROUTES.accueil;
+ const visibles=new Set(config.sections);
+ document.querySelectorAll("main>section").forEach(section=>{
+  section.classList.toggle("screen-visible",visibles.has(section.id));
+  section.classList.toggle("screen-hidden",!visibles.has(section.id));
+ });
+ document.querySelectorAll(".main-nav a").forEach(link=>{
+  const active=link.getAttribute("href")===config.nav || (route==="accueil"&&["#veille","#sauvegarde"].includes(link.getAttribute("href")));
+  link.classList.toggle("active",active);
+  if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+ });
+ document.querySelector("main")?.classList.add("screen-workspace");
+ if(scrollTarget){
+  const target=document.querySelector(scrollTarget);
+  if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),40);
+ }else window.scrollTo({top:0,behavior:"instant"});
+}
+function albaNaviguer(hash){
+ const route=albaRouteForHash(hash);
+ if(location.hash!==hash)history.pushState(null,"",hash);
+ const target=["#veille","#sauvegarde"].includes(hash)?hash:null;
+ albaAfficherEcran(route,target);
+}
+document.querySelectorAll('a[href^="#"]').forEach(link=>{
+ link.addEventListener("click",event=>{
+  const hash=link.getAttribute("href");
+  if(!hash||hash==="#")return;
+  event.preventDefault();albaNaviguer(hash);
+ });
+});
+window.addEventListener("popstate",()=>albaAfficherEcran(albaRouteForHash(location.hash),["#veille","#sauvegarde"].includes(location.hash)?location.hash:null));
 
 // Navigation rapide : état visuel de l’onglet sélectionné
 
