@@ -83,7 +83,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <label for="planMode">Outil</label><select id="planMode">
 <option value="free">Dessin libre</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option><option value="calibrate">Calibrer l’échelle</option>
 </select>
-<label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20">\n<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
+<label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20"><p class="muted" id="planScaleInfo" style="grid-column:1/-1">Échelle non calibrée : cotations indicatives.</p>\n<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
 <div class="plan-actions"><button type="button" class="secondary" id="planUndo">ANNULER</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER</button></div>
 </div>
 <div class="plan-canvas-wrap"><canvas id="planCanvas" aria-label="Zone de dessin ALBA PLAN"></canvas></div>
