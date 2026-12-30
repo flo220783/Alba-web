@@ -83,7 +83,7 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <label for="planMode">Outil</label><select id="planMode">
 <option value="free">Dessin libre</option><option value="line">Ligne</option><option value="rect">Rectangle</option><option value="panel">Panneau PV</option><option value="obstacle">Obstacle</option><option value="dimension">Cotation</option>
 </select>
-<label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20">
+<label for="planWidth">Largeur représentée (m)</label><input id="planWidth" type="number" min="1" max="500" step="0.5" value="20">\n<label for="planPhoto">Photo / fond de plan</label><input id="planPhoto" type="file" accept="image/*"><button type="button" class="secondary" id="planRemovePhoto">RETIRER LA PHOTO</button>
 <div class="plan-actions"><button type="button" class="secondary" id="planUndo">ANNULER</button><button type="button" class="secondary" id="planClear">EFFACER LE PLAN</button><button type="button" class="primary" id="planSave">ENREGISTRER</button></div>
 </div>
 <div class="plan-canvas-wrap"><canvas id="planCanvas" aria-label="Zone de dessin ALBA PLAN"></canvas></div>
@@ -205,7 +205,7 @@ async function afficherEspacesTravail(){
 
 /* ALBA PLAN v0.1 — croquis vectoriels tactiles, stockage local séparé */
 const ALBA_PLAN_KEY="alba_plans_v01";
-let albaPlanItems=[],albaPlanCurrent=[],albaPlanProject=null,albaPlanDrawing=null,albaPlanCanvasReady=false;
+let albaPlanItems=[],albaPlanCurrent=[],albaPlanProject=null,albaPlanDrawing=null,albaPlanCanvasReady=false,albaPlanImage=null;
 function albaPlanLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_PLAN_KEY)||"{}")}catch(e){return {};}}
 function albaPlanSaveAll(data){localStorage.setItem(ALBA_PLAN_KEY,JSON.stringify(data));}
 function albaPlanCanvas(){return document.getElementById("planCanvas");}
@@ -215,7 +215,7 @@ function albaPlanRender(){
  const c=albaPlanCanvas();if(!c)return;const ctx=albaPlanCtx(),w=c.clientWidth,h=c.clientHeight;
  ctx.clearRect(0,0,w,h);ctx.fillStyle="#f4f7fa";ctx.fillRect(0,0,w,h);
  ctx.strokeStyle="#dce5ed";ctx.lineWidth=1;for(let x=0;x<w;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
- albaPlanCurrent.forEach(o=>albaPlanDrawObject(ctx,o,w,h));if(albaPlanDrawing)albaPlanDrawObject(ctx,albaPlanDrawing,w,h);
+ const fond=albaPlanCurrent.find(o=>o.type==="background");if(fond&&albaPlanImage&&albaPlanImage.src===fond.src){const ratio=Math.min(w/albaPlanImage.width,h/albaPlanImage.height),iw=albaPlanImage.width*ratio,ih=albaPlanImage.height*ratio;ctx.drawImage(albaPlanImage,(w-iw)/2,(h-ih)/2,iw,ih);}\n albaPlanCurrent.filter(o=>o.type!=="background").forEach(o=>albaPlanDrawObject(ctx,o,w,h));if(albaPlanDrawing)albaPlanDrawObject(ctx,albaPlanDrawing,w,h);
 }
 function albaPlanDrawObject(ctx,o,w,h){
  const x=o.x*w,y=o.y*h,x2=o.x2*w,y2=o.y2*h;ctx.save();ctx.strokeStyle=o.color||"#123b5a";ctx.fillStyle=o.color||"#123b5a";ctx.lineWidth=2;ctx.lineCap="round";ctx.lineJoin="round";
@@ -229,7 +229,7 @@ function albaPlanPoint(e){const r=albaPlanCanvas().getBoundingClientRect();retur
 function albaPlanInit(){
  const c=albaPlanCanvas();if(!c||albaPlanCanvasReady)return;albaPlanCanvasReady=true;
  const select=document.getElementById("planProjet");select.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
- function load(){albaPlanProject=select.value;const all=albaPlanLoadAll();albaPlanCurrent=(all[albaPlanProject]||[]);albaPlanRender();document.getElementById("planStatus").textContent=albaPlanProject?"Plan chargé. Les modifications doivent être enregistrées.":"Aucun chantier disponible.";}
+ function load(){albaPlanProject=select.value;const all=albaPlanLoadAll();albaPlanCurrent=(all[albaPlanProject]||[]);const fond=albaPlanCurrent.find(o=>o.type==="background");albaPlanImage=null;if(fond){const img=new Image();img.onload=()=>{albaPlanImage=img;albaPlanRender();};img.src=fond.src;}albaPlanRender();document.getElementById("planStatus").textContent=albaPlanProject?"Plan chargé. Les modifications doivent être enregistrées.":"Aucun chantier disponible.";}
  select.addEventListener("change",load);
  c.addEventListener("pointerdown",e=>{if(!select.value){alert("Crée ou sélectionne d'abord un chantier.");return;}e.preventDefault();c.setPointerCapture(e.pointerId);const p=albaPlanPoint(e),type=document.getElementById("planMode").value;albaPlanDrawing=type==="free"?{type:"free",points:[p]}:{type,x:p.x,y:p.y,x2:p.x,y2:p.y};albaPlanRender();});
  c.addEventListener("pointermove",e=>{if(!albaPlanDrawing)return;e.preventDefault();const p=albaPlanPoint(e);if(albaPlanDrawing.type==="free")albaPlanDrawing.points.push(p);else{albaPlanDrawing.x2=p.x;albaPlanDrawing.y2=p.y;}albaPlanRender();});
@@ -239,6 +239,9 @@ function albaPlanInit(){
  document.getElementById("planClear").onclick=()=>{if(confirm("Effacer tous les éléments de ce plan ?")){albaPlanCurrent=[];albaPlanRender();}};
  document.getElementById("planSave").onclick=()=>{if(!albaPlanProject){alert("Sélectionne un chantier.");return;}const all=albaPlanLoadAll();all[albaPlanProject]=albaPlanCurrent;try{albaPlanSaveAll(all);document.getElementById("planStatus").textContent="Plan enregistré sur cet appareil."; }catch(e){alert("Enregistrement impossible : stockage local plein.");}};
  document.getElementById("planWidth").addEventListener("change",albaPlanRender);
+ document.getElementById("planPhoto").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Choisis une image.");return;}const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const max=1400,ratio=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*ratio);canvas.height=Math.round(img.height*ratio);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);const src=canvas.toDataURL("image/jpeg",.68);albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background");albaPlanCurrent.unshift({type:"background",src});const fond=new Image();fond.onload=()=>{albaPlanImage=fond;albaPlanRender();};fond.src=src;URL.revokeObjectURL(url);document.getElementById("planStatus").textContent="Photo ajoutée comme fond. Enregistre le plan pour la conserver.";};img.onerror=()=>{URL.revokeObjectURL(url);alert("Impossible de lire cette image.");};img.src=url;});
+ document.getElementById("planRemovePhoto").onclick=()=>{albaPlanCurrent=albaPlanCurrent.filter(o=>o.type!=="background");albaPlanImage=null;albaPlanRender();document.getElementById("planStatus").textContent="Fond photo retiré. Enregistre pour confirmer.";};
+
  load();albaPlanSize();window.addEventListener("resize",albaPlanSize);
 }
 
