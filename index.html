@@ -404,24 +404,43 @@ async function importerSauvegarde(){
  const input=document.getElementById("fichierSauvegarde");const file=input?.files?.[0];
  if(!file){alert("Choisis d'abord un fichier de sauvegarde ALBA.");return;}
  if(!confirm("ATTENTION : la restauration remplacera les chantiers et documents actuellement enregistrés sur cet appareil. As-tu une sauvegarde récente de l'état actuel ?"))return;
+ let ancienneValeur=null,ancienneValeurLue=false,nouvelleValeurEcrite=false;
  try{
   const data=JSON.parse(await file.text());
   if(data.format!=="ALBA_BACKUP"||data.version!==1||!Array.isArray(data.projets)||!Array.isArray(data.documents))throw new Error("Format invalide");
+  const ids=new Set();
   const docs=data.documents.map(d=>{
-   if(!d.id||!d.fichierBase64)throw new Error("Document incomplet");
+   if(!d||!d.id||typeof d.fichierBase64!=="string")throw new Error("Document incomplet");
+   if(ids.has(String(d.id)))throw new Error("Identifiant de document en double");
+   ids.add(String(d.id));
    const fichier=depuisBase64(d.fichierBase64,d.type);
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
-  const db=await abrirBaseDocumentosSeguro();
+  const nouvelleValeur=JSON.stringify(data.projets);
+  ancienneValeur=localStorage.getItem(CLE);ancienneValeurLue=true;
+  // Vérifie d'abord que les chantiers peuvent être écrits, avant de toucher aux documents.
+  localStorage.setItem(CLE,nouvelleValeur);nouvelleValeurEcrite=true;
+  const db=await ouvrirBaseDocuments();
   await new Promise((resolve,reject)=>{
-   const tx=db.transaction("documents","readwrite");const store=tx.objectStore("documents");store.clear();
-   docs.forEach(d=>store.put(d));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   const tx=db.transaction("documents","readwrite");const store=tx.objectStore("documents");
+   store.clear();docs.forEach(d=>store.put(d));
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Échec IndexedDB"));tx.onabort=()=>reject(tx.error||new Error("Restauration annulée"));
   });
   projets=data.projets;
-  if(!sauvegarder())throw new Error("Écriture locale impossible");
-  alert("Restauration terminée. Les chantiers, visites, photos et documents ont été restaurés.");
   afficher();
- }catch(e){alert("Restauration impossible : fichier invalide ou espace de stockage insuffisant. Les données existantes peuvent nécessiter une vérification.");}
+  alert("Restauration terminée. Les chantiers, visites, photos et documents ont été restaurés.");
+ }catch(e){
+  if(ancienneValeurLue&&nouvelleValeurEcrite){
+   try{
+    if(ancienneValeur===null)localStorage.removeItem(CLE);else localStorage.setItem(CLE,ancienneValeur);
+    projets=charger();afficher();
+   }catch(rollbackError){
+    alert("ALERTE : la restauration a échoué et le retour arrière automatique du stockage local n'a pas pu être confirmé. Ne ferme pas cette page et conserve ta sauvegarde téléchargée.");
+    return;
+   }
+  }
+  alert("Restauration impossible : le fichier est invalide ou le stockage est insuffisant. Les données précédentes ont été conservées ou leur retour arrière a été tenté.");
+ }
 }
 async function abrirBaseDocumentosSeguro(){return ouvrirBaseDocuments();}
 
