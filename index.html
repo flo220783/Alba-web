@@ -915,24 +915,33 @@ function albaPlanInit(){
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
 function albaCreerTestNumero1(){
- const nom="TEST NUMÉRO 1";
- const existant=projets.find(p=>p.nom===nom);
- if(existant){document.getElementById("visit3dProject").value=String(existant.id);albaVisit3DRefresh();albaVisit3DLocalisation();alert("TEST NUMÉRO 1 existe déjà. Je l’ai sélectionné.");return;}
- const id="ALBA-TEST-001-"+Date.now();
- const p={id,nom,client:"Client fictif — démonstration",adresse:"Site fictif — aucune adresse réelle",metier:"Photovoltaïque",metiers:["Photovoltaïque","Électricité","Couverture"],statut:"À préparer",notes:"CHANTIER DE DÉMONSTRATION — données, dimensions, équipements et cheminements entièrement fictifs. Ne pas utiliser pour une étude, un devis ou une exécution réelle.",visites:[],anomalies:[],journal:[{date:new Date().toISOString(),texte:"Création du jeu d’essai TEST NUMÉRO 1."}],coordination:[],planningInterventions:[],localisation:null};
- projets.unshift(p);
- if(!sauvegarder()){projets=projets.filter(x=>x.id!==id);return;}
- const date=new Date().toISOString();
- const zones=[
- {zone:"Garage — tableau et onduleur",longueur:6,largeur:4,hauteur:2.5,x:0,y:0,ouverture:{type:"door",mur:"front",largeur:0.9,hauteur:2.1,position:1},equipements:"Tableau électrique existant (fictif). Emplacement onduleur et batterie envisagé sur mur technique.",cheminement:"Départ tableau → goulotte en plafond → traversée vers couloir.",notes:"Dimensions fictives de démonstration, à mesurer."},
- {zone:"Couloir — cheminement intérieur",longueur:5,largeur:1.5,hauteur:2.5,x:6,y:1.25,ouverture:{type:"door",mur:"side",largeur:0.83,hauteur:2.04,position:0.5},equipements:"Aucun équipement prévu.",cheminement:"Goulotte rouge représentée à titre d’exemple, garage vers combles.",notes:"Passage et traversées à vérifier."},
- {zone:"Séjour — zone de passage",longueur:5,largeur:4,hauteur:2.5,x:11,y:0,ouverture:{type:"window",mur:"front",largeur:1.2,hauteur:1.15,position:1.5},equipements:"Aucun équipement PV prévu.",cheminement:"Aucun câble prévu dans cette pièce dans ce scénario.",notes:"Zone ajoutée pour tester les relations entre volumes."},
- {zone:"Combles — arrivée toiture",longueur:8,largeur:6,hauteur:2.2,x:6,y:4,ouverture:{type:"velux",mur:"roof",largeur:0.78,hauteur:0.98,position:2},equipements:"Passage technique et arrivée des câbles DC à étudier.",cheminement:"Combles → traversée vers garage, parcours exact à confirmer.",notes:"Structure, ventilation, accès et sécurité non étudiés."}
- ].map((z,i)=>({id:id+"-Z"+(i+1),date,localisation:null,zone:z.zone,source:"Croquis",longueur:z.longueur,largeur:z.largeur,hauteur:z.hauteur,toiture:"gable",surelevation:0.8,position:{x:z.x,y:z.y},ouverture:z.ouverture,equipements:z.equipements,cheminement:z.cheminement,notes:z.notes+" Donnée fictive."}));
- const all=albaVisit3DLoadAll();all[id]=zones;albaVisit3DSaveAll(all);
- const sel=document.getElementById("visit3dProject");if(sel)sel.value=String(id);
- albaVisit3DRefresh();albaVisit3DLocalisation();
- alert("TEST NUMÉRO 1 créé avec 4 zones fictives. Ouvre le plan 2D, le volume 3D et les relations spatiales pour tester ALBA.");
+ try{
+  const nom="TEST NUMÉRO 1";
+  let p=projets.find(x=>x.nom===nom);
+  if(!p){
+   const id="ALBA-TEST-001";
+   p={id,nom,client:"Client fictif — démonstration",adresse:"Site fictif — aucune adresse réelle",metier:"Photovoltaïque",metiers:["Photovoltaïque","Électricité","Couverture"],statut:"À préparer",notes:"CHANTIER DE DÉMONSTRATION : données entièrement fictives, à ne pas utiliser pour une étude ou une exécution réelle.",visites:[],anomalies:[],journal:[{date:new Date().toISOString(),texte:"Création du jeu d’essai TEST NUMÉRO 1."}],coordination:[],planningInterventions:[],localisation:null};
+   projets.unshift(p);
+   localStorage.setItem(CLE,JSON.stringify(projets));
+  }
+  const id=p.id, all=albaVisit3DLoadAll();
+  if(!Array.isArray(all[id])||!all[id].length){
+   const date=new Date().toISOString();
+   const zones=[
+    ["Garage — tableau et onduleur",6,4,2.5,0,0,"Tableau existant fictif ; emplacement onduleur et batterie envisagé.","Tableau → goulotte plafond → couloir."],
+    ["Couloir — cheminement intérieur",5,1.5,2.5,6,1.25,"Aucun équipement prévu.","Goulotte de démonstration vers combles."],
+    ["Séjour — zone de passage",5,4,2.5,11,0,"Aucun équipement PV prévu.","Aucun câble prévu dans cette pièce."],
+    ["Combles — arrivée toiture",8,6,2.2,6,4,"Passage technique et arrivée DC à étudier.","Combles → garage, parcours à confirmer."]
+   ].map((z,i)=>({id:id+"-Z"+(i+1),date,localisation:null,zone:z[0],source:"Croquis fictif",longueur:z[1],largeur:z[2],hauteur:z[3],toiture:"gable",surelevation:.8,position:{x:z[4],y:z[5]},ouverture:{type:"none",mur:"front",largeur:null,hauteur:null,position:null},equipements:z[6],cheminement:z[7],notes:"Donnée fictive de test — mesure et vérification terrain indispensables."}));
+   all[id]=zones;
+   localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(all));
+  }
+  afficher();
+  const sel=document.getElementById("visit3dProject");
+  if(sel){sel.value=String(id);albaVisit3DRefresh();}
+  document.getElementById("alba-visit3d")?.scrollIntoView({behavior:"smooth"});
+  alert("TEST NUMÉRO 1 est créé et enregistré sur cet appareil, avec 4 zones fictives.");
+ }catch(e){console.error("ALBA TEST 1",e);alert("ALBA n’a pas pu créer le test : "+(e&&e.message?e.message:"erreur inconnue")+". Vérifie que le navigateur autorise le stockage du site.");}
 }
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
