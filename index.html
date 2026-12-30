@@ -455,7 +455,9 @@ adresse:document.getElementById("adresse").value.trim(),
 metier:document.getElementById("metier").value,
 statut:document.getElementById("statut").value,
 notes:document.getElementById("notes").value.trim(),
-visites:ancien?.visites||[]
+visites:ancien?.visites||[],
+anomalies:ancien?.anomalies||[],
+journal:ancien?.journal||[]
 };
 if(!p.nom)return;
 if(edition){
@@ -681,6 +683,8 @@ function voir(id){
 const p=projets.find(x=>x.id===id);if(!p)return;
 const visites=p.visites||[];
 const alertesDossier=analyserSMART().filter(a=>String(a.chantier.id)===String(p.id));
+p.anomalies=Array.isArray(p.anomalies)?p.anomalies:[];
+p.journal=Array.isArray(p.journal)?p.journal:[];
 const z=document.getElementById("details");
 z.innerHTML=`
 <h2>${echapper(p.nom)}</h2>
@@ -703,6 +707,12 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 <a class="workspace-tile" href="#alba-visit3d" onclick="albaPreparerProjet(${p.id},'3d')"><span class="workspace-icon">◇</span><strong>Relevé 3D</strong><small>Volumes et zones du bâtiment</small><span class="workspace-open">OUVRIR ↗</span></a>
 <a class="workspace-tile" href="#espace-documents" onclick="albaPreparerProjet(${p.id},'documents')"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Pièces liées au chantier</small><span class="workspace-open">OUVRIR ↗</span></a>
 </div>
+<div class="section-title">ANOMALIES & RÉSERVES</div>
+<p class="muted">Observations du terrain : leur traitement et leur validation restent sous contrôle humain.</p>
+<div class="visit"><label for="albaAnomalieTexte"><strong>Nouvelle anomalie ou réserve</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire le constat, sa localisation et les éléments utiles..."></textarea><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
+${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)}</small>${a.statut!=="Traitée par le responsable"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">MARQUER COMME TRAITÉE</button>`:"<p class='muted'>Traitement déclaré par le responsable.</p>"}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
+<div class="section-title">HISTORIQUE DU DOSSIER</div>
+${p.journal.length?p.journal.slice().reverse().map(e=>`<div class="visit"><strong>${echapper(e.action)}</strong><small class="muted">${echapper(e.date)}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
 <div class="section-title">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
 <div class="section-title">DOCUMENTS DU CHANTIER</div>
@@ -734,6 +744,28 @@ function albaPreparerProjet(id,module){
  assoc.forEach(([champ,cle])=>{const el=document.getElementById(champ);if(el){const option=[...el.options].find(o=>String(o.value)===String(id));if(option)el.value=String(id);}});
  const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":"#espace-visites";
  albaNaviguer(hash);
+}
+function albaJournaliser(p,action){
+ if(!Array.isArray(p.journal))p.journal=[];
+ p.journal.push({id:Date.now(),date:new Date().toLocaleString("fr-FR"),action});
+}
+function albaAjouterAnomalie(id){
+ const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+ const champ=document.getElementById("albaAnomalieTexte"),texte=champ?.value.trim();
+ if(!texte){alert("Décris d'abord l'observation.");return;}
+ if(!Array.isArray(p.anomalies))p.anomalies=[];
+ const niveau=document.getElementById("albaAnomaliePriorite")?.value||"À suivre";
+ p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",date:new Date().toLocaleString("fr-FR")});
+ albaJournaliser(p,"Observation ajoutée : "+texte.slice(0,100));
+ sauvegarder();voir(id);
+}
+function albaCloreAnomalie(id,anomalieId){
+ const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+ const a=(p.anomalies||[]).find(x=>String(x.id)===String(anomalieId));if(!a)return;
+ if(!confirm("Confirmer que cette observation a été traitée par le responsable ?"))return;
+ a.statut="Traitée par le responsable";a.dateTraitement=new Date().toLocaleString("fr-FR");
+ albaJournaliser(p,"Observation déclarée traitée : "+a.texte.slice(0,100));
+ sauvegarder();voir(id);
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
 function modifier(id){
