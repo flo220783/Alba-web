@@ -688,6 +688,14 @@ z.innerHTML=`
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 <p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
 <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
+<div class="section-title">ESPACE DU DOSSIER</div>
+<p class="muted">Chaque outil reste indépendant, mais tu peux y accéder directement avec ce chantier déjà sélectionné.</p>
+<div class="workspace-grid dossier-shortcuts">
+<a class="workspace-tile" href="#espace-visites" onclick="albaPreparerProjet(${p.id},'visites')"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>${visites.length} visite(s) enregistrée(s)</small><span class="workspace-open">OUVRIR ↗</span></a>
+<a class="workspace-tile" href="#alba-plan" onclick="albaPreparerProjet(${p.id},'plan')"><span class="workspace-icon">⌗</span><strong>Plans</strong><small>Implantation et conception</small><span class="workspace-open">OUVRIR ↗</span></a>
+<a class="workspace-tile" href="#alba-visit3d" onclick="albaPreparerProjet(${p.id},'3d')"><span class="workspace-icon">◇</span><strong>Relevé 3D</strong><small>Volumes et zones du bâtiment</small><span class="workspace-open">OUVRIR ↗</span></a>
+<a class="workspace-tile" href="#espace-documents" onclick="albaPreparerProjet(${p.id},'documents')"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Pièces liées au chantier</small><span class="workspace-open">OUVRIR ↗</span></a>
+</div>
 <div class="section-title">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
 <div class="section-title">DOCUMENTS DU CHANTIER</div>
@@ -712,6 +720,13 @@ z.classList.remove("hidden");
 document.getElementById("formulaire").classList.add("hidden");
 afficherDocuments(id);
 z.scrollIntoView({behavior:"smooth"});
+}
+function albaPreparerProjet(id,module){
+ const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
+ const assoc=[["planProjet","plan"],["visit3dProject","3d"]];
+ assoc.forEach(([champ,cle])=>{const el=document.getElementById(champ);if(el){const option=[...el.options].find(o=>String(o.value)===String(id));if(option)el.value=String(id);}});
+ const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":"#espace-visites";
+ albaNaviguer(hash);
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
 function modifier(id){
