@@ -377,6 +377,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 @media(max-width:600px){.maps-controls{grid-template-columns:1fr 1fr}.maps-controls input{grid-column:1/-1}.maps-controls button{font-size:10px;padding:10px 6px}#albaMapsMap{height:390px}.maps-coordinates{gap:5px}.maps-coordinates>div{padding:8px 6px}.maps-coordinates b{font-size:10px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
@@ -1529,12 +1530,14 @@ const ALBA_ROUTES={
  sauvegarde:{sections:["sauvegarde"],nav:"#accueil"},
  chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
  plan:{sections:["alba-plan"],nav:"#alba-plan"},
+ maps:{sections:["alba-maps"],nav:"#alba-maps"},
  visites:{sections:["alba-visit3d","espace-visites"],nav:"#espace-visites"},
  documents:{sections:["espace-documents"],nav:"#espace-documents"}
 };
 function albaRouteForHash(hash){
  if(hash==="#chantiers"||hash==="#formulaire"||hash==="#details")return "chantiers";
  if(hash==="#alba-plan")return "plan";
+ if(hash==="#alba-maps")return "maps";
  if(hash==="#espace-visites"||hash==="#alba-visit3d")return "visites";
  if(hash==="#espace-documents")return "documents";
  if(hash==="#veille")return "smart";
