@@ -366,7 +366,20 @@ main>section.screen-hidden{display:none!important}
   <select id="albaMetierFavori" onchange="albaEnregistrerMetier(this.value)">
    <option value="Photovoltaïque">Photovoltaïque</option><option value="Électricité">Électricité</option><option value="Couverture">Couverture</option><option value="Maçonnerie">Maçonnerie</option><option value="Terrassement">Terrassement</option><option value="Étanchéité">Étanchéité</option><option value="Rénovation">Rénovation</option><option value="Multi-métiers">Multi-métiers</option>
   </select>
-  <p id="albaMetierFeedback" class="trade-feedback" aria-live="polite">Activité utilisée comme valeur proposée à la création d'un chantier.</p>
+  <details class="trade-multi" style="margin-top:10px">
+   <summary style="cursor:pointer;font-weight:700;color:var(--text)">Mes métiers pratiqués <span style="font-weight:400;color:var(--muted)">— plusieurs choix possibles</span></summary>
+   <div id="albaMetiersPratiques" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-top:10px">
+    <label><input type="checkbox" value="Photovoltaïque" onchange="albaEnregistrerMetiers()"> Photovoltaïque</label>
+    <label><input type="checkbox" value="Électricité" onchange="albaEnregistrerMetiers()"> Électricité</label>
+    <label><input type="checkbox" value="Couverture" onchange="albaEnregistrerMetiers()"> Couverture</label>
+    <label><input type="checkbox" value="Maçonnerie" onchange="albaEnregistrerMetiers()"> Maçonnerie</label>
+    <label><input type="checkbox" value="Terrassement" onchange="albaEnregistrerMetiers()"> Terrassement</label>
+    <label><input type="checkbox" value="Étanchéité" onchange="albaEnregistrerMetiers()"> Étanchéité</label>
+    <label><input type="checkbox" value="Rénovation" onchange="albaEnregistrerMetiers()"> Rénovation</label>
+   </div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Cette sélection décrit vos activités habituelles. Un chantier pourra toujours mobiliser plusieurs métiers, même s'ils ne sont pas cochés ici.</p>
+  </details>
+  <p id="albaMetierFeedback" class="trade-feedback" aria-live="polite">Activité proposée à la création d'un chantier ; plusieurs métiers peuvent être sélectionnés.</p>
  </div>
  <div class="space-discovery">
   <div class="space-intro"><span class="space-spark">✦</span><div><b>Explorez votre environnement</b><small>Retrouvez rapidement les outils adaptés à votre activité.</small></div></div>
@@ -527,16 +540,29 @@ function echapper(v){
 return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 const ALBA_METIER_PREF="alba_metier_reference_v01";
+const ALBA_METIERS_PRATIQUES="alba_metiers_pratiques_v01";
 function albaEnregistrerMetier(v){
  try{localStorage.setItem(ALBA_METIER_PREF,v)}catch(e){}
+ const checks=[...document.querySelectorAll("#albaMetiersPratiques input[type=checkbox]")];
+ if(checks.length){let vals=checks.filter(c=>c.checked).map(c=>c.value);if(v!=="Multi-métiers"&&!vals.includes(v))vals.push(v);try{localStorage.setItem(ALBA_METIERS_PRATIQUES,JSON.stringify(vals))}catch(e){}checks.forEach(c=>c.checked=vals.includes(c.value));}
  const feedback=document.getElementById("albaMetierFeedback");
  if(feedback)feedback.textContent="Activité de référence : "+v+". Elle sera proposée à la création d'un nouveau chantier.";
 }
+function albaEnregistrerMetiers(){
+ const checks=[...document.querySelectorAll("#albaMetiersPratiques input[type=checkbox]")];
+ const vals=checks.filter(c=>c.checked).map(c=>c.value);
+ try{localStorage.setItem(ALBA_METIERS_PRATIQUES,JSON.stringify(vals))}catch(e){}
+ const feedback=document.getElementById("albaMetierFeedback");
+ if(feedback)feedback.textContent=vals.length?vals.length+" métier(s) habituel(s) sélectionné(s).":"Aucun métier habituel sélectionné pour le moment.";
+}
 function albaChargerMetier(){
- let v="Photovoltaïque";
- try{v=localStorage.getItem(ALBA_METIER_PREF)||v}catch(e){}
+ let v="Photovoltaïque",vals=["Photovoltaïque"];
+ try{v=localStorage.getItem(ALBA_METIER_PREF)||v;const saved=JSON.parse(localStorage.getItem(ALBA_METIERS_PRATIQUES)||"null");if(Array.isArray(saved))vals=saved;}catch(e){}
  const select=document.getElementById("albaMetierFavori");
  if(select&&[...select.options].some(o=>o.value===v))select.value=v;
+ if(v!=="Multi-métiers"&&!vals.includes(v))vals.push(v);
+ document.querySelectorAll("#albaMetiersPratiques input[type=checkbox]").forEach(c=>c.checked=vals.includes(c.value));
+ try{localStorage.setItem(ALBA_METIERS_PRATIQUES,JSON.stringify(vals))}catch(e){}
 }
 let albaEspaceFiltre="all";
 function albaChoisirFiltreEspace(f,b){
