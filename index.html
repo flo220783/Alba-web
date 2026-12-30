@@ -85,6 +85,8 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 <div><label for="visit3dWidth">Largeur (m)</label><input id="visit3dWidth" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
 <div><label for="visit3dHeight">Hauteur (m)</label><input id="visit3dHeight" type="number" min="0" step="0.01" placeholder="Mesurée sur place"></div>
 </div>
+<div class="notice" style="margin-top:14px"><strong>APERÇU VOLUMÉTRIQUE — PREMIÈRE ÉTAPE 3D</strong><p class="muted" style="margin:6px 0 0">Le volume ci-dessous est calculé uniquement à partir des dimensions saisies. Il représente une pièce rectangulaire simplifiée, pas la géométrie réelle du bâtiment.</p></div>
+<div id="visit3dPreview" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;margin:10px 0 16px;min-height:190px;display:grid;place-items:center"><div class="muted">Renseigne longueur, largeur et hauteur pour afficher le volume 3D indicatif.</div></div>
 <label for="visit3dSource">Source du relevé</label><select id="visit3dSource"><option value="Observation téléphone">Observation / vidéo téléphone</option><option value="Photo">Photographies</option><option value="Plan">Plan existant</option><option value="Croquis">Croquis</option><option value="Mesure directe">Mesure directe</option></select>
 <label for="visit3dEquipment">Équipements et emplacements observés</label><textarea id="visit3dEquipment" rows="2" placeholder="Ex. : tableau dans le garage, emplacement onduleur envisagé..."></textarea>
 <label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
@@ -275,8 +277,24 @@ function albaPlanInit(){
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
+function albaVisit3DPreview(){
+ const host=document.getElementById("visit3dPreview");if(!host)return;
+ const read=id=>{const n=Number(document.getElementById(id)?.value);return Number.isFinite(n)&&n>0?n:null;};
+ const L=read("visit3dLength"),W=read("visit3dWidth"),H=read("visit3dHeight");
+ if(!L||!W||!H){host.innerHTML='<div class="muted" style="text-align:center;padding:24px">Renseigne les trois dimensions pour afficher le volume 3D indicatif.<br><small>Longueur · largeur · hauteur</small></div>';return;}
+ const scale=145/Math.max(L,W,H),a=L*scale,b=W*scale,c=H*scale;
+ const ox=175,oy=170,dx=a*.72,dy=a*.36,ex=-b*.72,ey=b*.36,zh=-c;
+ const p=(x,y,z)=>[ox+x*dx+y*ex,oy+x*dy+y*ey+z*zh];
+ const pts=(arr)=>arr.map(q=>p(...q).map(v=>v.toFixed(1)).join(",")).join(" ");
+ const top=pts([[0,0,1],[1,0,1],[1,1,1],[0,1,1]]);
+ const front=pts([[0,0,0],[1,0,0],[1,0,1],[0,0,1]]);
+ const side=pts([[1,0,0],[1,1,0],[1,1,1],[1,0,1]]);
+ const label=(x,y,t)=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" fill="#e8f1fb" font-size="12" font-weight="600">'+t+'</text>';
+ const pL=p(.5,0,0),pW=p(1,.5,0),pH=p(1,0,.5);
+ host.innerHTML='<svg viewBox="0 0 390 260" role="img" aria-label="Volume 3D indicatif de la pièce" style="width:100%;max-width:520px;height:auto"><polygon points="'+side+'" fill="#27618a" stroke="#9bc9ec" stroke-width="1.5"/><polygon points="'+front+'" fill="#17476d" stroke="#9bc9ec" stroke-width="1.5"/><polygon points="'+top+'" fill="#4a8db8" stroke="#b8ddf5" stroke-width="1.5"/>'+label(pL[0]-10,pL[1]+24,'L '+L+' m')+label(pW[0]+5,pW[1]+12,'l '+W+' m')+label(pH[0]+8,pH[1],'H '+H+' m')+'<text x="12" y="245" fill="#9bb3ca" font-size="10">Volume géométrique simplifié · dimensions saisies</text></svg>';
+}
 function albaVisit3DRefresh(){
- const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;
+ const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;albaVisit3DPreview();
  const old=sel.value;sel.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
  if(projets.some(p=>String(p.id)===String(old)))sel.value=old;
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
@@ -293,6 +311,7 @@ function albaVisit3DSave(){
 }
 document.getElementById("visit3dSave")?.addEventListener("click",albaVisit3DSave);
 document.getElementById("visit3dProject")?.addEventListener("change",albaVisit3DRefresh);
+["visit3dLength","visit3dWidth","visit3dHeight"].forEach(id=>document.getElementById(id)?.addEventListener("input",albaVisit3DPreview));
 function afficher(){
 actualiserSMART();
 albaVisit3DRefresh();
