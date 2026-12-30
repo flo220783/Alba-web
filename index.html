@@ -532,7 +532,8 @@ async function importerSauvegarde(){
    const fichier=depuisBase64(d.fichierBase64,d.type);
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
-  const nouvelleValeur=JSON.stringify(data.projets);\n  const nouveauxPlans=(data.plans&&typeof data.plans==="object"&&!Array.isArray(data.plans))?data.plans:{};
+  const nouvelleValeur=JSON.stringify(data.projets);
+  const nouveauxPlans=(data.plans&&typeof data.plans==="object"&&!Array.isArray(data.plans))?data.plans:{};
   ancienneValeur=localStorage.getItem(CLE);ancienneValeurLue=true;
   // Vérifie d'abord que les chantiers peuvent être écrits, avant de toucher aux documents.
   localStorage.setItem(CLE,nouvelleValeur);nouvelleValeurEcrite=true;
@@ -560,7 +561,9 @@ async function importerSauvegarde(){
 }
 async function abrirBaseDocumentosSeguro(){return ouvrirBaseDocuments();}
 
-// ALBA DOCUMENTS v0.2 — recherche, filtres et aperçu des pièces\nlet albaDocsCourants=[];let albaApercuUrl=null;\n// Stockage séparé dans IndexedDB
+// ALBA DOCUMENTS v0.2 — recherche, filtres et aperçu des pièces
+let albaDocsCourants=[];let albaApercuUrl=null;
+// Stockage séparé dans IndexedDB
 let albaDBPromise=null;
 function ouvrirBaseDocuments(){
  if(!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB indisponible"));
