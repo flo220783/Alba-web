@@ -680,6 +680,7 @@ z.innerHTML=filtrés.map(p=>`
 function voir(id){
 const p=projets.find(x=>x.id===id);if(!p)return;
 const visites=p.visites||[];
+const alertesDossier=analyserSMART().filter(a=>String(a.chantier.id)===String(p.id));
 const z=document.getElementById("details");
 z.innerHTML=`
 <h2>${echapper(p.nom)}</h2>
@@ -688,6 +689,12 @@ z.innerHTML=`
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 <p class="muted"><strong>Métier :</strong> ${echapper(p.metier)}</p>
 <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
+<div class="visit" style="margin:14px 0">
+<div class="section-heading"><strong>Points de suivi ALBA SMART</strong><span class="status">${alertesDossier.length?alertesDossier.length+" point(s)":"Aucun point détecté"}</span></div>
+<p class="muted">${alertesDossier.length?"Des éléments méritent ton attention dans ce dossier. Le détail reste masqué tant que tu ne le demandes pas.":"Aucun point de suivi détecté dans les informations enregistrées."}</p>
+${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;font-weight:700">Afficher les ${alertesDossier.length} point(s) de suivi</summary>${alertesDossier.map(a=>`<div class="visit"><span class="status">${a.niveau==="priorite"?"PRIORITÉ":a.niveau==="attention"?"À VÉRIFIER":"SUGGESTION"}</span><p class="muted">${echapper(a.texte)}</p></div>`).join("")}</details>`:""}
+<button class="secondary" style="width:100%;margin-top:8px" onclick="albaNaviguer('#veille')">OUVRIR LES NOTIFICATIONS</button>
+</div>
 <div class="section-title">ESPACE DU DOSSIER</div>
 <p class="muted">Chaque outil reste indépendant, mais tu peux y accéder directement avec ce chantier déjà sélectionné.</p>
 <div class="workspace-grid dossier-shortcuts">
