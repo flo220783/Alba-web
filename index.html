@@ -50,6 +50,13 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Tableau de bord chantier</h2>
 <p class="muted">Gérez vos projets et rattachez les visites techniques à chaque chantier.</p>
 <button class="primary" onclick="nouveauProjet()">+ CRÉER UN CHANTIER</button>
+<div class="section-title">PROTECTION DES DONNÉES</div>
+<p class="muted">Crée une copie de sécurité de tes chantiers, visites, photos et documents pour pouvoir les restaurer sur cet appareil ou un autre navigateur.</p>
+<button class="secondary" style="width:100%" onclick="exporterSauvegarde()">TÉLÉCHARGER UNE SAUVEGARDE</button>
+<label style="margin-top:12px">Restaurer une sauvegarde ALBA (.json)</label>
+<input id="fichierSauvegarde" type="file" accept=".json,application/json">
+<button class="secondary" style="width:100%" onclick="importerSauvegarde()">RESTAURER LA SAUVEGARDE</button>
+<div class="notice">La restauration remplace les données locales actuelles. Exporte d'abord une sauvegarde récente avant de restaurer.</div>
 </section>
 <section id="formulaire" class="card hidden">
 <h2 id="titreForm">Nouveau chantier</h2>
@@ -74,7 +81,7 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Mes chantiers</h2><div id="liste"></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.2 · ALBA BACKUP v0.1</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -361,6 +368,62 @@ const p=projets.find(x=>x.id===pid);
 if(p)p.visites=(p.visites||[]).filter(v=>v.id!==vid);
 if(sauvegarder())voir(pid);
 }
+
+// ALBA BACKUP v0.1 — export et restauration des données locales
+function convertirBase64(buffer){
+ let binaire="";const octets=new Uint8Array(buffer);const taille=0x8000;
+ for(let i=0;i<octets.length;i+=taille)binaire+=String.fromCharCode(...octets.subarray(i,i+taille));
+ return btoa(binaire);
+}
+function depuisBase64(base64,type){
+ const binaire=atob(base64);const octets=new Uint8Array(binaire.length);
+ for(let i=0;i<binaire.length;i++)octets[i]=binaire.charCodeAt(i);
+ return new Blob([octets],{type:type||"application/octet-stream"});
+}
+async function exporterSauvegarde(){
+ try{
+  const db=await ouvrirBaseDocuments();
+  const docs=await new Promise((resolve,reject)=>{
+   const req=db.transaction("documents","readonly").objectStore("documents").getAll();
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+  const documents=[];
+  for(const d of docs){
+   const buffer=await d.fichier.arrayBuffer();
+   documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
+  }
+  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents};
+  const blob=new Blob([JSON.stringify(sauvegarde)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download="ALBA-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  alert("Sauvegarde ALBA créée. Conserve le fichier dans un endroit sûr.");
+ }catch(e){alert("La sauvegarde n'a pas pu être créée. Vérifie l'espace disponible et réessaie.");}
+}
+async function importerSauvegarde(){
+ const input=document.getElementById("fichierSauvegarde");const file=input?.files?.[0];
+ if(!file){alert("Choisis d'abord un fichier de sauvegarde ALBA.");return;}
+ if(!confirm("ATTENTION : la restauration remplacera les chantiers et documents actuellement enregistrés sur cet appareil. As-tu une sauvegarde récente de l'état actuel ?"))return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.format!=="ALBA_BACKUP"||data.version!==1||!Array.isArray(data.projets)||!Array.isArray(data.documents))throw new Error("Format invalide");
+  const docs=data.documents.map(d=>{
+   if(!d.id||!d.fichierBase64)throw new Error("Document incomplet");
+   const fichier=depuisBase64(d.fichierBase64,d.type);
+   const copie={...d,fichier};delete copie.fichierBase64;return copie;
+  });
+  const db=await abrirBaseDocumentosSeguro();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("documents","readwrite");const store=tx.objectStore("documents");store.clear();
+   docs.forEach(d=>store.put(d));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  projets=data.projets;
+  if(!sauvegarder())throw new Error("Écriture locale impossible");
+  alert("Restauration terminée. Les chantiers, visites, photos et documents ont été restaurés.");
+  afficher();
+ }catch(e){alert("Restauration impossible : fichier invalide ou espace de stockage insuffisant. Les données existantes peuvent nécessiter une vérification.");}
+}
+async function abrirBaseDocumentosSeguro(){return ouvrirBaseDocuments();}
 
 // ALBA DOCUMENTS v0.2 — recherche, filtres et aperçu des pièces\nlet albaDocsCourants=[];let albaApercuUrl=null;\n// Stockage séparé dans IndexedDB
 let albaDBPromise=null;
