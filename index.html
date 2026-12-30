@@ -33,6 +33,11 @@ footer{text-align:center;color:#7899b4;font-size:11px;padding:24px 16px;letter-s
 
 .plan-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.plan-toolbar label{align-self:end;font-size:12px;color:#a9c5da}.plan-toolbar input,.plan-toolbar select{width:100%;min-width:0}.plan-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.plan-canvas-wrap{width:100%;overflow:hidden;border:1px solid #315675;border-radius:13px;background:#f4f7fa;touch-action:none}.plan-canvas-wrap canvas{display:block;width:100%;height:440px;touch-action:none;cursor:crosshair}.plan-legend{display:flex;gap:12px;flex-wrap:wrap;color:#a9c5da;font-size:11px;margin-top:10px}@media(max-width:520px){.plan-canvas-wrap canvas{height:390px}.plan-actions button{flex:1;min-width:0;font-size:10px;padding:10px 6px}}
 
+/* ALBA WORKSPACE NAV v1 — navigation principale recentrée sur le parcours professionnel */
+.main-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.main-nav a{min-width:0}
+.workspace-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+@media(max-width:520px){.main-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding-left:7px;padding-right:7px}.main-nav a{padding:8px 2px}.main-nav a span:last-child{font-size:9px;letter-spacing:0}.main-nav a .nav-icon{font-size:17px}}
 /* ALBA UI REFRESH 2026 — couche visuelle, sans toucher aux données ni aux fonctions */
 :root{--ink:#eaf5ff;--muted:#9bb4ca;--line:rgba(111,178,220,.19);--cyan:#62d3ff;--panel:#0b2035;--panel2:#102b46}
 body{background:radial-gradient(ellipse at 50% -18%,rgba(28,112,164,.34),transparent 48%),linear-gradient(160deg,#061321 0%,#091b2d 48%,#071625 100%);background-attachment:fixed}
@@ -381,7 +386,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-plan"><span class="nav-icon">✎</span><span>ALBA PLAN</span></a><a href="#alba-cost"><span class="nav-icon">€</span><span>Chiffrage</span></a><a href="#espace-visites"><span class="nav-icon">◷</span><span>Visites</span></a><a href="#espace-documents"><span class="nav-icon">▤</span><span>Documents</span></a><a href="#veille"><span class="nav-icon">♧</span><span>Alertes</span></a><a href="#alba-maps"><span class="nav-icon">⌖</span><span>Maps</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Projets</span></a><a href="#alba-plan"><span class="nav-icon">◇</span><span>Conception</span></a><a href="#alba-cost"><span class="nav-icon">€</span><span>Chiffrage</span></a><a href="#espace-visites"><span class="nav-icon">☷</span><span>Suivi</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -445,6 +450,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
   <a class="workspace-tile" data-space-family="pilotage" href="#chantiers"><span class="workspace-icon">▦</span><strong>Chantiers</strong><small>Projets, clients et suivi opérationnel</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" data-space-family="conception" href="#alba-maps"><span class="workspace-icon">⌖</span><strong>ALBA MAPS</strong><small>Localisation, satellite et repérage du bâtiment</small><span class="workspace-open">OUVRIR LA CARTE ↗</span></a>
   <a class="workspace-tile" data-space-family="conception" href="#alba-plan"><span class="workspace-icon">⌗</span><strong>ALBA PLAN</strong><small>Plans, implantation et conception graphique</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
+  <a class="workspace-tile" data-space-family="conception" href="#alba-cost"><span class="workspace-icon">€</span><strong>ALBA COST</strong><small>Métrés, matériaux, main-d’œuvre et estimations</small><span class="workspace-open">OUVRIR LE CHIFFRAGE ↗</span></a>
   <a class="workspace-tile" data-space-family="terrain" href="#alba-visit3d"><span class="workspace-icon">◇</span><strong>VISIT 3D</strong><small>Relevés des pièces et volumes du bâtiment</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" data-space-family="terrain" href="#espace-visites"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>Observations, photos et données techniques</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
   <a class="workspace-tile" data-space-family="pilotage" href="#espace-documents"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Dossiers, plans et notices fabricants</small><span class="workspace-open">OUVRIR L’ESPACE ↗</span></a>
