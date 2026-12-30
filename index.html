@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#092b50">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>ALBA PROJECT · VISIT</title>
+<title>ALBA PROJECT · VISIT · DOCUMENTS</title>
 <style>
 :root{font-family:Arial,sans-serif;color:#eaf3ff;background:#071b31}
 *{box-sizing:border-box}
@@ -74,7 +74,7 @@ footer{text-align:center;color:#8daec9;font-size:12px;padding:20px}
 <h2>Mes chantiers</h2><div id="liste"></div>
 </section>
 </main>
-<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3</footer>
+<footer>ALBA PROJECT v0.4 · ALBA VISIT v0.3 · ALBA DOCUMENTS v0.1</footer>
 <script>
 const CLE="alba_projects_v02";
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
@@ -155,6 +155,9 @@ z.innerHTML=`
 <p class="muted"><strong>Notes :</strong><br>${echapper(p.notes||"Aucune note").replace(/\n/g,"<br>")}</p>
 <div class="section-title">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
+<div class="section-title">DOCUMENTS DU CHANTIER</div>
+<button class="primary" onclick="formulaireDocument(${p.id})">+ AJOUTER UN DOCUMENT</button>
+<div id="documentsChantier" class="muted">Chargement des documents...</div>
 ${visites.length?visites.map(v=>`
 <div class="visit">
 <strong>${echapper(v.date||"Date non renseignée")} · ${echapper(v.technicien||"Technicien non renseigné")}</strong>
@@ -172,6 +175,7 @@ ${visites.length?visites.map(v=>`
 <button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>`;
 z.classList.remove("hidden");
 document.getElementById("formulaire").classList.add("hidden");
+afficherDocuments(id);
 z.scrollIntoView({behavior:"smooth"});
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
@@ -357,6 +361,88 @@ const p=projets.find(x=>x.id===pid);
 if(p)p.visites=(p.visites||[]).filter(v=>v.id!==vid);
 if(sauvegarder())voir(pid);
 }
+
+// ALBA DOCUMENTS v0.1 — stockage séparé dans IndexedDB
+let albaDBPromise=null;
+function ouvrirBaseDocuments(){
+ if(!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB indisponible"));
+ if(!albaDBPromise) albaDBPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open("ALBA_DOCUMENTS",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return albaDBPromise;
+}
+async function documentsDuChantier(pid){
+ const db=await ouvrirBaseDocuments();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("documents","readonly").objectStore("documents").getAll();
+  req.onsuccess=()=>resolve(req.result.filter(d=>String(d.projetId)===String(pid)).sort((a,b)=>b.date-a.date));
+  req.onerror=()=>reject(req.error);
+ });
+}
+function formulaireDocument(pid){
+ const z=document.getElementById("details");
+ z.innerHTML=\`
+ <h2>Ajouter un document</h2>
+ <p class="muted">ALBA DOCUMENTS · Pièce rattachée à ce chantier</p>
+ <form id="documentForm">
+  <label>Titre du document *</label><input id="docTitre" required placeholder="Ex : Plan de toiture, devis, fiche technique...">
+  <label>Catégorie</label><select id="docCategorie"><option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option></select>
+  <label>Description / commentaire</label><textarea id="docDescription" placeholder="Informations utiles sur cette pièce..."></textarea>
+  <label>Fichier (PDF ou image, 15 Mo maximum)</label><input id="docFichier" type="file" accept="application/pdf,image/*" required>
+  <div class="notice">Les documents sont conservés dans le stockage de ce navigateur, sur cet appareil. Ils ne sont pas encore synchronisés avec d'autres appareils ou utilisateurs.</div>
+  <button class="primary" type="submit">ENREGISTRER LE DOCUMENT</button>
+  <button class="secondary" type="button" onclick="voir(\${pid})" style="width:100%;margin-top:9px">ANNULER</button>
+ </form>\`;
+ z.classList.remove("hidden");
+ document.getElementById("documentForm").addEventListener("submit",e=>enregistrerDocument(e,pid));
+}
+async function enregistrerDocument(e,pid){
+ e.preventDefault();
+ const file=document.getElementById("docFichier").files[0];
+ if(!file)return;
+ if(file.size>15*1024*1024){alert("Le fichier dépasse la limite de 15 Mo.");return;}
+ if(!(file.type==="application/pdf"||file.type.startsWith("image/"))){alert("Format non pris en charge. Choisis un PDF ou une image.");return;}
+ const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
+ const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
+ try{
+  const db=await ouvrirBaseDocuments();
+  await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+  voir(pid);
+ }catch(err){alert("Impossible d'enregistrer ce document. Vérifie l'espace disponible dans le navigateur.");b.disabled=false;b.textContent="ENREGISTRER LE DOCUMENT";}
+}
+async function afficherDocuments(pid){
+ const z=document.getElementById("documentsChantier");if(!z)return;
+ try{
+  const docs=await documentsDuChantier(pid);
+  if(!docs.length){z.innerHTML='<div class="empty">Aucun document pour ce chantier.</div>';return;}
+  z.innerHTML=docs.map(d=>\`
+   <div class="visit">
+    <strong>\${echapper(d.titre)}</strong><div class="muted">\${echapper(d.categorie)} · \${echapper(d.nomFichier)} · \${(d.taille/1024/1024).toFixed(2)} Mo</div>
+    <div class="muted">\${echapper(d.description||"Aucune description")}</div>
+    <div class="actions"><button class="secondary" onclick="ouvrirDocument('\${d.id}')">OUVRIR</button><button class="secondary" onclick="telechargerDocument('\${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('\${d.id}',\${pid})">SUPPRIMER</button></div>
+   </div>\`).join("");
+ }catch(err){z.textContent="Lecture des documents impossible sur cet appareil.";}
+}
+async function recupererDocument(id){
+ const db=await ouvrirBaseDocuments();
+ return new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+}
+async function ouvrirDocument(id){
+ try{const d=await recupererDocument(id);if(!d)return;const url=URL.createObjectURL(d.fichier);window.open(url,"_blank");}
+ catch(e){alert("Impossible d'ouvrir ce document.");}
+}
+async function telechargerDocument(id){
+ try{const d=await recupererDocument(id);if(!d)return;const url=URL.createObjectURL(d.fichier);const a=document.createElement("a");a.href=url;a.download=d.nomFichier;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+ catch(e){alert("Téléchargement impossible.");}
+}
+async function supprimerDocument(id,pid){
+ if(!confirm("Supprimer définitivement ce document de ce téléphone ?"))return;
+ try{const db=await ouvrirBaseDocuments();await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});afficherDocuments(pid);}
+ catch(e){alert("Suppression impossible.");}
+}
+
 afficher();
 if("serviceWorker"in navigator){
 window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
