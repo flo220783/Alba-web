@@ -1181,6 +1181,16 @@ function albaCreerTestNumero1(){
    ].map((z,i)=>({id:id+"-Z"+(i+1),date,localisation:null,zone:z[0],source:"Croquis fictif",longueur:z[1],largeur:z[2],hauteur:z[3],toiture:"gable",surelevation:.8,position:{x:z[4],y:z[5]},ouverture:{type:"none",mur:"front",largeur:null,hauteur:null,position:null},equipements:z[6],cheminement:z[7],notes:"Donnée fictive de test — mesure et vérification terrain indispensables."}));
    all[id]=zones;
   }
+  p.client="Client fictif — démonstration ALBA";
+  p.adresse="Adresse fictive — secteur du Haut-Var (aucun site réel)";
+  p.notes="CHANTIER TEST ALBA : maison individuelle fictive, rénovation avec installation photovoltaïque envisagée. Toutes les informations sont simulées et ne constituent ni relevé réel, ni étude, ni devis.";
+  p.visites=Array.isArray(p.visites)?p.visites:[];
+  if(!p.visites.some(v=>String(v.id)==="202612310001")) p.visites.unshift({id:202612310001,date:"2026-12-30",technicien:"Équipe ALBA — scénario fictif",batiment:"Maison individuelle — rénovation",couverture:"Tuile romane mécanique — hypothèse de scénario",support:"Charpente bois — nature et état à confirmer sur site",etatToiture:"À surveiller — scénario fictif, contrôle réel requis",acces:"Moyenne — hypothèse",dimensions:"Deux pans envisagés. Longueurs, largeurs, pente et surface utiles non relevées : à mesurer sur site.",orientation:"Pan principal sud-est — orientation à confirmer par mesure",obstacles:"Cheminée et fenêtre de toit possibles ; position et ombrage à relever.",alimentation:"À confirmer",tableau:"Tableau existant dans le garage fictif ; caractéristiques, réserve disponible et protections à examiner.",equipements:"Hypothèse : environ 20 modules de 500 Wc (10 kWc théoriques). Architecture onduleur/micro-onduleurs et stockage non décidée.",cables:"Cheminement toiture → combles → garage envisagé ; parcours, longueurs, traversées et protections à étudier.",observations:"Exemple de visite pour tester le parcours ALBA : toiture d’abord, puis cheminement électrique et emplacement des équipements. Les quatre zones 3D associées sont des volumes de démonstration, pas des mesures.",verifier:"Relever réellement les deux pans, contrôler couverture et charpente, repérer obstacles, identifier mono/tri et relever le tableau.",reserves:"Ne pas figer l’implantation ni l’architecture électrique avant les relevés et validations nécessaires.",validation:"Visite fictive de démonstration — aucune validation technique ou réglementaire.",photos:[]});
+  p.anomalies=Array.isArray(p.anomalies)?p.anomalies:[];
+  if(!p.anomalies.some(a=>String(a.id)==="202612310101")) p.anomalies.push({id:202612310101,texte:"Dimensions exactes des deux pans, pente, état de couverture et entraxes de charpente non relevés. Implantation PV à suspendre jusqu’au contrôle terrain.",niveau:"Prioritaire",statut:"À traiter",auteur:"Scénario de démonstration ALBA",date:"30/12/2026"});
+  p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+  if(!p.chiffrage.some(l=>String(l.id)==="202612310201")) p.chiffrage.push({id:202612310201,type:"material",lot:"Photovoltaïque",designation:"Modules photovoltaïques — hypothèse de 20 × 500 Wc",quantite:20,unite:"u",prix:0,tva:20,source:"Scénario fictif TEST NUMÉRO 1",fiabilite:"Quantité et puissance purement hypothétiques pour démonstration. À recalculer après visite, calepinage, étude et validation humaine."});
+  if(!p.journal.some(e=>String(e.action||e.texte||"").includes("jeu de démonstration enrichi"))) p.journal.push({date:"30/12/2026",action:"Jeu de démonstration enrichi : visite fictive, réserve et ligne de chiffrage à prix nul."});
   // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
   localStorage.setItem(CLE,JSON.stringify(projets));
   albaVisit3DSaveAll(all);
@@ -1198,8 +1208,8 @@ function albaCreerTestNumero1(){
   document.getElementById("alba-visit3d")?.scrollIntoView({behavior:"smooth"});
  }catch(e){affichageOK=false;console.error("ALBA TEST 1 — affichage relevés",e);}
  alert(affichageOK
-  ?"TEST NUMÉRO 1 est bien enregistré sur cet appareil avec ses 4 zones fictives."
-  :"TEST NUMÉRO 1 est bien enregistré avec ses 4 zones. L’actualisation de l’écran a rencontré un problème ; ouvre Dossiers ou Relevés 3D pour le retrouver.");
+  ?"TEST NUMÉRO 1 est prêt : 4 zones 3D, 1 visite fictive, 1 réserve et 1 ligne de chiffrage à prix nul."
+  :"TEST NUMÉRO 1 et ses données fictives sont enregistrés. L’actualisation de l’écran a rencontré un problème ; ouvre Dossiers ou Relevés 3D pour le retrouver.");
 }
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
