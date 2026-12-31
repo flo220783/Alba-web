@@ -1565,6 +1565,21 @@ async function albaCreerTestNumero1(){
   if(!p.chiffrage.some(l=>String(l.id)==="202612310201")) p.chiffrage.push({id:202612310201,type:"material",lot:"Photovoltaïque",designation:"Modules photovoltaïques — hypothèse de 20 × 500 Wc",quantite:20,unite:"u",prix:0,tva:20,source:"Scénario fictif TEST NUMÉRO 1",fiabilite:"Quantité et puissance purement hypothétiques pour démonstration. À recalculer après visite, calepinage, étude et validation humaine."});
   if(!p.journal.some(e=>String(e.action||e.texte||"").includes("jeu de démonstration enrichi"))) p.journal.push({date:"30/12/2026",action:"Jeu de démonstration enrichi : visite fictive, réserve et ligne de chiffrage à prix nul."});
   p.pvDemo=p.pvDemo||{modules:20,modulePowerW:500,roofZoneId:String(id)+"-Z4",inverter:"À définir après étude",battery:"Option à étudier",source:"Hypothèse fictive de démonstration — implantation non validée"};
+  // Laboratoire multi-métiers : toutes les interfaces sont des scénarios fictifs à examiner.
+  p.metier="Multi-métiers";
+  p.metiers=["Photovoltaïque","Électricité","Couverture","Étanchéité","Maçonnerie","Terrassement","Plomberie","Menuiserie","Isolation / plâtrerie","Peinture","Rénovation"];
+  p.coordination=Array.isArray(p.coordination)?p.coordination:[];
+  p.planningInterventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+  const pointsDemo=albaPointsCoordinationProjet(p);
+  pointsDemo.forEach(point=>{
+   if(!p.planningInterventions.some(x=>x.id===point.id)){
+    p.planningInterventions.push({id:point.id,titre:point.titre,etape:point.etape,statut:"À planifier",dateAjout:"Scénario fictif"});
+   }
+  });
+  if(!p.journal.some(e=>String(e.action||e.texte||"").includes("laboratoire multi-métiers"))){
+   p.journal.unshift({date:"Scénario fictif",action:"Laboratoire multi-métiers initialisé : interfaces inter-lots et étapes proposées à examiner, sans planification réelle."});
+  }
+
   // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
   localStorage.setItem(CLE,JSON.stringify(projets));
   albaVisit3DSaveAll(all);
