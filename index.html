@@ -534,7 +534,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div><label for="visit3dOpeningHeight">Hauteur ouverture (m)</label><input id="visit3dOpeningHeight" type="number" min="0.1" step="0.05" value="2.1"></div>
 <div><label for="visit3dOpeningOffset">Position depuis l'angle (m)</label><input id="visit3dOpeningOffset" type="number" min="0" step="0.05" value="1"></div>
 </div>
-<p class="muted">Une ouverture indicative est dessinée sur le mur choisi. Sa position et ses dimensions doivent être relevées sur place.</p>
+<p class="muted">Une ouverture indicative est dessinée sur le mur choisi. Sa position et ses dimensions doivent être relevées sur place.</p><div class="plan-actions"><button type="button" class="secondary" id="visit3dOpeningAdd">AJOUTER CETTE OUVERTURE À LA LISTE</button></div><div id="visit3dOpeningList" class="visit"></div><p class="muted">Les ouvertures ajoutées sont conservées dans le relevé. Leur représentation complète dans le modèle 3D sera affinée ensuite.</p>
 <div class="notice" style="margin-top:14px"><strong>APERÇU VOLUMÉTRIQUE — PREMIÈRE ÉTAPE 3D</strong><p class="muted" style="margin:6px 0 0">Le volume ci-dessous est calculé uniquement à partir des dimensions saisies. Il représente une pièce rectangulaire simplifiée, pas la géométrie réelle du bâtiment.</p></div>
 <div id="visit3dPreview" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;margin:10px 0 16px;min-height:190px;display:grid;place-items:center"><div class="muted">Renseigne longueur, largeur et hauteur pour afficher le volume 3D indicatif.</div></div>
 <div class="notice" style="margin-top:12px"><strong>POSITION DE LA PIÈCE DANS LE BÂTIMENT</strong><p class="muted" style="margin:5px 0">Définis son emplacement sur le plan simplifié : X = gauche/droite, Y = profondeur. Utilise le même point d'origine pour toutes les pièces.</p></div>
@@ -1042,7 +1042,7 @@ function alba3DZoneSurfaces(pid){
  const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[];
  return zones.filter(z=>Number(z.longueur)>0&&Number(z.largeur)>0).map(z=>{
   const L=Number(z.longueur),W=Number(z.largeur),H=Number(z.hauteur)||0,gross=H>0?2*(L+W)*H:null;
-  const op=z.ouverture||{},opening=gross!==null&&Number(op.largeur)>0&&Number(op.hauteur)>0?Math.min(gross,Number(op.largeur)*Number(op.hauteur)):0;
+  const ops=Array.isArray(z.ouvertures)&&z.ouvertures.length?z.ouvertures:(z.ouverture?[z.ouverture]:[]),opening=gross!==null?ops.filter(op=>op.mur!=="roof"&&Number(op.largeur)>0&&Number(op.hauteur)>0).reduce((sum,op)=>sum+Number(op.largeur)*Number(op.hauteur),0):0;
   return {zone:z.zone,mursBruts:gross,ouverture:opening,mursNets:gross===null?null:Math.max(0,gross-opening),plafond:H>0?L*W:null,source:z.source||"non précisée"};
  });
 }
@@ -1217,12 +1217,30 @@ function albaVisit3DUpdate(id){
  v.zone=zone;v.longueur=val("v3eL");v.largeur=val("v3eW");v.hauteur=val("v3eH");v.position={x:Number(document.getElementById("v3eX").value)||0,y:Number(document.getElementById("v3eY").value)||0};v.toiture=document.getElementById("v3eRoof").value;v.surelevation=val("v3eRise");v.modifieLe=new Date().toISOString();
  try{all[pid]=items;albaVisit3DSaveAll(all);document.getElementById("visit3dEditHost").innerHTML="";albaVisit3DRefresh();alert("Zone mise à jour sur cet appareil.");}catch(e){alert("Modification impossible à enregistrer. Exporte une sauvegarde et réessaie.");}
 }
+let albaVisit3DOpeningsDraft=[];
+function albaVisit3DOpeningsRender(){
+ const host=document.getElementById("visit3dOpeningList");if(!host)return;
+ const names={door:"Porte",window:"Fenêtre",velux:"Fenêtre de toit / Velux"};
+ host.innerHTML=albaVisit3DOpeningsDraft.length?'<strong>Ouvertures ajoutées · '+albaVisit3DOpeningsDraft.length+'</strong>'+albaVisit3DOpeningsDraft.map((o,i)=>'<div class="section-heading"><span>'+names[o.type]+' · '+o.mur+' · '+o.largeur+' × '+o.hauteur+' m · position '+o.position+' m</span><button type="button" class="secondary" onclick="albaVisit3DOpeningRemove('+i+')">RETIRER</button></div>').join(""):'<span class="muted">Aucune ouverture ajoutée à la liste.</span>';
+}
+function albaVisit3DOpeningAdd(){
+ const type=document.getElementById("visit3dOpeningType").value;
+ if(type==="none"){alert("Choisis une porte, une fenêtre ou un Velux.");return;}
+ const n=id=>Number(document.getElementById(id).value);
+ const width=n("visit3dOpeningWidth"),height=n("visit3dOpeningHeight"),position=n("visit3dOpeningOffset");
+ if(!(width>0&&height>0&&position>=0)){alert("Renseigne des dimensions et une position valides.");return;}
+ albaVisit3DOpeningsDraft.push({id:"opening-"+Date.now(),type,mur:document.getElementById("visit3dOpeningWall").value,largeur:width,hauteur:height,position});
+ albaVisit3DOpeningsRender();
+}
+function albaVisit3DOpeningRemove(index){albaVisit3DOpeningsDraft.splice(index,1);albaVisit3DOpeningsRender();}
+document.getElementById("visit3dOpeningAdd")?.addEventListener("click",albaVisit3DOpeningAdd);
+albaVisit3DOpeningsRender();
 function albaVisit3DSave(){
  const pid=document.getElementById("visit3dProject").value,zone=document.getElementById("visit3dZone").value.trim();
  if(!pid){alert("Crée ou sélectionne un chantier avant d'enregistrer un relevé.");return;}
  if(!zone){alert("Indique la pièce ou la zone visitée.");return;}
  const number=id=>{const v=document.getElementById(id).value.trim();if(!v)return null;const n=Number(v);return Number.isFinite(n)&&n>0?n:null;};
- const chantier=projets.find(p=>String(p.id)===String(pid));const item={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),date:new Date().toISOString(),localisation:chantier?.localisation?{lat:chantier.localisation.lat,lon:chantier.localisation.lon,repereId:chantier.localisation.repereId||null}:null,zone,source:document.getElementById("visit3dSource").value,longueur:number("visit3dLength"),largeur:number("visit3dWidth"),hauteur:number("visit3dHeight"),toiture:document.getElementById("visit3dRoof").value,surelevation:number("visit3dRise"),position:{x:Number(document.getElementById("visit3dPosX").value)||0,y:Number(document.getElementById("visit3dPosY").value)||0},ouverture:{type:document.getElementById("visit3dOpeningType").value,mur:document.getElementById("visit3dOpeningWall").value,largeur:number("visit3dOpeningWidth"),hauteur:number("visit3dOpeningHeight"),position:number("visit3dOpeningOffset")},equipements:document.getElementById("visit3dEquipment").value.trim(),cheminement:document.getElementById("visit3dRoute").value.trim(),notes:document.getElementById("visit3dNotes").value.trim()};
+ const chantier=projets.find(p=>String(p.id)===String(pid));const item={id:Date.now()+"-"+Math.random().toString(36).slice(2,7),date:new Date().toISOString(),localisation:chantier?.localisation?{lat:chantier.localisation.lat,lon:chantier.localisation.lon,repereId:chantier.localisation.repereId||null}:null,zone,source:document.getElementById("visit3dSource").value,longueur:number("visit3dLength"),largeur:number("visit3dWidth"),hauteur:number("visit3dHeight"),toiture:document.getElementById("visit3dRoof").value,surelevation:number("visit3dRise"),position:{x:Number(document.getElementById("visit3dPosX").value)||0,y:Number(document.getElementById("visit3dPosY").value)||0},ouverture:{type:document.getElementById("visit3dOpeningType").value,mur:document.getElementById("visit3dOpeningWall").value,largeur:number("visit3dOpeningWidth"),hauteur:number("visit3dOpeningHeight"),position:number("visit3dOpeningOffset")},ouvertures:albaVisit3DOpeningsDraft.slice(),equipements:document.getElementById("visit3dEquipment").value.trim(),cheminement:document.getElementById("visit3dRoute").value.trim(),notes:document.getElementById("visit3dNotes").value.trim()};
  try{const all=albaVisit3DLoadAll();all[pid]=Array.isArray(all[pid])?all[pid]:[];all[pid].push(item);albaVisit3DSaveAll(all);["visit3dZone","visit3dLength","visit3dWidth","visit3dHeight","visit3dEquipment","visit3dRoute","visit3dNotes"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Relevé enregistré sur cet appareil.");}
  catch(e){alert("Enregistrement impossible : stockage local indisponible ou saturé. Exporte une sauvegarde et réessaie.");}
 }
