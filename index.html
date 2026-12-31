@@ -1961,7 +1961,7 @@ function alba3DMaterialToCost(pid,zoneId,category,finishKind,quantity,unit,lot,p
 function albaVisit3DLocalisation(){const host=document.getElementById("visit3dLocationCard"),pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid));if(!host)return;if(!p){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Sélectionne un chantier pour afficher son emplacement cartographique.</p>";return;}if(!p.localisation){host.innerHTML="<strong>REPÉRAGE DU CHANTIER</strong><p class=\"muted\">Aucune position MAPS enregistrée dans ce dossier.</p><button class=\"secondary\" onclick=\"albaMapsAssocierDepuisDossier("+p.id+")\">AJOUTER UN REPÉRAGE DANS MAPS</button>";return;}const l=p.localisation;host.innerHTML="<strong>REPÉRAGE DU CHANTIER · "+echapper(p.nom)+"</strong><p class=\"muted\">Latitude : "+Number(l.lat).toFixed(6)+" · Longitude : "+Number(l.lon).toFixed(6)+"</p><p class=\"muted\">Cette position sert de repère géographique au relevé. Elle ne fournit pas les dimensions ni la géométrie du bâtiment.</p><button class=\"secondary\" onclick=\"albaMapsOuvrirProjet("+p.id+")\">VOIR LE CHANTIER SUR MAPS</button>";}
 function alba3DMetresCalculer(pid){
  const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[];
- return zones.filter(z=>Number(z.longueur)>0&&Number(z.largeur)>0).map(z=>({zone:z.zone,longueur:Number(z.longueur),largeur:Number(z.largeur),hauteur:Number(z.hauteur)||null,surface:Number(z.longueur)*Number(z.largeur),volume:Number(z.longueur)*Number(z.largeur)*(Number(z.hauteur)||0),source:z.source||"non précisée"}));
+ return zones.filter(z=>Number(z.longueur)>0&&Number(z.largeur)>0).map(z=>({id:z.id,zone:z.zone,longueur:Number(z.longueur),largeur:Number(z.largeur),hauteur:Number(z.hauteur)||null,surface:Number(z.longueur)*Number(z.largeur),volume:Number(z.longueur)*Number(z.largeur)*(Number(z.hauteur)||0),source:z.source||"non précisée"}));
 }
 function alba3DZoneVersChiffrage(type){
  const pid=document.getElementById("visit3dProject")?.value;
@@ -2014,7 +2014,7 @@ function alba3DElectricalToCost(){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),index=Number(document.getElementById("alba3dZoneSelect")?.value);
  if(!p){alert("Sélectionne le chantier concerné.");return;}
  const metric=alba3DMetresCalculer(pid)[index];if(!metric){alert("Sélectionne une zone dimensionnée.");return;}
- const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[],zone=zones.find(z=>String(z.zone)===String(metric.zone));
+ const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[],zone=zones.find(z=>String(z.id)===String(metric.id))||zones.find(z=>String(z.zone)===String(metric.zone));
  if(!zone){alert("La zone sélectionnée n'a pas été retrouvée dans le relevé.");return;}
  const projected=(Array.isArray(zone.equipementsElectriques)?zone.equipementsElectriques:[]).filter(e=>e.statut==="projet");
  if(!projected.length){alert("Aucun appareillage au statut Projeté dans cette zone. Les équipements existants et à vérifier ne sont pas chiffrés automatiquement.");return;}
