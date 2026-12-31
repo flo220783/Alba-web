@@ -840,6 +840,28 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-simple-promise p{margin:0;font-size:11px;line-height:1.5;color:#b7d7cb}
 .alba-simple-promise b{color:#e4fff2}
 @media(min-width:700px){.alba-simple-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.alba-simple-action{align-items:flex-start;flex-wrap:wrap;min-height:130px}.alba-simple-action>span:nth-child(2){flex-basis:calc(100% - 60px)}.alba-simple-arrow{margin-left:auto}}
+
+/* ALBA · création de chantier guidée */
+.alba-project-wizard{display:grid;gap:15px}
+.alba-wizard-progress{display:grid;gap:8px;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted)}
+.alba-wizard-progress>div{height:5px;border-radius:20px;background:var(--border);overflow:hidden}
+.alba-wizard-progress i{display:block;width:33.33%;height:100%;border-radius:20px;background:#55bce9;transition:width .2s}
+.alba-wizard-step[hidden]{display:none}
+.alba-wizard-step h3{font-size:clamp(20px,4vw,25px);margin:2px 0 5px}
+.alba-wizard-step>p{font-size:13px;line-height:1.5;margin:0 0 12px}
+.alba-wizard-step>label{display:block;margin:14px 0 6px;font-weight:700;font-size:13px}
+.alba-wizard-step>input,.alba-wizard-step>select,.alba-wizard-step textarea{width:100%;min-height:47px}
+.alba-wizard-tip{margin-top:14px;padding:12px;border-radius:12px;background:var(--panel);font-size:12px;color:var(--muted)}
+.alba-wizard-summary{display:grid;gap:6px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.alba-wizard-summary b{font-size:17px}.alba-wizard-summary span{font-size:13px}.alba-wizard-summary small{font-size:11px;color:var(--muted)}
+.alba-wizard-advanced{padding:13px;border:1px solid var(--border);border-radius:13px}
+.alba-wizard-advanced summary{font-weight:750;font-size:13px;cursor:pointer}
+.alba-wizard-advanced label{display:block;margin:10px 0 5px;font-size:12px;font-weight:650}
+.alba-wizard-trades{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.alba-wizard-trades>p{font-size:11px;margin:5px 0 9px}
+.alba-wizard-trades #albaChantierMetiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.alba-wizard-trades #albaChantierMetiers label{display:flex;align-items:center;gap:6px;margin:0;padding:8px;border:1px solid var(--border);border-radius:9px}
+.alba-wizard-controls{display:flex;gap:9px}.alba-wizard-controls button{flex:1;min-height:48px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -939,33 +961,33 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 </section>
 <section id="formulaire" class="card hidden">
 <h2 id="titreForm">Nouveau chantier</h2>
-<form id="projectForm">
-<label>Nom du chantier *</label>
-<input id="nom" required placeholder="Ex : Installation photovoltaïque">
-<label>Client</label><input id="client" placeholder="Nom du client">
-<label>Adresse du chantier</label><input id="adresse" placeholder="Adresse complète">
-<label>Métier / activité</label>
-<select id="metier" onchange="albaSyncMetierChantier()">
-<option>Photovoltaïque</option><option>Électricité</option><option>Maçonnerie</option><option>Terrassement</option><option>Couverture</option><option>Étanchéité</option><option>Rénovation</option><option>Multi-métiers</option><option>Autre</option>
-</select>
-<div style="margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px">
- <b style="font-size:12px">Métiers mobilisés sur ce chantier</b>
- <p class="muted" style="font-size:11px;margin:4px 0 9px">Sélectionne tous les lots concernés. Le métier principal reste conservé séparément.</p>
- <div id="albaChantierMetiers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
-  <label><input type="checkbox" value="Photovoltaïque"> Photovoltaïque</label>
-  <label><input type="checkbox" value="Électricité"> Électricité</label>
-  <label><input type="checkbox" value="Couverture"> Couverture</label>
-  <label><input type="checkbox" value="Maçonnerie"> Maçonnerie</label>
-  <label><input type="checkbox" value="Terrassement"> Terrassement</label>
-  <label><input type="checkbox" value="Étanchéité"> Étanchéité</label>
-  <label><input type="checkbox" value="Rénovation"> Rénovation</label>
- </div>
- <small id="albaChantierMetiersFeedback" class="muted">Aucun lot secondaire sélectionné.</small>
+<form id="projectForm" class="alba-project-wizard">
+<div class="alba-wizard-progress"><span id="albaProjectStepLabel">ÉTAPE 1 SUR 3 · LE PROJET</span><div><i id="albaProjectStepBar"></i></div></div>
+<div class="alba-wizard-step" data-project-step="1">
+ <h3>Comment s'appelle votre chantier ?</h3><p class="muted">Un nom simple suffit. Vous pourrez compléter le dossier plus tard.</p>
+ <label for="nom">Nom du chantier *</label><input id="nom" required placeholder="Ex. Rénovation de maison">
+ <label for="metier">Quel type de travaux ?</label><select id="metier" onchange="albaSyncMetierChantier()"><option>Photovoltaïque</option><option>Électricité</option><option>Maçonnerie</option><option>Terrassement</option><option>Couverture</option><option>Étanchéité</option><option>Rénovation</option><option>Multi-métiers</option><option>Autre</option></select>
+ <div class="alba-wizard-tip">💡 Vous pourrez ajouter d'autres métiers ensuite.</div>
 </div>
-<label>Statut</label>
-<select id="statut"><option>À préparer</option><option>En cours</option><option>En attente</option><option>Terminé</option></select>
-<label>Description / notes</label><textarea id="notes"></textarea>
-<button class="primary" type="submit">ENREGISTRER LE CHANTIER</button>
+<div class="alba-wizard-step" data-project-step="2" hidden>
+ <h3>Où se trouve le chantier ?</h3><p class="muted">Ces informations sont facultatives. Vous pourrez les renseigner plus tard.</p>
+ <label for="adresse">Adresse du chantier</label><input id="adresse" placeholder="Adresse, ville ou code postal">
+ <label for="client">Nom du client</label><input id="client" placeholder="Nom du client ou de l'entreprise">
+</div>
+<div class="alba-wizard-step" data-project-step="3" hidden>
+ <h3>Votre dossier est presque prêt.</h3><p class="muted">ALBA créera votre espace. Les informations complémentaires pourront être ajoutées ensuite.</p>
+ <div class="alba-wizard-summary" id="albaProjectSummary"></div>
+ <details class="alba-wizard-advanced"><summary>Options professionnelles (facultatif)</summary>
+  <div style="margin-top:12px"><label for="statut">Statut du chantier</label><select id="statut"><option>À préparer</option><option>En cours</option><option>En attente</option><option>Terminé</option></select>
+  <label for="notes">Description / notes</label><textarea id="notes" placeholder="Informations utiles…"></textarea>
+  <div class="alba-wizard-trades"><b>Métiers mobilisés</b><p class="muted">Sélectionnez les autres lots concernés si nécessaire.</p>
+   <div id="albaChantierMetiers">
+    <label><input type="checkbox" value="Photovoltaïque"> Photovoltaïque</label><label><input type="checkbox" value="Électricité"> Électricité</label><label><input type="checkbox" value="Couverture"> Couverture</label><label><input type="checkbox" value="Maçonnerie"> Maçonnerie</label><label><input type="checkbox" value="Terrassement"> Terrassement</label><label><input type="checkbox" value="Étanchéité"> Étanchéité</label><label><input type="checkbox" value="Rénovation"> Rénovation</label>
+   </div><small id="albaChantierMetiersFeedback" class="muted">Le métier principal sera conservé.</small>
+  </div></div>
+ </details>
+</div>
+<div class="alba-wizard-controls"><button type="button" class="secondary" id="albaProjectBack" onclick="albaProjetEtape(-1)" hidden>RETOUR</button><button type="button" class="primary" id="albaProjectNext" onclick="albaProjetEtape(1)">CONTINUER</button><button class="primary" type="submit" id="albaProjectSubmit" hidden>CRÉER MON CHANTIER</button></div>
 <button class="secondary" type="button" onclick="fermerForm()" style="width:100%;margin-top:9px">ANNULER</button>
 </form>
 </section>
@@ -1407,6 +1429,20 @@ function albaMajCompteurMetiersChantier(){
  if(out)out.textContent=n?n+" lot(s) sélectionné(s).":"Aucun lot sélectionné ; le métier principal sera conservé.";
 }
 document.querySelectorAll("#albaChantierMetiers input").forEach(c=>c.addEventListener("change",albaMajCompteurMetiersChantier));
+let albaProjetEtapeCourante=1;
+function albaProjetEtape(delta){
+ const next=Math.max(1,Math.min(3,albaProjetEtapeCourante+delta));
+ if(next>albaProjetEtapeCourante){const name=document.getElementById("nom");if(!name?.value.trim()){name?.reportValidity();name?.focus();return;}}
+ albaProjetEtapeCourante=next;
+ document.querySelectorAll(".alba-wizard-step").forEach(panel=>panel.hidden=Number(panel.dataset.projectStep)!==next);
+ const labels={1:"ÉTAPE 1 SUR 3 · LE PROJET",2:"ÉTAPE 2 SUR 3 · LES INFORMATIONS",3:"ÉTAPE 3 SUR 3 · CONFIRMATION"};
+ const label=document.getElementById("albaProjectStepLabel");if(label)label.textContent=labels[next];
+ const bar=document.getElementById("albaProjectStepBar");if(bar)bar.style.width=(next/3*100)+"%";
+ document.getElementById("albaProjectBack").hidden=next===1;
+ document.getElementById("albaProjectNext").hidden=next===3;
+ document.getElementById("albaProjectSubmit").hidden=next!==3;
+ if(next===3){const esc=value=>String(value||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const summary=document.getElementById("albaProjectSummary");if(summary)summary.innerHTML="<b>"+esc(document.getElementById("nom").value.trim())+"</b><span>"+esc(document.getElementById("metier").value)+"</span><small>"+esc(document.getElementById("adresse").value.trim()||"Adresse à compléter")+" · "+esc(document.getElementById("client").value.trim()||"Client à renseigner si nécessaire")+"</small>";}
+}
 function nouveauProjet(){
 edition=null;
 document.getElementById("projectForm").reset();
@@ -1417,6 +1453,7 @@ if(champMetier&&[...champMetier.options].some(o=>o.value===metierPref))champMeti
 document.querySelectorAll("#albaChantierMetiers input").forEach(c=>c.checked=c.value===metierPref);
 albaMajCompteurMetiersChantier();
 document.getElementById("titreForm").textContent="Nouveau chantier";
+albaProjetEtapeCourante=1;albaProjetEtape(0);
 document.getElementById("formulaire").classList.remove("hidden");
 document.getElementById("details").classList.add("hidden");
 const formulaire=document.getElementById("formulaire");
