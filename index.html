@@ -1132,7 +1132,7 @@ function alba3DConstruire(host,items){
  const valid=(items||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0&&Number(v.hauteur)>0);
  if(!valid.length){host.innerHTML='<div class="muted">Renseigne longueur, largeur et hauteur pour chaque zone afin de construire le bâtiment.</div>';return;}
  if(!window.THREE||!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D ou ses commandes de rotation sont indisponibles.</div>';return;}
- host.innerHTML='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">AJUSTER À TOUT LE BÂTIMENT</button><button type="button" class="secondary" id="alba3DWalls">MASQUER LES MURS</button><button type="button" class="secondary" id="alba3DRoof">MASQUER LA TOITURE</button><button type="button" class="secondary" id="alba3DExplode">VUE ÉCLATÉE</button><button type="button" class="secondary" id="alba3DInterior">VUE INTÉRIEURE</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer</span></div><div id="alba3DCanvas" style="height:380px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Bâtiment indicatif assemblé depuis les zones enregistrées. Les murs communs sont dédoublonnés ; ouvertures et raccords restent à confirmer sur place.</p>';
+ host.innerHTML='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">AJUSTER À TOUT LE BÂTIMENT</button><button type="button" class="secondary" id="alba3DWalls">MASQUER LES MURS</button><button type="button" class="secondary" id="alba3DRoof">MASQUER LA TOITURE</button><button type="button" class="secondary" id="alba3DExplode">VUE ÉCLATÉE</button><button type="button" class="secondary" id="alba3DInterior">VUE INTÉRIEURE</button><button type="button" class="secondary" id="alba3DFloors">MASQUER LES SOLS</button><button type="button" class="secondary" id="alba3DPartitions">MASQUER LES CLOISONS</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer</span></div><div id="alba3DCanvas" style="height:380px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Bâtiment indicatif assemblé depuis les zones enregistrées. Les murs communs sont dédoublonnés ; ouvertures et raccords restent à confirmer sur place.</p>';
  const canvasHost=host.querySelector("#alba3DCanvas");
  let scene,camera,renderer,controls;
  try{
@@ -1168,7 +1168,7 @@ function alba3DConstruire(host,items){
    const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,h+rise+.65,z+w/2);scene.add(sprite);
   });
-  const interiorGroup=new THREE.Group();scene.add(interiorGroup);
+  const interiorGroup=new THREE.Group(),partitionGroup=new THREE.Group();scene.add(interiorGroup,partitionGroup);
   const relationMaterials={
    wall:new THREE.MeshPhongMaterial({color:0x9bb7c8,transparent:true,opacity:.88}),
    partition:new THREE.MeshPhongMaterial({color:0xd9c7a2,transparent:true,opacity:.9})
@@ -1190,8 +1190,8 @@ function alba3DConstruire(host,items){
    const addPart=(offset,partLength,bottom,top)=>{
     if(partLength<=.015||top-bottom<=.015)return;
     const geometry=new THREE.BoxGeometry(alongX?partLength:thickness,top-bottom,alongX?thickness:partLength),mesh=new THREE.Mesh(geometry,relationMaterials[kind==="opening"||kind==="passage"?"partition":kind]);
-    mesh.position.set(px+(alongX?offset:0),bottom+(top-bottom)/2,pz+(alongX?0:offset));interiorGroup.add(mesh);
-    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);interiorGroup.add(edges);
+    mesh.position.set(px+(alongX?offset:0),bottom+(top-bottom)/2,pz+(alongX?0:offset));const targetGroup=kind==="partition"?partitionGroup:interiorGroup;targetGroup.add(mesh);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);targetGroup.add(edges);
    };
    if(openingWidth>0){
     const sideLength=(length-openingWidth)/2;addPart(-openingWidth/2-sideLength/2,sideLength,0,height);addPart(0,openingWidth,height-.12,height);addPart(openingWidth/2+sideLength/2,sideLength,0,height);
@@ -1202,9 +1202,11 @@ function alba3DConstruire(host,items){
   controls.minDistance=2;controls.maxDistance=span*12;const fitBuilding=()=>{const targetY=Math.max(...valid.map(v=>Number(v.hauteur)+(Number(v.surelevation)||0)))/2;controls.target.set(0,targetY,0);const radius=Math.max(2,Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxZ-minZ,2)+Math.pow(targetY*2,2))/2);const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)))*1.28;const direction=new THREE.Vector3(1,.78,1).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);camera.near=Math.max(.1,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();controls.update();};fitBuilding();
   const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
   let frame=0;const render=()=>{if(!renderer.domElement.isConnected){cancelAnimationFrame(frame);observer.disconnect();return;}frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera);};render();
-  let walls=true,roofOn=true,exploded=false,interiorView=false;host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
-  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
-  host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
+  let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true;host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
+  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
+  host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
+  host.querySelector("#alba3DFloors").onclick=e=>{floorsOn=!floorsOn;floorGroup.visible=floorsOn;e.currentTarget.textContent=floorsOn?"MASQUER LES SOLS":"AFFICHER LES SOLS";};
+  host.querySelector("#alba3DPartitions").onclick=e=>{partitionsOn=!partitionsOn;partitionGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=partitionsOn?"MASQUER LES CLOISONS":"AFFICHER LES CLOISONS";};
   host.querySelector("#alba3DRoof").onclick=e=>{roofOn=!roofOn;roofGroup.visible=roofOn;e.currentTarget.textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   alba3DState={renderer,controls,scene,camera,observer,frame};
  }catch(e){console.error("ALBA 3D",e);host.innerHTML='<div class="muted">Impossible de construire le bâtiment 3D : '+echapper(e.message||"erreur WebGL")+'</div>';}
