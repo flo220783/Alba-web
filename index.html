@@ -718,6 +718,14 @@ html[data-theme="light"] .alba-photo-card input,html[data-theme="light"] .alba-p
 .alba-photo-view small+small{margin-top:0}
 html[data-theme="light"] .alba-photo-card select{background:#fff!important;color:#203b4d!important;border-color:#cfdee5!important}
 @media(max-width:520px){.alba-photo-card .photo-meta-lot,.alba-photo-card .photo-meta-phase{min-height:46px;font-size:14px}}
+/* ALBA PHOTO → ANOMALY LINK */
+.alba-photo-link-action{width:100%;min-height:40px;margin-top:6px;padding:8px;border:1px solid rgba(95,183,218,.35);border-radius:9px;background:rgba(35,137,180,.12);color:#85d5f1;font-size:9px;font-weight:850;letter-spacing:.5px;cursor:pointer}
+.alba-anomaly-photo{display:flex;align-items:center;gap:10px;margin:9px 0;padding:8px;border:1px solid rgba(112,166,193,.22);border-radius:11px;background:rgba(80,137,168,.07)}
+.alba-anomaly-photo img{width:76px;height:66px;object-fit:cover;border-radius:7px}
+.alba-anomaly-photo small{font-size:10px;line-height:1.4}
+html[data-theme="light"] .alba-photo-link-action{background:#eaf5f9;border-color:#c5e1eb;color:#176e91}
+html[data-theme="light"] .alba-anomaly-photo{background:#f5f9fb;border-color:#d6e4ea}
+@media(max-width:520px){.alba-photo-link-action{min-height:44px;font-size:10px}.alba-anomaly-photo img{width:86px;height:74px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -2672,8 +2680,8 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 </div></div>
 <div class="section-title" id="albaDossierAnomalies">ANOMALIES & RÉSERVES</div>
 <p class="muted">Observations du terrain : leur traitement et leur validation restent sous contrôle humain.</p>
-<div class="visit"><div class="section-heading"><strong>Nouvelle observation terrain</strong><span class="status">ALBA KNOWLEDGE</span></div><label for="albaAnomalieAuteur">Observée par</label><input id="albaAnomalieAuteur" placeholder="Nom du technicien / responsable"><label for="albaAnomalieLot">Métier / lot concerné</label><select id="albaAnomalieLot"><option value="Général">Général / multi-métiers</option><option>Photovoltaïque</option><option>Électricité</option><option>Couverture / étanchéité</option><option>Charpente / structure</option><option>Maçonnerie</option><option>Plomberie</option><option>Menuiserie</option><option>Isolation / plaquisterie</option><option>Peinture / finitions</option><option>Terrassement / VRD</option><option>Paysagisme</option><option>Autre</option></select><label for="albaAnomalieLieu">Emplacement précis</label><input id="albaAnomalieLieu" placeholder="Ex. : pan sud, garage, tableau électrique..."><label for="albaAnomalieSource">Origine de l'information</label><select id="albaAnomalieSource"><option value="constate">Constaté sur place</option><option value="mesure">Mesuré</option><option value="photo">Visible sur photo / vidéo</option><option value="plan">Indiqué sur un plan</option><option value="declaration">Déclaré par le client / tiers</option><option value="deduction">Déduction à confirmer</option></select><label for="albaAnomalieTexte"><strong>Constat / information recueillie</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire ce qui est observé, mesuré ou déclaré. Ajouter les valeurs et unités si connues..."></textarea><label for="albaAnomalieDocument">Pièce justificative associée (facultatif)</label><select id="albaAnomalieDocument"><option value="">Aucune pièce associée</option></select><p class="muted" id="albaAnomalieDocumentInfo">Les documents déjà enregistrés pour ce chantier seront proposés ici.</p><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><div class="notice">ALBA conserve l'origine déclarée de l'information. Une photo, une déclaration ou une déduction ne devient pas automatiquement une mesure vérifiée.</div><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
-${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)} · Observée par : ${echapper(a.auteur||"Non renseigné")}</small><div class="muted">${a.lot?"Lot : "+echapper(a.lot)+" · ":""}${a.emplacement?"Emplacement : "+echapper(a.emplacement)+" · ":""}Origine : ${echapper(({constate:"Constaté sur place",mesure:"Mesuré",photo:"Photo / vidéo",plan:"Plan",declaration:"Déclaré par un tiers",deduction:"Déduction à confirmer"})[a.source]||"Non précisée")}</div>${a.documentTitre?`<div class="muted">Pièce associée : ${echapper(a.documentTitre)}</div>`:""}${a.statut==="À traiter"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">DÉCLARER LE TRAITEMENT</button>`:a.statut==="Traitée — à valider"?`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · ${echapper(a.dateTraitement||"")}</p><button class="primary" style="width:100%;margin-top:8px" onclick="albaValiderAnomalie(${p.id},${a.id})">VALIDER LE TRAITEMENT</button>`:`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · Validée par ${echapper(a.valideePar||"Non renseigné")} · ${echapper(a.dateValidation||"")}</p>`}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
+<div class="visit"><div class="section-heading"><strong>Nouvelle observation terrain</strong><span class="status">ALBA KNOWLEDGE</span></div><label for="albaAnomalieAuteur">Observée par</label><input id="albaAnomalieAuteur" placeholder="Nom du technicien / responsable"><label for="albaAnomalieLot">Métier / lot concerné</label><select id="albaAnomalieLot"><option value="Général">Général / multi-métiers</option><option>Photovoltaïque</option><option>Électricité</option><option>Couverture / étanchéité</option><option>Charpente / structure</option><option>Maçonnerie</option><option>Plomberie</option><option>Menuiserie</option><option>Isolation / plaquisterie</option><option>Peinture / finitions</option><option>Terrassement / VRD</option><option>Paysagisme</option><option>Autre</option></select><label for="albaAnomalieLieu">Emplacement précis</label><input id="albaAnomalieLieu" placeholder="Ex. : pan sud, garage, tableau électrique..."><label for="albaAnomalieSource">Origine de l'information</label><select id="albaAnomalieSource"><option value="constate">Constaté sur place</option><option value="mesure">Mesuré</option><option value="photo">Visible sur photo / vidéo</option><option value="plan">Indiqué sur un plan</option><option value="declaration">Déclaré par le client / tiers</option><option value="deduction">Déduction à confirmer</option></select><label for="albaAnomalieTexte"><strong>Constat / information recueillie</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire ce qui est observé, mesuré ou déclaré. Ajouter les valeurs et unités si connues..."></textarea><label for="albaAnomalieDocument">Pièce justificative associée (facultatif)</label><select id="albaAnomalieDocument"><option value="">Aucune pièce associée</option></select><p class="muted" id="albaAnomalieDocumentInfo">Les documents déjà enregistrés pour ce chantier seront proposés ici.</p><label for="albaAnomaliePhoto">Photo de visite associée (facultatif)</label><select id="albaAnomaliePhoto"><option value="">Aucune photo associée</option></select><p class="muted" id="albaAnomaliePhotoInfo">Les photos des visites de ce chantier seront proposées ici.</p><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><div class="notice">ALBA conserve l'origine déclarée de l'information. Une photo, une déclaration ou une déduction ne devient pas automatiquement une mesure vérifiée.</div><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
+${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)} · Observée par : ${echapper(a.auteur||"Non renseigné")}</small><div class="muted">${a.lot?"Lot : "+echapper(a.lot)+" · ":""}${a.emplacement?"Emplacement : "+echapper(a.emplacement)+" · ":""}Origine : ${echapper(({constate:"Constaté sur place",mesure:"Mesuré",photo:"Photo / vidéo",plan:"Plan",declaration:"Déclaré par un tiers",deduction:"Déduction à confirmer"})[a.source]||"Non précisée")}</div>${a.documentTitre?`<div class="muted">Pièce associée : ${echapper(a.documentTitre)}</div>`:""}${albaPhotoObservationSource(p,a)?`<div class="alba-anomaly-photo"><img src="${albaPhotoObservationSource(p,a)}" alt="Photo liée à l’observation"><small>Photo de visite associée · ${echapper(a.photoRef.zone||"Emplacement non précisé")}</small></div>`:""}${a.statut==="À traiter"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">DÉCLARER LE TRAITEMENT</button>`:a.statut==="Traitée — à valider"?`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · ${echapper(a.dateTraitement||"")}</p><button class="primary" style="width:100%;margin-top:8px" onclick="albaValiderAnomalie(${p.id},${a.id})">VALIDER LE TRAITEMENT</button>`:`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · Validée par ${echapper(a.valideePar||"Non renseigné")} · ${echapper(a.dateValidation||"")}</p>`}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
 <div class="section-title" id="albaDossierHistory">HISTORIQUE DU DOSSIER</div>
 ${p.journal.length?p.journal.slice().sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0)).map(e=>`<div class="visit"><div class="section-heading"><strong>${echapper(e.action||e.texte||"Événement")}</strong><span class="status">${echapper(e.type||"Historique")}</span></div><small class="muted">${echapper(e.date||"Date non renseignée")}${e.acteur&&e.acteur!=="Non renseigné"?" · "+echapper(e.acteur):""}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
 <div class="section-title" id="albaDossierVisits">SUIVI DES VISITES</div>
@@ -2700,6 +2708,7 @@ z.classList.remove("hidden");
 document.getElementById("formulaire").classList.add("hidden");
 afficherDocuments(id);
 albaChargerPiecesObservation(id);
+albaChargerPhotosObservation(id);
 z.scrollIntoView({behavior:"smooth"});
 }
 function albaEtatParcours(p){
@@ -2790,6 +2799,38 @@ async function albaChargerPiecesObservation(pid){
   if(info)info.textContent="Chargement impossible. Enregistrement sans pièce associée possible.";
  }
 }
+async function albaChargerPhotosObservation(pid){
+ const select=document.getElementById("albaAnomaliePhoto"),info=document.getElementById("albaAnomaliePhotoInfo");
+ if(!select)return;
+ const p=projets.find(x=>String(x.id)===String(pid));if(!p)return;
+ const options=[];
+ (p.visites||[]).forEach(v=>(v.photos||[]).forEach((src,index)=>{
+  const m=(v.photoMeta||[])[index]||{};
+  const titre=[v.date||"Visite sans date","Photo "+(index+1),m.zone,m.lot].filter(Boolean).join(" · ");
+  options.push({value:String(v.id)+":"+index,label:titre});
+ }));
+ select.innerHTML='<option value="">Aucune photo associée</option>'+options.map(o=>'<option value="'+echapper(o.value)+'">'+echapper(o.label)+'</option>').join("");
+ if(info)info.textContent=options.length+" photo(s) de visite disponible(s).";
+}
+function albaPreparerObservationDepuisPhoto(pid,vid,index){
+ voir(pid);
+ const select=document.getElementById("albaAnomaliePhoto");
+ const p=projets.find(x=>String(x.id)===String(pid)),v=p?.visites?.find(x=>String(x.id)===String(vid));
+ if(!select||!v||!v.photos?.[index])return;
+ select.value=String(vid)+":"+index;
+ const m=(v.photoMeta||[])[index]||{};
+ const lot=document.getElementById("albaAnomalieLot"),lieu=document.getElementById("albaAnomalieLieu"),source=document.getElementById("albaAnomalieSource");
+ if(lot&&m.lot)lot.value=m.lot;
+ if(lieu&&m.zone)lieu.value=m.zone;
+ if(source)source.value="photo";
+ document.getElementById("albaAnomalieTexte")?.focus();
+ document.getElementById("albaDossierAnomalies")?.scrollIntoView({behavior:"smooth"});
+}
+function albaPhotoObservationSource(p,a){
+ if(!a?.photoRef)return "";
+ const v=(p.visites||[]).find(x=>String(x.id)===String(a.photoRef.visiteId));
+ return v?.photos?.[Number(a.photoRef.photoIndex)]||"";
+}
 function albaAjouterAnomalie(id){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
  const champ=document.getElementById("albaAnomalieTexte"),texte=champ?.value.trim();
@@ -2803,7 +2844,16 @@ function albaAjouterAnomalie(id){
  const pieceSelect=document.getElementById("albaAnomalieDocument");
  const documentId=pieceSelect?.value||"";
  const documentTitre=documentId?(pieceSelect.selectedOptions[0]?.textContent||"Pièce associée"):"";
- p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",auteur,lot,emplacement,source,documentId,documentTitre,date:new Date().toLocaleString("fr-FR")});
+ const photoSelect=document.getElementById("albaAnomaliePhoto"),photoValue=photoSelect?.value||"";
+ let photoRef=null;
+ if(photoValue){
+  const [visiteId,photoIndexText]=photoValue.split(":");
+  const visite=(p.visites||[]).find(x=>String(x.id)===String(visiteId)),photoIndex=Number(photoIndexText);
+  if(!visite||!Number.isInteger(photoIndex)||!visite.photos?.[photoIndex]){alert("La photo sélectionnée n'est plus disponible. Recharge le dossier.");return;}
+  const meta=(visite.photoMeta||[])[photoIndex]||{};
+  photoRef={visiteId:visite.id,photoIndex,zone:meta.zone||"",lot:meta.lot||"",phase:meta.phase||""};
+ }
+ p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",auteur,lot,emplacement,source,documentId,documentTitre,photoRef,date:new Date().toLocaleString("fr-FR")});
  albaJournaliser(p,"Observation ajoutée : "+texte.slice(0,100));
  sauvegarder();voir(id);
 }
@@ -3020,7 +3070,7 @@ z.innerHTML=`
 <p class="muted">Chantier : ${echapper(p.nom)}</p>
 ${Object.entries(labels).map(([k,l])=>`<p class="muted"><strong>${l} :</strong><br>${echapper(v[k]||"Non renseigné").replace(/\n/g,"<br>")}</p>`).join("")}
 <div class="section-title">PHOTOGRAPHIES DE LA VISITE (${(v.photos||[]).length})</div>
-<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<a class="alba-photo-view" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
+<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<a class="alba-photo-view" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}<button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${vid},${i})">＋ CRÉER UNE OBSERVATION</button></a>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
 <div class="actions">
 <button class="secondary" onclick="editerVisite(${pid},${vid})">MODIFIER</button>
 <button class="danger" onclick="supprimerVisite(${pid},${vid})">SUPPRIMER</button>
