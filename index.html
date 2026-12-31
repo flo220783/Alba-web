@@ -583,6 +583,27 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <button type="button" class="secondary" onclick="albaStairAdd()">AJOUTER L'ESCALIER</button>
 <div id="albaStairList"></div>
 </div>
+<div class="notice" id="albaSlabsPanel"><strong>DALLES & RÉSERVATIONS · TRÉMIES</strong>
+<p class="muted">Décris la dalle d'une zone et, si nécessaire, une réservation rectangulaire. Une réservation issue d'un escalier doit être reportée et vérifiée par le professionnel avant travaux.</p>
+<label for="albaSlabZone">Zone / niveau concerné</label><select id="albaSlabZone"><option value="">Enregistre d'abord une zone</option></select>
+<div class="form-grid">
+<div><label for="albaSlabType">Type de plancher</label><select id="albaSlabType"><option value="concrete">Dalle béton</option><option value="timber">Plancher bois</option><option value="steel">Bac acier / structure métallique</option><option value="other">Autre / à préciser</option></select></div>
+<div><label for="albaSlabMaterial">Matériau / composition</label><input id="albaSlabMaterial" maxlength="100" placeholder="Ex. béton armé, solives bois"></div>
+<div><label for="albaSlabThickness">Épaisseur (m)</label><input id="albaSlabThickness" type="number" min=".01" max="1.5" step=".01" value=".20"></div>
+<div><label for="albaSlabSource">Origine de l'information</label><select id="albaSlabSource"><option value="measured">Mesurée</option><option value="plan">Issue d'un plan</option><option value="estimated">Estimée</option><option value="to_confirm">À confirmer</option></select></div>
+</div>
+<strong>Réservation rectangulaire (facultative)</strong>
+<div class="form-grid">
+<div><label for="albaSlabOpeningName">Désignation</label><input id="albaSlabOpeningName" maxlength="80" placeholder="Ex. trémie escalier étage"></div>
+<div><label for="albaSlabOpeningX">Départ X depuis l'angle (m)</label><input id="albaSlabOpeningX" type="number" min="0" step=".01"></div>
+<div><label for="albaSlabOpeningY">Départ Y depuis l'angle (m)</label><input id="albaSlabOpeningY" type="number" min="0" step=".01"></div>
+<div><label for="albaSlabOpeningLength">Longueur X (m)</label><input id="albaSlabOpeningLength" type="number" min=".05" step=".01"></div>
+<div><label for="albaSlabOpeningWidth">Largeur Y (m)</label><input id="albaSlabOpeningWidth" type="number" min=".05" step=".01"></div>
+</div>
+<button type="button" class="secondary" onclick="albaSlabSave()">ENREGISTRER LA DALLE / RÉSERVATION</button>
+<div id="albaSlabList"></div>
+<p class="muted">La 3D affichera la réservation et un chevêtre schématique. Aucun dimensionnement structurel, calcul de reprise de charges ou validation de sécurité n'est effectué.</p>
+</div>
 <div class="notice" id="albaInteriorWallsPanel"><strong>PAROIS & CLOISONS · MÉTRÉS DÉTAILLÉS</strong>
 <p class="muted">Ajoute les murs, cloisons et doublages à une pièce déjà enregistrée. Les quantités sont calculées à partir des dimensions saisies et restent à vérifier.</p>
 <label for="albaInteriorZone">Pièce concernée</label><select id="albaInteriorZone"><option value="">Enregistre d'abord une pièce</option></select>
@@ -1187,6 +1208,32 @@ function albaVisit3DLevelsRender(items){
  const rows=[...groups.values()].sort((a,b)=>a.elevation-b.elevation);
  host.innerHTML='<strong>NIVEAUX DU BÂTIMENT · '+rows.length+'</strong>'+(rows.length?rows.map(g=>'<p><strong>'+echapper(g.name)+'</strong> · altitude '+g.elevation.toFixed(2)+' m · '+g.count+' zone(s) · '+g.area.toFixed(2)+' m² au sol</p><p class="muted">'+g.zones.map(echapper).join(" · ")+'</p>').join(""):'<p class="muted">Les niveaux seront listés après enregistrement des zones.</p>')+'<p class="muted">Les altitudes sont des valeurs saisies ou définies par le professionnel ; elles ne sont pas déduites automatiquement.</p>';
 }
+function albaSlabSave(){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zoneId=document.getElementById("albaSlabZone")?.value;
+ const zone=items.find(z=>String(z.id)===String(zoneId));if(!zone){alert("Sélectionne une zone enregistrée.");return;}
+ const val=id=>document.getElementById(id).value,n=id=>Number(val(id)),thickness=n("albaSlabThickness");
+ if(!(thickness>=.01&&thickness<=1.5)){alert("Vérifie l'épaisseur de dalle.");return;}
+ zone.dalle={type:val("albaSlabType"),material:val("albaSlabMaterial").trim(),thickness,source:val("albaSlabSource"),updatedAt:new Date().toISOString(),ouvertures:Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[]};
+ const raw=[val("albaSlabOpeningX"),val("albaSlabOpeningY"),val("albaSlabOpeningLength"),val("albaSlabOpeningWidth")],hasOpening=raw.some(v=>v.trim()!=="");
+ if(hasOpening){
+  const op={id:"slab-opening-"+Date.now(),name:val("albaSlabOpeningName").trim()||"Réservation",x:n("albaSlabOpeningX"),y:n("albaSlabOpeningY"),length:n("albaSlabOpeningLength"),width:n("albaSlabOpeningWidth"),source:"to_confirm"};
+  if(!(op.x>=0&&op.y>=0&&op.length>.04&&op.width>.04&&op.x+op.length<=Number(zone.longueur)+.001&&op.y+op.width<=Number(zone.largeur)+.001)){alert("La réservation doit être entièrement comprise dans les dimensions de la zone.");return;}
+  const overlaps=zone.dalle.ouvertures.some(o=>op.x<Number(o.x)+Number(o.length)&&op.x+op.length>Number(o.x)&&op.y<Number(o.y)+Number(o.width)&&op.y+op.width>Number(o.y));
+  if(overlaps){alert("Cette réservation chevauche une réservation déjà enregistrée.");return;}
+  zone.dalle.ouvertures.push(op);
+ }
+ all[pid]=items;try{albaVisit3DSaveAll(all);["albaSlabOpeningName","albaSlabOpeningX","albaSlabOpeningY","albaSlabOpeningLength","albaSlabOpeningWidth"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Dalle et données enregistrées. Vérifie les dimensions sur place.");}catch(e){alert("Enregistrement impossible : "+e.message);}
+}
+function albaSlabRemove(zoneId,openingId){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(z=>String(z.id)===String(zoneId));if(!zone?.dalle)return;
+ zone.dalle.ouvertures=(zone.dalle.ouvertures||[]).filter(o=>String(o.id)!==String(openingId));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
+}
+function albaSlabsRender(items){
+ const select=document.getElementById("albaSlabZone"),host=document.getElementById("albaSlabList");if(!select||!host)return;
+ const old=select.value;select.innerHTML=(items||[]).map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone||"Zone")+' · '+echapper(z.niveau||"RDC")+'</option>').join("")||'<option value="">Aucune zone enregistrée</option>';
+ if((items||[]).some(z=>String(z.id)===String(old)))select.value=old;
+ host.innerHTML=(items||[]).filter(z=>z.dalle).map(z=>'<div class="visit"><strong>'+echapper(z.zone||"Zone")+'</strong> · '+({concrete:"Dalle béton",timber:"Plancher bois",steel:"Bac acier / métallique",other:"Autre"}[z.dalle.type]||"Plancher")+' · '+Number(z.dalle.thickness||0).toFixed(2)+' m'+(z.dalle.material?' · '+echapper(z.dalle.material):"")+'<p class="muted">Source : '+echapper(z.dalle.source||"à confirmer")+' · '+(z.dalle.ouvertures||[]).length+' réservation(s)</p>'+(z.dalle.ouvertures||[]).map(o=>'<p>Réservation : '+echapper(o.name)+' · X '+o.x+' / Y '+o.y+' · '+o.length+' × '+o.width+' m <button type="button" class="secondary" onclick="albaSlabRemove(\''+String(z.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></p>').join("")+'</div>').join("")||'<p class="muted">Aucune dalle renseignée pour le moment.</p>';
+}
 function albaVisit3DRefresh(){
  alba3DMetresAfficher();
  const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;albaVisit3DPreview();
@@ -1198,6 +1245,7 @@ function albaVisit3DRefresh(){
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  albaVisit3DLevelsRender(items);
  albaStairsRender(items);
+ albaSlabsRender(items);
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+'<p><strong>Niveau :</strong> '+echapper(v.niveau||"Rez-de-chaussée")+' · altitude '+(Number(v.elevationNiveau)||0)+' m</p>'+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
  const map=document.getElementById("visit3dBuildingPlan");
  if(map){
@@ -1247,7 +1295,12 @@ function alba3DConstruire(host,items){
   }
   valid.forEach((v,i)=>{
    const x=(Number(v.position?.x)||0)-cx,z=(Number(v.position?.y)||0)-cz,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur),rise=Math.max(0,Number(v.surelevation)||0),roof=v.toiture||"flat",levelBase=Number(v.elevationNiveau)||0;
-   const floor=new THREE.Mesh(new THREE.BoxGeometry(l,.08,w),new THREE.MeshPhongMaterial({color:[0x2879a8,0x328c9b,0x526fa6,0x9a7848][i%4],transparent:true,opacity:.72}));floor.position.set(x+l/2,levelBase+.02,z+w/2);floorGroup.add(floor);
+   const slab=v.dalle||{},slabThickness=Math.max(.02,Math.min(1.5,Number(slab.thickness)||.08)),slabTop=levelBase,slabBottom=slabTop-slabThickness,slabOps=(slab.ouvertures||[]).filter(o=>Number(o.x)>=0&&Number(o.y)>=0&&Number(o.length)>0&&Number(o.width)>0&&Number(o.x)+Number(o.length)<=l+.001&&Number(o.y)+Number(o.width)<=w+.001);
+   const xs=[0,l,...slabOps.flatMap(o=>[Number(o.x),Number(o.x)+Number(o.length)])].sort((a,b)=>a-b).filter((v,j,a)=>j===0||v-a[j-1]>.001),zs=[0,w,...slabOps.flatMap(o=>[Number(o.y),Number(o.y)+Number(o.width)])].sort((a,b)=>a-b).filter((v,j,a)=>j===0||v-a[j-1]>.001);
+   const slabMat=new THREE.MeshPhongMaterial({color:[0x2879a8,0x328c9b,0x526fa6,0x9a7848][i%4],transparent:true,opacity:.76,side:THREE.DoubleSide});
+   for(let xi=0;xi<xs.length-1;xi++)for(let zi=0;zi<zs.length-1;zi++){const ax=xs[xi],bx=xs[xi+1],az=zs[zi],bz=zs[zi+1],mx=(ax+bx)/2,mz=(az+bz)/2,inside=slabOps.some(o=>mx>Number(o.x)&&mx<Number(o.x)+Number(o.length)&&mz>Number(o.y)&&mz<Number(o.y)+Number(o.width));if(inside||bx-ax<.005||bz-az<.005)continue;const piece=new THREE.Mesh(new THREE.BoxGeometry(bx-ax,slabThickness,bz-az),slabMat);piece.position.set(x+mx-cx,slabBottom+slabThickness/2,z+mz-cz);floorGroup.add(piece);}
+   const trimMat=new THREE.MeshPhongMaterial({color:0xffc36b,transparent:true,opacity:.95});
+   slabOps.forEach(o=>{const ox=Number(o.x),oy=Number(o.y),ow=Number(o.length),od=Number(o.width),beam=.12,parts=[[ox-beam/2,oy-beam/2,ow+beam,beam],[ox-beam/2,oy+od-beam/2,ow+beam,beam],[ox-beam/2,oy,beam,od],[ox+ow-beam/2,oy,beam,od]];parts.forEach(p=>{const b=new THREE.Mesh(new THREE.BoxGeometry(p[2],Math.max(.06,slabThickness),p[3]),trimMat);b.position.set(x+p[0]+p[2]/2-cx,slabBottom+slabThickness/2,z+p[1]+p[3]/2-cz);floorGroup.add(b);});});
    const openings=Array.isArray(v.ouvertures)&&v.ouvertures.length?v.ouvertures:(v.ouverture?[v.ouverture]:[]),frontOps=openings.filter(o=>o.mur==="front"),sideOps=openings.filter(o=>o.mur==="side");
    addWall([x,z],[x+l,z],h,frontOps,levelBase);addWall([x+l,z],[x+l,z+w],h,sideOps,levelBase);addWall([x+l,z+w],[x,z+w],h,[],levelBase);addWall([x,z+w],[x,z],h,[],levelBase);
    const mat=new THREE.MeshPhongMaterial({color:0x397da8,side:THREE.DoubleSide,transparent:true,opacity:.78});
