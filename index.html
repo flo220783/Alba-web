@@ -2513,11 +2513,11 @@ function alba3DConstruire(host,items){
    interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.12;wallMat.needsUpdate=true;
    cameraPreset("inside");const direction=new THREE.Vector3();camera.getWorldDirection(direction);
    walkYaw=Math.atan2(direction.x,-direction.z);walkPitch=Math.asin(Math.max(-.8,Math.min(.8,direction.y)));
-   walkMode=true;controls.enabled=false;walkPad.classList.add("active");walkHint.classList.add("active");walkButton.textContent="QUITTER LA VISITE";
+   walkMode=true;controls.enabled=false;renderer.domElement.style.touchAction="none";walkPad.classList.add("active");walkHint.classList.add("active");walkButton.textContent="QUITTER LA VISITE";
    walkLast=performance.now();walkLook();
   };
   const walkStop=()=>{
-   walkMode=false;Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);controls.enabled=true;
+   walkMode=false;Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);controls.enabled=true;renderer.domElement.style.touchAction="pan-y";
    walkPad.classList.remove("active");walkHint.classList.remove("active");walkButton.textContent="VISITE LIBRE";
    const direction=new THREE.Vector3(Math.sin(walkYaw),0,-Math.cos(walkYaw));
    controls.target.copy(camera.position).add(direction.multiplyScalar(3));controls.update();
@@ -2550,9 +2550,9 @@ function alba3DConstruire(host,items){
   let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true,labelsOn=true,networksOn=true;
   const immersiveButton=host.querySelector("#alba3DImmersive");
   immersiveButton.onclick=()=>{const active=host.classList.toggle("alba3d-immersive");document.body.classList.toggle("alba3d-lock-scroll",active);immersiveButton.textContent=active?"✕ QUITTER LE MODE IMMERSIF":"⛶ MODE IMMERSIF";requestAnimationFrame(()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});};
-  host.querySelector("#alba3DExterior").onclick=()=>{if(interiorView){interiorView=false;roofOn=true;roofGroup.visible=true;wallMat.opacity=.32;wallMat.needsUpdate=true;}cameraPreset("exterior");};
-  host.querySelector("#alba3DInteriorCamera").onclick=()=>{interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.10;wallMat.needsUpdate=true;cameraPreset("inside");};
-  host.querySelector("#alba3DTop").onclick=()=>cameraPreset("top");
+  host.querySelector("#alba3DExterior").onclick=()=>{if(walkMode)walkStop();if(interiorView){interiorView=false;roofOn=true;roofGroup.visible=true;wallMat.opacity=.32;wallMat.needsUpdate=true;}cameraPreset("exterior");};
+  host.querySelector("#alba3DInteriorCamera").onclick=()=>{if(walkMode)walkStop();interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.10;wallMat.needsUpdate=true;cameraPreset("inside");};
+  host.querySelector("#alba3DTop").onclick=()=>{if(walkMode)walkStop();cameraPreset("top");}
   host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
   host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
