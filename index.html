@@ -1246,6 +1246,47 @@ function albaSlabSave(){
  }
  all[pid]=items;try{albaVisit3DSaveAll(all);["albaSlabOpeningName","albaSlabOpeningX","albaSlabOpeningY","albaSlabOpeningLength","albaSlabOpeningWidth"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Dalle et données enregistrées. Vérifie les dimensions sur place.");}catch(e){alert("Enregistrement impossible : "+e.message);}
 }
+function albaFloorCoveringDecomposeCost(zoneId){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zoneId));
+ if(!p||!zone){alert("Sélectionne un chantier et une zone.");return;}
+ const L=Number(zone.longueur),W=Number(zone.largeur);if(!(L>0&&W>0)){alert("Dimensions de zone insuffisantes.");return;}
+ const gross=L*W,openings=zone.dalle?.ouvertures||[],voidArea=openings.reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0),net=Math.max(0,gross-voidArea);
+ if(!(net>0)){alert("Surface nette nulle. Vérifie les dimensions et réservations.");return;}
+ const typeRaw=prompt("Revêtement de sol : 1 = carrelage ; 2 = parquet ; 3 = stratifié ; 4 = sol souple (PVC / vinyle).","1");if(typeRaw===null)return;
+ const types={"1":"Carrelage","2":"Parquet","3":"Stratifié","4":"Sol souple PVC / vinyle"};if(!types[typeRaw.trim()]){alert("Choix de revêtement invalide.");return;}
+ const wasteRaw=prompt("Pourcentage de marge de coupe et pertes (à adapter au calepinage).","10");if(wasteRaw===null)return;
+ const waste=Number(wasteRaw);if(!(waste>=0&&waste<=25)){alert("Marge invalide : indique 0 à 25 %.");return;}
+ const materialArea=Number((net*(1+waste/100)).toFixed(2)),base="visit3d-floor-covering:"+pid+":"+zoneId;
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Une décomposition de revêtement existe déjà pour cette zone. Modifie les lignes existantes ou retire-les avant un nouveau transfert.");return;}
+ const specs=[],noteBase="Surface géométrique de zone "+(zone.zone||"sans nom")+" : "+net.toFixed(2)+" m² nets après déduction des seules réservations enregistrées. Marge de coupe/pertes saisie : "+waste+" %. Géométrie rectangulaire indicative. Vérifier planéité, humidité, support, ragréage, calepinage, seuils, dilatations, joints, découpes, conditionnement fabricant et pertes réelles. Origine des cotes : "+(zone.source||"non précisée")+". Validation humaine obligatoire.";
+ specs.push([types[typeRaw.trim()]+" — fourniture, marge incluse","material",materialArea,"m²","covering"]);
+ if(typeRaw.trim()==="1"){
+  const adhesiveRaw=prompt("Consommation de colle carrelage en kg/m² (fiche fabricant).","5");if(adhesiveRaw===null)return;const adhesive=Number(adhesiveRaw);if(!(adhesive>=1&&adhesive<=12)){alert("Consommation de colle invalide (1 à 12 kg/m²).");return;}
+  const groutRaw=prompt("Consommation de mortier à joints en kg/m² (selon format et largeur des joints).","0.3");if(groutRaw===null)return;const grout=Number(groutRaw);if(!(grout>=0.05&&grout<=3)){alert("Consommation de joints invalide (0,05 à 3 kg/m²).");return;}
+  specs.push(["Colle carrelage — consommation fabricant saisie","material",Number((net*adhesive).toFixed(2)),"kg","adhesive"]);
+  specs.push(["Mortier de jointoiement — consommation saisie","material",Number((net*grout).toFixed(2)),"kg","grout"]);
+ }else{
+  const underlayRaw=prompt("Prévoir une sous-couche / isolant sous revêtement ? 1 = oui ; 2 = non / à confirmer.","2");if(underlayRaw===null)return;
+  if(!["1","2"].includes(underlayRaw.trim())){alert("Choisis 1 ou 2.");return;}
+  if(underlayRaw.trim()==="1")specs.push(["Sous-couche adaptée au revêtement","material",materialArea,"m²","underlay"]);
+  if(typeRaw.trim()==="4"){
+   const glueRaw=prompt("Pose collée ? 1 = oui ; 2 = non (clipsable / libre / autre).","1");if(glueRaw===null)return;
+   if(!["1","2"].includes(glueRaw.trim())){alert("Choisis 1 ou 2.");return;}
+   if(glueRaw.trim()==="1"){const rateRaw=prompt("Consommation de colle en kg/m² selon fiche fabricant.","0.3");if(rateRaw===null)return;const rate=Number(rateRaw);if(!(rate>=0.05&&rate<=2)){alert("Consommation invalide.");return;}specs.push(["Colle revêtement souple — consommation fabricant saisie","material",Number((net*rate).toFixed(2)),"kg","adhesive"]);}
+  }
+ }
+ const skirtingRaw=prompt("Longueur réelle de plinthes à poser en mètres (corrige les portes et interruptions).","0");if(skirtingRaw===null)return;
+ const skirting=Number(skirtingRaw);if(!(skirting>=0&&skirting<=500)){alert("Longueur de plinthes invalide.");return;}
+ if(skirting>0){specs.push(["Plinthes — fourniture","material",Number((skirting*(1+waste/100)).toFixed(2)),"ml","skirting"]);specs.push(["Main-d’œuvre — pose des plinthes","labor",Number(skirting.toFixed(2)),"ml","skirting-labor"]);}
+ specs.push(["Main-d’œuvre — pose "+types[typeRaw.trim()].toLowerCase(),"labor",Number(net.toFixed(2)),"m²","labor"]);
+ const note=noteBase+" Consommations de colle et joints, lorsqu'elles sont prévues, saisies par l'utilisateur selon les données fabricant. Plinthes calculées sur la longueur réelle renseignée, pas sur le périmètre automatique. Aucun prix ni rendement n'est inventé.";
+ const start=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:start+i,type:x[1],lot:"Sols / revêtements",designation:x[0]+" — "+(zone.zone||"Zone"),quantite:x[2],unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4]}));
+ if(!confirm("Ajouter "+added.length+" lignes pour "+types[typeRaw.trim()]+" ? Surface nette : "+net.toFixed(2)+" m² ; fourniture avec marge : "+materialArea.toFixed(2)+" m² ; plinthes : "+skirting.toFixed(2)+" ml. Prix non renseignés."))return;
+ p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
+ alert("Décomposition du revêtement ajoutée à ALBA COST. Vérifie le support, le calepinage, les consommations fabricant, les quantités et les prix.");
+}
 function albaPaintDecomposeCost(kind,id){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll();
  if(!p){alert("Sélectionne un chantier.");return;}
@@ -1348,11 +1389,13 @@ function albaSlabsRender(items){
  const select=document.getElementById("albaSlabZone"),host=document.getElementById("albaSlabList");if(!select||!host)return;
  const old=select.value;select.innerHTML=(items||[]).map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone||"Zone")+' · '+echapper(z.niveau||"RDC")+'</option>').join("")||'<option value="">Aucune zone enregistrée</option>';
  if((items||[]).some(z=>String(z.id)===String(old)))select.value=old;
- host.innerHTML=(items||[]).filter(z=>z.dalle).map(z=>{
-  const openings=z.dalle.ouvertures||[],gross=Math.max(0,Number(z.longueur)||0)*Math.max(0,Number(z.largeur)||0),voidArea=openings.reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0),net=Math.max(0,gross-voidArea);
-  return '<div class="visit"><strong>'+echapper(z.zone||"Zone")+'</strong> · '+({concrete:"Dalle béton",timber:"Plancher bois",steel:"Bac acier / métallique",other:"Autre"}[z.dalle.type]||"Plancher")+' · '+Number(z.dalle.thickness||0).toFixed(2)+' m'+(z.dalle.material?' · '+echapper(z.dalle.material):"")+'<p class="muted">Source : '+echapper(z.dalle.source||"à confirmer")+' · '+openings.length+' réservation(s) · Surface brute '+gross.toFixed(2)+' m² · réservations '+voidArea.toFixed(2)+' m² · nette '+net.toFixed(2)+' m²</p><button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'floor\')">TRANSFÉRER PLANCHER NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'ceiling\')">TRANSFÉRER PLAFOND VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaCeilingDecomposeCost(\''+String(z.id)+'\')">DÉCOMPOSER LE PLAFOND DANS ALBA COST</button> <button type="button" class="secondary" onclick="albaPaintDecomposeCost(\'ceiling\',\''+String(z.id)+'\')">CHIFFRER PEINTURE DU PLAFOND</button>'+(openings.map(o=>'<p>Réservation : '+echapper(o.name)+' · X '+o.x+' / Y '+o.y+' · '+o.length+' × '+o.width+' m <button type="button" class="secondary" onclick="albaSlabRemove(\''+String(z.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></p>').join(""))+'</div>';
- }).join("")||'<p class="muted">Aucune dalle renseignée pour le moment.</p>';
+ host.innerHTML=(items||[]).filter(z=>Number(z.longueur)>0&&Number(z.largeur)>0).map(z=>{
+  const openings=z.dalle?.ouvertures||[],gross=Math.max(0,Number(z.longueur)||0)*Math.max(0,Number(z.largeur)||0),voidArea=openings.reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0),net=Math.max(0,gross-voidArea);
+  const slab=z.dalle?'<p class="muted">Structure : '+({concrete:"Dalle béton",timber:"Plancher bois",steel:"Bac acier / métallique",other:"Autre"}[z.dalle.type]||"Plancher")+' · épaisseur '+Number(z.dalle.thickness||0).toFixed(2)+' m'+(z.dalle.material?' · '+echapper(z.dalle.material):"")+' · source : '+echapper(z.dalle.source||"à confirmer")+'</p>':'<p class="muted">Structure de plancher non renseignée.</p>';
+  return '<div class="visit"><strong>'+echapper(z.zone||"Zone")+'</strong> · '+echapper(z.niveau||"RDC")+slab+'<p class="muted">'+openings.length+' réservation(s) · Surface brute '+gross.toFixed(2)+' m² · réservations '+voidArea.toFixed(2)+' m² · nette '+net.toFixed(2)+' m²</p><button type="button" class="secondary" onclick="albaFloorCoveringDecomposeCost(\''+String(z.id)+'\')">CHIFFRER LE REVÊTEMENT DE SOL</button> <button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'floor\')">TRANSFÉRER PLANCHER NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'ceiling\')">TRANSFÉRER PLAFOND VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaCeilingDecomposeCost(\''+String(z.id)+'\')">DÉCOMPOSER LE PLAFOND DANS ALBA COST</button> <button type="button" class="secondary" onclick="albaPaintDecomposeCost(\'ceiling\',\''+String(z.id)+'\')">CHIFFRER PEINTURE DU PLAFOND</button>'+(openings.map(o=>'<p>Réservation : '+echapper(o.name)+' · X '+o.x+' / Y '+o.y+' · '+o.length+' × '+o.width+' m <button type="button" class="secondary" onclick="albaSlabRemove(\''+String(z.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></p>').join(""))+'</div>';
+ }).join("")||'<p class="muted">Aucune zone avec dimensions exploitables. Enregistre une pièce avec longueur et largeur pour chiffrer ses revêtements.</p>';
 }
+
 function albaVisit3DRefresh(){
  alba3DMetresAfficher();
  const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;albaVisit3DPreview();
