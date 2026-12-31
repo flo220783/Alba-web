@@ -1183,7 +1183,7 @@ function albaStairsRender(items){
  const stairs=(items||[]).flatMap(z=>z.escaliers||[]);
  host.innerHTML=stairs.length?stairs.map(s=>{
   const linked=(items||[]).some(z=>(z.dalle?.ouvertures||[]).some(o=>String(o.stairId)===String(s.id)));
-  return '<p><strong>'+echapper(s.name)+'</strong> · '+(s.type==="quarter_turn"?"quart tournant":"droit")+' · '+s.fromElevation.toFixed(2)+' → '+s.toElevation.toFixed(2)+' m · largeur '+s.width+' m · '+s.steps+' marches estimées '+(linked?'<span class="muted">· trémie proposée</span>':'<button type="button" class="secondary" onclick="albaStairProposeOpening(\\''+String(s.id)+'\\')">PROPOSER LA TRÉMIE SUR LE NIVEAU HAUT</button>')+' <button type="button" class="danger" onclick="albaStairRemove(\\''+String(s.id)+'\\')">SUPPRIMER</button></p>';
+  return '<p><strong>'+echapper(s.name)+'</strong> · '+(s.type==="quarter_turn"?"quart tournant":"droit")+' · '+s.fromElevation.toFixed(2)+' → '+s.toElevation.toFixed(2)+' m · largeur '+s.width+' m · '+s.steps+' marches estimées '+(linked?'<span class="muted">· trémie proposée</span>':'<button type="button" class="secondary" onclick="albaStairProposeOpening(\''+String(s.id)+'\')">PROPOSER LA TRÉMIE SUR LE NIVEAU HAUT</button>')+' <button type="button" class="danger" onclick="albaStairRemove(\''+String(s.id)+'\')">SUPPRIMER</button></p>';
  }).join(""):'<p class="muted">Aucun escalier enregistré.</p>';
 }
 function albaStairAdd(){
