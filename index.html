@@ -733,7 +733,23 @@ html[data-theme="light"] .alba-photo-card select{background:#fff!important;color
 html[data-theme="light"] .alba-photo-link-action{background:#eaf5f9;border-color:#c5e1eb;color:#176e91}
 html[data-theme="light"] .alba-anomaly-photo{background:#f5f9fb;border-color:#d6e4ea}
 @media(max-width:520px){.alba-photo-link-action{min-height:44px;font-size:10px}.alba-anomaly-photo img{width:86px;height:74px}}
-/* ALBA PHOTO TIMELINE — mobile-first visual history */
+
+/* ALBA HOME — project entry and persistent demonstration access */
+.alba-home-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin:18px 20px;padding:17px 19px;border:1px solid rgba(103,193,226,.27);border-radius:17px;background:linear-gradient(115deg,rgba(17,58,82,.88),rgba(8,31,49,.92));box-shadow:0 10px 24px rgba(0,0,0,.1)}
+.alba-home-entry-kicker{display:block;color:#78cde9;font-size:9px;font-weight:850;letter-spacing:1.3px}
+.alba-home-entry-main strong{display:block;margin-top:5px;color:#e5f7ff;font-size:16px}
+.alba-home-entry-main p{margin:5px 0 0;color:#9bb8c9;font-size:11px;line-height:1.5}
+.alba-home-entry-actions{display:flex;flex-direction:column;gap:8px;min-width:205px}
+.alba-home-entry-actions button{width:100%;min-height:43px;font-size:10px}
+.alba-create-project-button{min-height:44px;white-space:nowrap;padding:10px 14px}
+html[data-theme="light"] .alba-home-entry{background:linear-gradient(115deg,#f1f9fc,#fff);border-color:#cfe2e9;box-shadow:0 8px 20px rgba(31,61,79,.06)}
+html[data-theme="light"] .alba-home-entry-main strong{color:#20475d}
+html[data-theme="light"] .alba-home-entry-main p{color:#647d8b}
+html[data-theme="light"] .alba-home-entry-kicker{color:#19799f}
+@media(max-width:600px){.alba-home-entry{grid-template-columns:1fr;margin:14px 12px;padding:14px;gap:12px}.alba-home-entry-main strong{font-size:15px}.alba-home-entry-actions{min-width:0;display:grid;grid-template-columns:1fr 1fr}.alba-home-entry-actions button{min-height:48px;padding:10px 8px;font-size:9px}.alba-create-project-button{width:100%;min-height:46px;padding:10px;font-size:10px}}
+@media(max-width:390px){.alba-home-entry-actions{grid-template-columns:1fr}}
+@media(max-width:520px){#chantiers>.section-heading{align-items:stretch;flex-direction:column}#chantiers>.section-heading .alba-create-project-button{align-self:stretch}}
+\n/* ALBA PHOTO TIMELINE — mobile-first visual history */
 .alba-photo-timeline{margin:14px 0;padding:13px;border:1px solid rgba(112,166,193,.25);border-radius:16px;background:rgba(70,130,165,.055)}
 .alba-timeline-group{margin:12px 0;padding:11px;border:1px solid rgba(112,166,193,.18);border-radius:13px;background:rgba(80,137,168,.045)}
 .alba-timeline-group-title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:10px;font-size:12px}
@@ -767,6 +783,10 @@ html[data-theme="light"] .alba-phase-tag{background:#e5f3f8;color:#176f93}
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="alba-home-layout"><div class="alba-home-copy"><div class="hero-kicker"><span class="live-dot"></span> POSTE DE PILOTAGE · BÂTIMENT</div><p class="alba-eyebrow">L’INTELLIGENCE AU SERVICE DU TERRAIN</p><h2>Le chantier,<br><em>sous contrôle.</em></h2><p class="hero-copy">De la première visite à la livraison, retrouvez vos projets, vos relevés et vos décisions dans un seul environnement.</p><div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><a class="hero-link" href="#chantiers">ACCÉDER À MES CHANTIERS <span>↗</span></a></div></div><div class="alba-home-visual" aria-hidden="true"><div class="alba-orbit alba-orbit-one"></div><div class="alba-orbit alba-orbit-two"></div><div class="alba-building"><span class="building-roof"></span><span class="building-front"><i></i><i></i><i></i><i></i></span><span class="building-side"></span><span class="building-base"></span></div><div class="alba-visual-label"><span></span> ENVIRONNEMENT PROJET</div><div class="alba-visual-coordinate">ALBA / CORE<br>TECHNICAL WORKSPACE</div></div></div>
 
+<section class="alba-home-entry" aria-label="Accès rapide aux chantiers">
+ <div class="alba-home-entry-main"><span class="alba-home-entry-kicker">DÉMARRER UN PROJET</span><strong>Un nouveau chantier ?</strong><p>Crée un dossier indépendant, ou poursuis notre chantier vitrine sans toucher à tes projets réels.</p></div>
+ <div class="alba-home-entry-actions"><button type="button" class="primary" onclick="nouveauProjet()">＋ CRÉER UN CHANTIER</button><button type="button" class="secondary" onclick="albaAccederChantierTest()">OUVRIR TEST NUMÉRO 1 ↗</button></div>
+</section>
 <div class="alba-action-grid" aria-label="Actions principales"><a href="#chantiers"><span class="action-number">01</span><span class="action-symbol">▦</span><b>Mes chantiers</b><small>Clients, dossiers et avancement</small><span class="action-arrow">↗</span></a><a href="#alba-visit3d"><span class="action-number">02</span><span class="action-symbol">◇</span><b>Nouvelle visite</b><small>Relevés et données terrain</small><span class="action-arrow">↗</span></a><a href="#alba-plan"><span class="action-number">03</span><span class="action-symbol">⌗</span><b>Conception</b><small>Plans et implantation</small><span class="action-arrow">↗</span></a><a href="#alba-cost"><span class="action-number">04</span><span class="action-symbol">€</span><b>Chiffrage</b><small>Métrés et estimation</small><span class="action-arrow">↗</span></a></div>
 <div class="alba-home-section-label"><span>VUE D’ENSEMBLE</span><small>INDICATEURS DE VOTRE ESPACE</small></div><div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
 <div class="alba-home-section-label alba-home-tools-label"><span>VOS OUTILS</span><small>UN ENVIRONNEMENT MULTI-MÉTIERS</small></div><div class="alba-command-center">
@@ -883,7 +903,7 @@ html[data-theme="light"] .alba-phase-tag{background:#e5f3f8;color:#176f93}
 </section>
 <section id="details" class="card hidden"></section>
 <section id="chantiers" class="card">
-<div class="section-heading"><div><div class="hero-kicker">DOSSIERS ET SUIVI</div><h2>Mes chantiers</h2><p class="muted" style="margin:5px 0 0">Retrouve rapidement un dossier sans afficher tous ses détails.</p></div><span class="section-count" id="projectCount">ALBA</span></div>
+<div class="section-heading"><div><div class="hero-kicker">DOSSIERS ET SUIVI</div><h2>Mes chantiers</h2><p class="muted" style="margin:5px 0 0">Retrouve rapidement un dossier sans afficher tous ses détails.</p></div><button type="button" class="primary alba-create-project-button" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button></div>
 <div class="form-grid" style="margin-top:16px;align-items:end">
 <div><label for="rechercheChantier">Rechercher un dossier</label><input id="rechercheChantier" type="search" placeholder="Nom, client, adresse…" oninput="afficher()"></div>
 <div><label for="filtreStatut">Filtrer par statut</label><select id="filtreStatut" onchange="afficher()"><option value="">Tous les statuts</option><option>À préparer</option><option>En cours</option><option>En attente</option><option>Terminé</option></select></div>
@@ -1501,6 +1521,11 @@ function albaPlanInit(){
 
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
+function albaAccederChantierTest(){
+ const p=projets.find(x=>String(x.id)==="ALBA-TEST-001"||x.nom==="TEST NUMÉRO 1");
+ if(p){voir(p.id);return;}
+ albaCreerTestNumero1();
+}
 async function albaCreerTestNumero1(){
  const nom="TEST NUMÉRO 1";
  let p=projets.find(x=>x.nom===nom);
