@@ -1571,6 +1571,37 @@ async function albaCreerTestNumero1(){
     zonesTest.push({...piece,date:"Scénario fictif",localisation:null,source:"Hypothèse fictive de démonstration",toiture:"flat",surelevation:0,ouverture:{type:"none",mur:"front",largeur:null,hauteur:null,position:null},ouvertures:[],reseaux:[],notes:"Géométrie illustrative pour tester le plan et la maquette 3D. Aucune mesure réelle ; validation humaine nécessaire."});
    }
   });
+  // Cas de test inter-pièces : proximité à qualifier et parcours plomberie projeté.
+  const chambreDemo=zonesTest.find(z=>String(z.id)===id+"-Z6");
+  const salleEauDemo=zonesTest.find(z=>String(z.id)===id+"-Z7");
+  if(chambreDemo&&salleEauDemo){
+   chambreDemo.relations=chambreDemo.relations||{};
+   salleEauDemo.relations=salleEauDemo.relations||{};
+   if(!chambreDemo.relations[String(salleEauDemo.id)]&&!salleEauDemo.relations[String(chambreDemo.id)]){
+    chambreDemo.relations[String(salleEauDemo.id)]="unknown";
+    salleEauDemo.relations[String(chambreDemo.id)]="unknown";
+   }
+  }
+  const cuisineDemo=zonesTest.find(z=>String(z.id)===id+"-Z5");
+  if(cuisineDemo&&salleEauDemo){
+   cuisineDemo.liaisonsReseaux=Array.isArray(cuisineDemo.liaisonsReseaux)?cuisineDemo.liaisonsReseaux:[];
+   if(!cuisineDemo.liaisonsReseaux.some(link=>link.id==="ALBA-TEST-PLUMB-001")){
+    cuisineDemo.liaisonsReseaux.push({
+     id:"ALBA-TEST-PLUMB-001",
+     parcours:"Scénario plomberie · cuisine → salle d’eau",
+     destinationId:salleEauDemo.id,
+     destinationNom:salleEauDemo.zone,
+     type:"plomberie",
+     statut:"projet",
+     x1:2.5,z1:.6,x2:1,z2:1.5,
+     hauteur:1.2,
+     passage:"gaine",
+     longueurComplementaire:0,
+     passageNote:"Passage en gaine technique à imaginer ; emplacement, traversées, pentes et accessibilité à étudier.",
+     note:"Liaison fictive de démonstration. La ligne 3D représente une projection directe entre deux points locaux, pas le cheminement réel ni une conduite dimensionnée."
+    });
+   }
+  }
   p.client="Client fictif — démonstration ALBA";
   p.adresse="Adresse fictive — secteur du Haut-Var (aucun site réel)";
   p.notes="CHANTIER TEST ALBA : maison individuelle fictive, rénovation avec installation photovoltaïque envisagée. Toutes les informations sont simulées et ne constituent ni relevé réel, ni étude, ni devis.";
@@ -1598,6 +1629,9 @@ async function albaCreerTestNumero1(){
   }
   if(!p.journal.some(e=>String(e.action||e.texte||"").includes("composition multi-niveaux"))){
    p.journal.unshift({date:"Scénario fictif",action:"Composition multi-niveaux enrichie : cuisine au rez-de-chaussée, chambre et salle d’eau à l’étage. Volumes géométriques fictifs, non mesurés."});
+  }
+  if(!p.journal.some(e=>String(e.action||e.texte||"").includes("liaison plomberie de démonstration"))){
+   p.journal.unshift({date:"Scénario fictif",action:"Ajout d’une liaison plomberie projetée entre cuisine et salle d’eau, avec passage en gaine à étudier ; tracé 3D symbolique, sans dimensionnement."});
   }
 
   // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
