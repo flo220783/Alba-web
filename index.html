@@ -1246,6 +1246,39 @@ function albaSlabSave(){
  }
  all[pid]=items;try{albaVisit3DSaveAll(all);["albaSlabOpeningName","albaSlabOpeningX","albaSlabOpeningY","albaSlabOpeningLength","albaSlabOpeningWidth"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Dalle et données enregistrées. Vérifie les dimensions sur place.");}catch(e){alert("Enregistrement impossible : "+e.message);}
 }
+function albaCeilingDecomposeCost(zoneId){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zoneId));
+ if(!p||!zone){alert("Sélectionne un chantier et une zone.");return;}
+ const L=Number(zone.longueur),W=Number(zone.largeur);
+ if(!(L>0&&W>0)){alert("Dimensions de zone insuffisantes.");return;}
+ const openings=zone.dalle?.ouvertures||[],gross=L*W,voidArea=openings.reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0),area=Math.max(0,gross-voidArea);
+ if(!(area>0)){alert("Surface nette nulle : vérifie les dimensions et réservations.");return;}
+ const spacingRaw=prompt("Entraxe indicatif des fourrures en mètres, à confirmer selon le système fabricant.","0.60");if(spacingRaw===null)return;
+ const spacing=Number(spacingRaw);if(!(spacing>=.30&&spacing<=1.20)){alert("Entraxe des fourrures invalide (0,30 à 1,20 m).");return;}
+ const hangerRaw=prompt("Entraxe indicatif des suspentes le long des fourrures (m).","1.20");if(hangerRaw===null)return;
+ const hangerSpacing=Number(hangerRaw);if(!(hangerSpacing>=.40&&hangerSpacing<=1.80)){alert("Entraxe des suspentes invalide (0,40 à 1,80 m).");return;}
+ const insulationRaw=prompt("Prévoir une isolation au-dessus du plafond ? 1 = oui ; 2 = non / non défini.","1");if(insulationRaw===null)return;
+ if(!["1","2"].includes(insulationRaw.trim())){alert("Choisis 1 ou 2.");return;}
+ const base="visit3d-ceiling:"+pid+":"+zoneId;
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Ce plafond possède déjà une décomposition ALBA COST. Modifie les lignes existantes ou retire-les avant un nouveau transfert.");return;}
+ const rows=Math.ceil(W/spacing)+1,furring=rows*L,hangers=rows*(Math.ceil(L/hangerSpacing)+1),perimeter=2*(L+W),note="Quantités indicatives calculées depuis la surface de zone hors réservations enregistrées. Fourrures espacées de "+spacing.toLocaleString("fr-FR")+" m ; suspentes tous les "+hangerSpacing.toLocaleString("fr-FR")+" m le long des lignes. Nombre de lignes et suspentes estimé sur une géométrie rectangulaire. Vérifier portée, entraxes, charges, support, hauteur de plénum, type de plaques, accessoires, pertes et prescriptions du système fabricant. Isolation : "+(insulationRaw.trim()==="1"?"prévue en surface indicative":"non intégrée / à confirmer")+". Aucun dimensionnement ni validation structurelle. Validation humaine obligatoire.";
+ const specs=[
+ ["Plaques de plafond — type et épaisseur à définir","material",area,"m²","boards"],
+ ["Fourrures / profils porteurs — estimation","material",furring,"ml","furring"],
+ ["Suspentes — quantité indicative","material",hangers,"u","hangers"],
+ ["Cornières / rails périphériques","material",perimeter,"ml","perimeter"],
+ ["Main-d’œuvre — traçage et pose de l'ossature","labor",area,"m²","labor-frame"],
+ ["Main-d’œuvre — pose des plaques","labor",area,"m²","labor-boards"],
+ ["Main-d’œuvre — joints et finitions","labor",area,"m²","labor-finish"]
+ ];
+ if(insulationRaw.trim()==="1")specs.splice(1,0,["Isolant en plafond — épaisseur et performance à définir","material",area,"m²","insulation"]);
+ const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Plâtrerie / isolation",designation:x[0]+" — "+(zone.zone||"Zone"),quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4]}));
+ if(!confirm("Ajouter "+added.length+" lignes de plafond ? Surface nette : "+area.toFixed(2)+" m² ; fourrures : "+furring.toFixed(2)+" ml ; suspentes : "+hangers+" ; périphérie : "+perimeter.toFixed(2)+" ml. Prix nuls, quantités à vérifier."))return;
+ p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
+ alert("Décomposition indicative du plafond ajoutée. Contrôle les portées, charges, supports et consommations fabricant avant devis.");
+}
 function albaSlabToCost(zoneId,kind){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zoneId));
  if(!p||!zone){alert("Sélectionne un chantier et une zone.");return;}
