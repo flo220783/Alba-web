@@ -1,15 +1,15 @@
 /**
  * ALBA VISIT 3D — module métier intérieur
- * Version 0.1.0
+ * Version 0.1.1
  *
- * Module indépendant : prépare les données de murs, cloisons, doublages
- * et ouvertures pour le moteur de visualisation et le métré.
- * Aucune donnée chantier n'est créée automatiquement.
+ * Moteur indépendant de préparation des parois, ouvertures et métrés.
+ * Les valeurs restent des données de travail : aucune conformité ni
+ * caractéristique chantier n'est réputée vérifiée automatiquement.
  */
 (function (root) {
   "use strict";
 
-  const VERSION = "0.1.0";
+  const VERSION = "0.1.1";
   const WALL_TYPES = Object.freeze({
     load_bearing: "Mur porteur",
     partition: "Cloison",
@@ -23,6 +23,7 @@
     roof_window: "Fenêtre de toit",
     other: "Autre ouverture"
   });
+  const SOURCES = Object.freeze(["measured", "plan", "estimated", "to_confirm"]);
 
   const number = (value, label) => {
     const n = Number(value);
@@ -31,9 +32,31 @@
     }
     return n;
   };
-
-  const id = (prefix) => prefix + "-" + Date.now().toString(36) +
+  const makeId = (prefix) => prefix + "-" + Date.now().toString(36) +
     "-" + Math.random().toString(36).slice(2, 8);
+  const sourceOf = (value) => SOURCES.includes(value) ? value : "to_confirm";
+
+  function createOpening(input) {
+    if (!input || !OPENING_TYPES[input.type]) {
+      throw new TypeError("Type d'ouverture invalide.");
+    }
+    const width = number(input.width, "La largeur");
+    const height = number(input.height, "La hauteur");
+    const sill = number(input.sill == null ? 0 : input.sill, "La hauteur d'allège");
+    if (width === 0 || height === 0) {
+      throw new RangeError("Largeur et hauteur d'ouverture doivent être supérieures à zéro.");
+    }
+    return Object.freeze({
+      id: input.id || makeId("opening"),
+      name: String(input.name || OPENING_TYPES[input.type]).trim(),
+      type: input.type,
+      width,
+      height,
+      sill,
+      position: input.position == null ? null : number(input.position, "La position"),
+      source: sourceOf(input.source)
+    });
+  }
 
   function createWall(input) {
     if (!input || !WALL_TYPES[input.type]) {
@@ -46,7 +69,7 @@
       throw new RangeError("Longueur, hauteur et épaisseur doivent être supérieures à zéro.");
     }
     return Object.freeze({
-      id: input.id || id("wall"),
+      id: input.id || makeId("wall"),
       name: String(input.name || WALL_TYPES[input.type]).trim(),
       type: input.type,
       length,
@@ -54,30 +77,8 @@
       thickness,
       material: String(input.material || "").trim(),
       level: String(input.level || "Niveau non précisé").trim(),
-      source: input.source || "to_confirm",
+      source: sourceOf(input.source),
       openings: Object.freeze((input.openings || []).map(createOpening))
-    });
-  }
-
-  function createOpening(input) {
-    if (!input || !OPENING_TYPES[input.type]) {
-      throw new TypeError("Type d'ouverture invalide.");
-    }
-    const width = number(input.width, "La largeur");
-    const height = number(input.height, "La hauteur");
-    const sill = number(input.sill || 0, "La hauteur d'allège");
-    if (width === 0 || height === 0) {
-      throw new RangeError("Largeur et hauteur d'ouverture doivent être supérieures à zéro.");
-    }
-    return Object.freeze({
-      id: input.id || id("opening"),
-      name: String(input.name || OPENING_TYPES[input.type]).trim(),
-      type: input.type,
-      width,
-      height,
-      sill,
-      position: input.position == null ? null : number(input.position, "La position"),
-      source: input.source || "to_confirm"
     });
   }
 
@@ -90,56 +91,66 @@
         opening.position + opening.width <= w.length + 1e-9;
       const fitsHeight = opening.sill + opening.height <= w.height + 1e-9;
       return {
-        id: opening.id,
-        name: opening.name,
-        type: opening.type,
-        area,
-        valid: area <= grossArea + 1e-9 && fitsWidth && fitsHeight,
+        id: opening.id, name: opening.name, type: opening.type, area,
+        valid: fitsWidth && fitsHeight,
         warning: !fitsWidth || !fitsHeight
           ? "Ouverture hors des dimensions de la paroi."
-          : area > grossArea + 1e-9
-            ? "Ouverture plus grande que la surface de la paroi."
-            : null
+          : null
       };
     });
+
+    const warnings = openingRows.filter((item) => item.warning).map((item) => item.warning);
+    for (let i = 0; i < w.openings.length; i += 1) {
+      for (let j = i + 1; j < w.openings.length; j += 1) {
+        const a = w.openings[i], b = w.openings[j];
+        if (a.position == null || b.position == null) continue;
+        const horizontalOverlap = a.position < b.position + b.width &&
+          b.position < a.position + a.width;
+        const verticalOverlap = a.sill < b.sill + b.height &&
+          b.sill < a.sill + a.height;
+        if (horizontalOverlap && verticalOverlap) {
+          warnings.push("Deux ouvertures se chevauchent : " + a.name + " / " + b.name + ".");
+        }
+      }
+    }
+
     const openingsArea = openingRows.reduce((sum, item) => sum + item.area, 0);
+    if (openingsArea > grossArea + 1e-9) {
+      warnings.push("La surface cumulée des ouvertures dépasse la surface brute de la paroi.");
+    }
     const netArea = Math.max(0, grossArea - openingsArea);
-    const invalid = openingRows.filter((item) => !item.valid);
+    const valid = warnings.length === 0;
     return {
-      wallId: w.id,
-      type: w.type,
-      grossArea,
-      openingsArea,
-      netArea,
+      wallId: w.id, type: w.type, grossArea, openingsArea, netArea,
       volume: w.length * w.height * w.thickness,
-      openingCount: w.openings.length,
-      openings: openingRows,
-      valid: invalid.length === 0 && openingsArea <= grossArea + 1e-9,
-      warnings: invalid.map((item) => item.warning).filter(Boolean)
+      openingCount: w.openings.length, openings: openingRows, valid,
+      warnings: [...new Set(warnings)]
     };
   }
 
   function summarize(walls) {
     const rows = walls.map((wall) => ({ wall, metrics: calculateWall(wall) }));
+    const sum = (selected, key) =>
+      selected.reduce((total, row) => total + row.metrics[key], 0);
     const byType = {};
     Object.keys(WALL_TYPES).forEach((type) => {
       const selected = rows.filter((row) => row.wall.type === type);
       byType[type] = {
         count: selected.length,
-        grossArea: selected.reduce((sum, row) => sum + row.metrics.grossArea, 0),
-        openingsArea: selected.reduce((sum, row) => sum + row.metrics.openingsArea, 0),
-        netArea: selected.reduce((sum, row) => sum + row.metrics.netArea, 0),
-        volume: selected.reduce((sum, row) => sum + row.metrics.volume, 0)
+        grossArea: sum(selected, "grossArea"),
+        openingsArea: sum(selected, "openingsArea"),
+        netArea: sum(selected, "netArea"),
+        volume: sum(selected, "volume")
       };
     });
     return {
       walls: rows,
       totals: {
         count: rows.length,
-        grossArea: rows.reduce((sum, row) => sum + row.metrics.grossArea, 0),
-        openingsArea: rows.reduce((sum, row) => sum + row.metrics.openingsArea, 0),
-        netArea: rows.reduce((sum, row) => sum + row.metrics.netArea, 0),
-        volume: rows.reduce((sum, row) => sum + row.metrics.volume, 0),
+        grossArea: sum(rows, "grossArea"),
+        openingsArea: sum(rows, "openingsArea"),
+        netArea: sum(rows, "netArea"),
+        volume: sum(rows, "volume"),
         invalidWalls: rows.filter((row) => !row.metrics.valid).length
       },
       byType
@@ -147,12 +158,7 @@
   }
 
   root.ALBA_VISIT3D_INTERIOR = Object.freeze({
-    version: VERSION,
-    wallTypes: WALL_TYPES,
-    openingTypes: OPENING_TYPES,
-    createWall,
-    createOpening,
-    calculateWall,
-    summarize
+    version: VERSION, wallTypes: WALL_TYPES, openingTypes: OPENING_TYPES,
+    sources: SOURCES, createWall, createOpening, calculateWall, summarize
   });
 })(typeof window !== "undefined" ? window : globalThis);
