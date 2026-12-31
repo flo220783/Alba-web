@@ -1571,7 +1571,7 @@ function albaInteriorWallDecomposeCost(id){
   ["Main-d’œuvre — pose ossature","Plâtrerie / isolation","labor",track+studs,"ml","labor-frame"],
   ["Main-d’œuvre — pose des parements","Plâtrerie / isolation","labor",board,"m²","labor-boards"]
  ];
- const added=specs.map(x=>({id:Date.now()+p.chiffrage.length,type:x[2],lot:x[1],designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[3].toFixed(2)),unite:x[4],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[5]}));
+ const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[2],lot:x[1],designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[3].toFixed(2)),unite:x[4],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[5]}));
  if(!confirm("Ajouter "+added.length+" lignes au chiffrage ?\nParements : "+board.toFixed(2)+" m² · isolant : "+metric.netArea.toFixed(2)+" m² · rails : "+track.toFixed(2)+" ml · montants : "+studs.toFixed(2)+" ml.\nPrix nuls et quantités indicatives à vérifier."))return;
  p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
  const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
