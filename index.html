@@ -1602,24 +1602,31 @@ function albaPVImplantationPlanRender(){
 function albaPVProposerImplantations(){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),roof=(all[pid]||[]).find(z=>String(z.id)===String(p?.pvDemo?.roofZoneId)),host=document.getElementById("albaPVSuggestions");
  if(!p?.pvDemo||!roof||!host){alert("Sélectionne le chantier photovoltaïque.");return;}
- const L=Number(roof.longueur),slope=Math.hypot(Number(roof.largeur)/2,Number(roof.surelevation)||.1),w=1.25,d=1.05,gaps=[.03,.05,.08],margins=[.2,.25,.3,.4],obstacles=Array.isArray(p.pvDemo.obstacles)?p.pvDemo.obstacles:(p.pvDemo.obstacle?.enabled?[p.pvDemo.obstacle]:[]);
+ const L=Number(roof.longueur),slope=Math.hypot(Number(roof.largeur)/2,Number(roof.surelevation)||.1),w=1.25,d=1.05,modulePower=Number(p.pvDemo.modulePowerW)||500,obstacles=Array.isArray(p.pvDemo.obstacles)?p.pvDemo.obstacles:(p.pvDemo.obstacle?.enabled?[p.pvDemo.obstacle]:[]);
+ if(!(L>0&&slope>0)){host.textContent="Dimensions de toiture manquantes : complète le relevé avant de proposer un calepinage.";return;}
  const candidates=[];
- for(const margin of margins)for(const gap of gaps){
+ for(const margin of [.2,.25,.3,.4,.5])for(const gap of [.03,.05,.08,.1]){
   const maxC=Math.min(10,Math.floor((L-2*margin+gap)/(w+gap))),maxR=Math.min(5,Math.floor((slope-2*margin+gap)/(d+gap)));
   for(let columns=1;columns<=maxC;columns++)for(let rows=1;rows<=maxR;rows++){
-   const panels=[];let count=0;
+   const panels=[];let blockedCount=0;
    for(const side of ["front","back"])for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
     const x=margin+col*(w+gap),distance=margin+row*(d+gap),blocked=obstacles.some(o=>o.enabled!==false&&(o.side==="both"||o.side===side)&&x<Number(o.x)+Number(o.width)&&x+w>Number(o.x)&&distance<Number(o.distance)+Number(o.depth)&&distance+d>Number(o.distance));
-    if(!blocked){count++;panels.push({side,row,col,x:Number(x.toFixed(2)),distance:Number(distance.toFixed(2))});}
+    if(blocked)blockedCount++;else panels.push({side,row,col,x:Number(x.toFixed(2)),distance:Number(distance.toFixed(2))});
    }
-   if(count)candidates.push({columns,rows,margin,gap,count,kwc:count*.5,panels});
+   const count=panels.length;if(count)candidates.push({columns,rows,margin,gap,count,blockedCount,kwc:count*modulePower/1000,panels,occupiedArea:count*w*d,roofArea:2*L*slope});
   }
  }
- const unique=[];const seen=new Set();candidates.sort((a,b)=>b.count-a.count||a.margin-b.margin||a.gap-b.gap);
- for(const c of candidates){const key=[c.columns,c.rows,c.margin,c.gap].join(":");if(seen.has(key))continue;seen.add(key);unique.push(c);if(unique.length===3)break;}
- if(!unique.length){host.textContent="Aucune trame ne tient dans les dimensions saisies. Vérifie le relevé de toiture.";return;}
- p.pvDemo.layoutSuggestions=unique;p.pvDemo.layoutSuggestionsAt=new Date().toISOString();
- host.innerHTML=unique.map((c,i)=>'<div style="padding:10px;border:1px solid #31516b;border-radius:10px;background:#10263a"><strong>OPTION '+(i+1)+' · '+c.count+' MODULES · '+c.kwc.toFixed(2)+' kWc théoriques</strong><div class="muted" style="font-size:12px;margin:5px 0">'+c.columns+' modules par rangée · '+c.rows+' rangées par pan · marge '+c.margin+' m · écart '+c.gap+' m</div><button type="button" class="secondary" onclick="albaPVChoisirImplantation('+i+')">UTILISER CETTE OPTION</button></div>').join("");
+ if(!candidates.length){host.textContent="Aucune trame ne tient dans les dimensions saisies. Vérifie le relevé de toiture.";return;}
+ const sortPower=(a,b)=>b.count-a.count||a.margin-b.margin||a.gap-b.gap;
+ const power=[...candidates].sort(sortPower)[0];
+ const balanced=[...candidates].filter(c=>c.count>=Math.max(1,power.count-2)&&c.margin>=.3&&c.gap>=.05).sort((a,b)=>b.count-a.count||b.margin-a.margin||b.gap-a.gap)[0]||power;
+ const clearance=[...candidates].filter(c=>c.margin>=.4&&c.gap>=.08).sort((a,b)=>b.count-a.count||b.margin-a.margin||b.gap-a.gap)[0]||balanced;
+ const picks=[{...power,kind:"production",label:"RENDEMENT MAXIMAL",why:"Priorité au nombre de modules et à la puissance théorique."},{...balanced,kind:"balanced",label:"ÉQUILIBRÉ",why:"Compromis entre capacité, marge périphérique et espacement."},{...clearance,kind:"clearance",label:"MARGES PLUS GÉNÉREUSES",why:"Réserve davantage d'espace autour des rangées et entre les modules."}];
+ const unique=[],seen=new Set();for(const c of picks){const key=[c.columns,c.rows,c.margin,c.gap].join(":");if(seen.has(key))continue;seen.add(key);unique.push(c);}
+ p.pvDemo.layoutSuggestions=unique;p.pvDemo.layoutSuggestionsAt=new Date().toISOString();p.pvDemo.layoutSuggestionBasis={roofLength:L,roofSlopeLength:slope,moduleWidth:w,moduleDepth:d,modulePowerW:modulePower,obstacleCount:obstacles.length,source:"calcul géométrique indicatif"};
+ if(!sauvegarder())return;
+ host.innerHTML=unique.map((c,i)=>'<div style="padding:12px;border:1px solid #31516b;border-radius:10px;background:#10263a"><strong>OPTION '+(i+1)+' · '+c.label+'</strong><div style="font-size:20px;font-weight:800;color:#aee7ff;margin:5px 0">'+c.count+' modules · '+c.kwc.toFixed(2)+' kWc</div><div class="muted" style="font-size:12px;margin:5px 0">'+c.why+'</div><div class="muted" style="font-size:12px">'+c.columns+' modules par rangée · '+c.rows+' rangées par pan · marge '+c.margin+' m · écart '+c.gap+' m · '+c.blockedCount+' emplacements bloqués par obstacles</div><div class="muted" style="font-size:11px;margin:5px 0">Surface des modules : '+c.occupiedArea.toFixed(1)+' m² · toiture modélisée : '+c.roofArea.toFixed(1)+' m²</div><button type="button" class="secondary" onclick="albaPVChoisirImplantation('+i+')">UTILISER CETTE OPTION</button></div>').join("");
+ if(unique.length<3)host.insertAdjacentHTML("beforeend",'<p class="muted">Certaines options sont identiques car les dimensions et obstacles ne permettent pas trois implantations distinctes.</p>');
 }
 function albaPVChoisirImplantation(index){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),choice=p?.pvDemo?.layoutSuggestions?.[index];if(!choice)return;
