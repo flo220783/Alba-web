@@ -2845,8 +2845,11 @@ function formulaireDocument(pid){
  <p class="muted">ALBA DOCUMENTS · Pièce rattachée à ce chantier</p>
  <form id="documentForm">
   <label>Titre du document *</label><input id="docTitre" required placeholder="Ex : Plan de toiture, devis, fiche technique...">
-  <label>Catégorie</label><select id="docCategorie"><option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option></select>
+  <label>Catégorie</label><select id="docCategorie"><option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Rapport K2 Base</option><option>Plan de montage K2</option><option>Notice K2 Systems</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option></select>
   <label>Description / commentaire</label><textarea id="docDescription" placeholder="Informations utiles sur cette pièce..."></textarea>
+  <label>Référence / version du document (facultatif)</label><input id="docReference" maxlength="160" placeholder="Ex. : K2 Base · projet · version de notice">
+  <label>État de vérification</label><select id="docVerification"><option value="a_verifier">À examiner</option><option value="consulte">Consulté par le professionnel</option><option value="valide">Référence validée par le professionnel</option></select>
+  <div class="notice">ALBA conserve la pièce et son contexte. Le statut de vérification est déclaré par le professionnel ; il ne signifie pas que le contenu a été contrôlé automatiquement.</div>
   <label>Fichier (PDF ou image, 15 Mo maximum)</label><input id="docFichier" type="file" accept="application/pdf,image/*" required>
   <div class="notice">Les documents sont conservés dans le stockage de ce navigateur, sur cet appareil. Ils ne sont pas encore synchronisés avec d'autres appareils ou utilisateurs.</div>
   <button class="primary" type="submit">ENREGISTRER LE DOCUMENT</button>
@@ -2861,7 +2864,7 @@ async function enregistrerDocument(e,pid){
  if(!file)return;
  if(file.size>15*1024*1024){alert("Le fichier dépasse la limite de 15 Mo.");return;}
  if(!(file.type==="application/pdf"||file.type.startsWith("image/"))){alert("Format non pris en charge. Choisis un PDF ou une image.");return;}
- const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
+ const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
  const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
  try{
   const db=await ouvrirBaseDocuments();
@@ -2880,7 +2883,7 @@ async function afficherDocuments(pid){
    <label>Filtrer par catégorie</label>
    <select id="filtreCategorieDocuments" onchange="filtrerDocuments(${pid})">
     <option value="">Toutes les catégories</option>
-    <option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option>
+    <option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Rapport K2 Base</option><option>Plan de montage K2</option><option>Notice K2 Systems</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option>
    </select>
    <div id="listeDocuments"></div>
    <div id="apercuDocument" class="visit hidden"></div>`;
@@ -2896,6 +2899,7 @@ function filtrerDocuments(pid){
  z.innerHTML=docs.map(d=>`
   <div class="visit">
    <strong>${echapper(d.titre)}</strong><div class="muted">${echapper(d.categorie)} · ${echapper(d.nomFichier)} · ${(d.taille/1024/1024).toFixed(2)} Mo</div>
+   <div class="muted">${d.reference?"Référence : "+echapper(d.reference)+" · ":""}Vérification : ${echapper(d.verification||"a_verifier")}</div>
    <div class="muted">${echapper(d.description||"Aucune description")}</div>
    <div class="actions"><button class="secondary" onclick="apercuDocument('${d.id}')">APERÇU</button><button class="secondary" onclick="telechargerDocument('${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('${d.id}',${pid})">SUPPRIMER</button></div>
   </div>`).join("");
