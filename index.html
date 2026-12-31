@@ -1496,8 +1496,9 @@ if(edition){
 const i=projets.findIndex(x=>x.id===edition);
 if(i!==-1)projets[i]=p;
 }else projets.unshift(p);
+albaJournaliser(p,nouveau?"Création du chantier":"Mise à jour du dossier","dossier");
 fermerForm();
-if(sauvegarder()&&nouveau){voir(p.id);}
+if(sauvegarder()){voir(p.id);}
 });
 function analyserSMART(){
  const alertes=[];
