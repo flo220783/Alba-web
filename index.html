@@ -1177,7 +1177,7 @@ function alba3DConstruire(host,items){
   const rects=valid.map(v=>({v,id:String(v.id),x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,l:Number(v.longueur),w:Number(v.largeur),h:Number(v.hauteur)}));
   for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
    const A=rects[i],B=rects[j],kind=A.v.relations?.[B.id]||B.v.relations?.[A.id]||"unknown";
-   if(kind!=="wall"&&kind!=="partition")continue;
+   if(!["wall","partition","opening","passage"].includes(kind))continue;
    const overlapX=Math.min(A.x+A.l,B.x+B.l)-Math.max(A.x,B.x),overlapY=Math.min(A.y+A.w,B.y+B.w)-Math.max(A.y,B.y),height=Math.min(A.h,B.h);
    if(height<=0)continue;
    let px,pz,length,alongX;
@@ -1186,9 +1186,16 @@ function alba3DConstruire(host,items){
    }else if(overlapX>.15&&(Math.abs(A.y+A.w-B.y)<=.15||Math.abs(B.y+B.w-A.y)<=.15)){
     length=overlapX;alongX=true;px=(Math.max(A.x,B.x)+Math.min(A.x+A.l,B.x+B.l))/2-cx;pz=(Math.abs(A.y+A.w-B.y)<=.15?A.y+A.w:B.y+B.w)-cz;
    }else continue;
-   const geometry=new THREE.BoxGeometry(alongX?length:.12,height,alongX?.12:length),mesh=new THREE.Mesh(geometry,relationMaterials[kind]);
-   mesh.position.set(px,height/2,pz);interiorGroup.add(mesh);
-   const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);interiorGroup.add(edges);
+   const thickness=kind==="wall"?.18:.10,openingWidth=kind==="passage"?Math.min(length,.0+1.4):kind==="opening"?Math.min(length,.9):0;
+   const addPart=(offset,partLength,bottom,top)=>{
+    if(partLength<=.015||top-bottom<=.015)return;
+    const geometry=new THREE.BoxGeometry(alongX?partLength:thickness,top-bottom,alongX?thickness:partLength),mesh=new THREE.Mesh(geometry,relationMaterials[kind==="opening"||kind==="passage"?"partition":kind]);
+    mesh.position.set(px+(alongX?offset:0),bottom+(top-bottom)/2,pz+(alongX?0:offset));interiorGroup.add(mesh);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);interiorGroup.add(edges);
+   };
+   if(openingWidth>0){
+    const left=(length-openingWidth)/2;addPart(-length/2,left,0,height);addPart(left-openingWidth/2,openingWidth,openingWidth===0?0:height-.12,height);addPart(openingWidth/2,length/2-left,0,height);
+   }else addPart(-length/2,length,0,height);
   }
   const span=Math.max(maxX-minX,maxZ-minZ,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)+(Number(v.surelevation)||0)),0),8);
   const grid=new THREE.GridHelper(Math.max(20,Math.ceil(span+8)),Math.max(20,Math.ceil(span+8)),0x49627a,0x263c50);grid.position.y=-.08;scene.add(grid);
