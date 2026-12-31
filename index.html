@@ -565,6 +565,24 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
 <div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
 <div class="visit" id="visit3dLevelsSummary"><strong>NIVEAUX DU BÂTIMENT</strong><p class="muted">Les niveaux seront listés après enregistrement des zones.</p></div>
+<div class="notice" id="albaStairsPanel"><strong>ESCALIERS & TRÉMIES · LIAISONS VERTICALES</strong>
+<p class="muted">Décris une liaison entre deux altitudes. Les dimensions restent à relever et à valider sur le chantier.</p>
+<div class="form-grid">
+<div><label for="albaStairType">Configuration</label><select id="albaStairType"><option value="straight">Escalier droit</option><option value="quarter_turn">Quart tournant (schéma en L)</option></select></div>
+<div><label for="albaStairName">Désignation</label><input id="albaStairName" placeholder="Ex. escalier RDC étage"></div>
+<div><label for="albaStairFrom">Altitude de départ (m)</label><input id="albaStairFrom" type="number" step=".01" value="0"></div>
+<div><label for="albaStairTo">Altitude d'arrivée (m)</label><input id="albaStairTo" type="number" step=".01" value="2.8"></div>
+<div><label for="albaStairWidth">Largeur (m)</label><input id="albaStairWidth" type="number" min=".5" step=".01" value=".9"></div>
+<div><label for="albaStairRun">Développement horizontal (m)</label><input id="albaStairRun" type="number" min="1" step=".01" value="3.5"></div>
+<div><label for="albaStairX">Position X (m)</label><input id="albaStairX" type="number" step=".01" value="0"></div>
+<div><label for="albaStairY">Position Y (m)</label><input id="albaStairY" type="number" step=".01" value="0"></div>
+<div><label for="albaStairAxis">Sens principal</label><select id="albaStairAxis"><option value="x">Axe X</option><option value="y">Axe Y</option></select></div>
+<div><label for="albaStairOpeningLength">Trémie · longueur (m)</label><input id="albaStairOpeningLength" type="number" min=".5" step=".01" value="3.5"></div>
+<div><label for="albaStairOpeningWidth">Trémie · largeur (m)</label><input id="albaStairOpeningWidth" type="number" min=".5" step=".01" value="1.1"></div>
+</div>
+<button type="button" class="secondary" onclick="albaStairAdd()">AJOUTER L'ESCALIER</button>
+<div id="albaStairList"></div>
+</div>
 <div class="notice" id="albaInteriorWallsPanel"><strong>PAROIS & CLOISONS · MÉTRÉS DÉTAILLÉS</strong>
 <p class="muted">Ajoute les murs, cloisons et doublages à une pièce déjà enregistrée. Les quantités sont calculées à partir des dimensions saisies et restent à vérifier.</p>
 <label for="albaInteriorZone">Pièce concernée</label><select id="albaInteriorZone"><option value="">Enregistre d'abord une pièce</option></select>
@@ -1139,6 +1157,25 @@ function albaVisit3DPreview(){
  const pL=p(.5,0,0),pW=p(1,.5,0),pH=p(1,0,.5);
  host.innerHTML='<svg viewBox="0 0 390 280" role="img" aria-label="Volume 3D indicatif avec ouverture" style="width:100%;max-width:520px;height:auto"><polygon points="'+side+'" fill="#27618a" stroke="#9bc9ec" stroke-width="1.5"/><polygon points="'+front+'" fill="#17476d" stroke="#9bc9ec" stroke-width="1.5"/>'+opening+roofSvg+label(pL[0]-10,pL[1]+24,"L "+L+" m")+label(pW[0]+5,pW[1]+12,"l "+W+" m")+label(pH[0]+8,pH[1],"H "+H+" m")+'<text x="12" y="270" fill="#9bb3ca" font-size="10">Volume indicatif · toiture '+(roof==="flat"?"plate":roof==="mono"?"un pan":"deux pans")+'</text></svg>';
 }
+function albaStairsRender(items){
+ const host=document.getElementById("albaStairList");if(!host)return;
+ const stairs=(items||[]).flatMap(z=>z.escaliers||[]);
+ host.innerHTML=stairs.length?stairs.map(s=>'<p><strong>'+echapper(s.name)+'</strong> · '+(s.type==="quarter_turn"?"quart tournant":"droit")+' · '+s.fromElevation.toFixed(2)+' → '+s.toElevation.toFixed(2)+' m · largeur '+s.width+' m · '+s.steps+' marches estimées <button type="button" class="danger" onclick="albaStairRemove(\''+String(s.id)+'\')">SUPPRIMER</button></p>').join(""):'<p class="muted">Aucun escalier enregistré.</p>';
+}
+function albaStairAdd(){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];if(!items.length){alert("Enregistre d'abord au moins une zone du bâtiment.");return;}
+ const val=id=>document.getElementById(id).value,n=id=>Number(val(id));
+ const from=n("albaStairFrom"),to=n("albaStairTo"),rise=to-from,width=n("albaStairWidth"),run=n("albaStairRun"),count=Math.round(rise/.175),tread=run/count;
+ if(!(rise>.5&&rise<5&&width>=.5&&width<=2&&run>=1&&run<=8&&count>=3&&tread>=.22&&tread<=.35)){alert("Vérifie la hauteur à franchir, la largeur et le développement. Repères de contrôle : hauteur de marche proche de 17,5 cm et giron entre 22 et 35 cm. Ce sont des contrôles indicatifs, pas une validation réglementaire.");return;}
+ const stair={id:"stair-"+Date.now(),name:val("albaStairName").trim()||"Escalier",type:val("albaStairType"),fromElevation:from,toElevation:to,width,run,x:n("albaStairX"),y:n("albaStairY"),axis:val("albaStairAxis"),openingLength:n("albaStairOpeningLength"),openingWidth:n("albaStairOpeningWidth"),steps:count,createdAt:new Date().toISOString()};
+ if(!(stair.openingLength>=run&&stair.openingWidth>=width)){alert("La trémie renseignée doit au minimum couvrir le développement et la largeur de l'escalier.");return;}
+ items[0].escaliers=items[0].escaliers||[];items[0].escaliers.push(stair);all[pid]=items;
+ try{albaVisit3DSaveAll(all);albaVisit3DRefresh();document.getElementById("albaStairName").value="";alert("Escalier enregistré. Vérifie son implantation et la trémie sur le chantier.");}catch(e){alert("Enregistrement impossible : "+e.message);}
+}
+function albaStairRemove(id){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ items.forEach(z=>z.escaliers=(z.escaliers||[]).filter(s=>String(s.id)!==String(id)));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
+}
 function albaVisit3DLevelsRender(items){
  const host=document.getElementById("visit3dLevelsSummary");if(!host)return;
  const groups=new Map();
@@ -1160,6 +1197,7 @@ function albaVisit3DRefresh(){
  albaVisit3DLiaisons();
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  albaVisit3DLevelsRender(items);
+ albaStairsRender(items);
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+'<p><strong>Niveau :</strong> '+echapper(v.niveau||"Rez-de-chaussée")+' · altitude '+(Number(v.elevationNiveau)||0)+' m</p>'+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
  const map=document.getElementById("visit3dBuildingPlan");
  if(map){
@@ -1276,6 +1314,28 @@ function alba3DConstruire(host,items){
     const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0x24384a}));
     edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);measuredWallGroup.add(edge);
    });
+  });
+  /* Escaliers indicatifs : marches et contour de trémie */
+  const stairGroup=new THREE.Group();scene.add(stairGroup);
+  const stairMat=new THREE.MeshPhongMaterial({color:0xd3a66d,transparent:true,opacity:.96});
+  const stairVoidMat=new THREE.LineBasicMaterial({color:0xffcf70});
+  const stairs=(items||[]).flatMap(v=>v.escaliers||[]);
+  stairs.forEach(st=>{
+   const rise=st.toElevation-st.fromElevation,n=Math.max(1,Number(st.steps)||1),width=Number(st.width),run=Number(st.run),x=Number(st.x)||0,z=Number(st.y)||0,axis=st.axis==="y"?"y":"x",quarter=st.type==="quarter_turn",half=Math.ceil(n/2);
+   for(let i=0;i<n;i++){
+    let px,pz,stepRun,stepRise,base,rot=0;
+    if(quarter&&i>=half){
+     const j=i-half,nn=n-half;stepRun=run/2/nn;stepRise=rise/nn;base=st.fromElevation+rise/2+j*stepRise;
+     px=x+(axis==="x"?run/2:0)+(axis==="x"?0:j*stepRun);pz=z+(axis==="y"?run/2:0)+(axis==="y"?0:j*stepRun);
+    }else{
+     const nn=quarter?half:n;stepRun=(quarter?run/2:run)/nn;stepRise=quarter?rise/half:rise/n;base=st.fromElevation+i*stepRise;
+     px=x+(axis==="x"?i*stepRun:0);pz=z+(axis==="y"?i*stepRun:0);
+    }
+    const geo=new THREE.BoxGeometry(axis==="x"?stepRun+.015:width,Math.max(.04,stepRise),axis==="x"?width:stepRun+.015);
+    const mesh=new THREE.Mesh(geo,stairMat);mesh.position.set(px-cx+(axis==="x"?(stepRun+.015)/2:width/2),base+stepRise/2,pz-cz+(axis==="y"?(stepRun+.015)/2:width/2));stairGroup.add(mesh);
+   }
+   const holeGeo=new THREE.BoxGeometry(Number(st.openingLength),.035,Number(st.openingWidth)),holeEdges=new THREE.LineSegments(new THREE.EdgesGeometry(holeGeo),stairVoidMat);
+   holeEdges.position.set(x-cx+Number(st.openingLength)/2,st.toElevation+.02,z-cz+Number(st.openingWidth)/2);stairGroup.add(holeEdges);
   });
   const networkGroup=new THREE.Group();scene.add(networkGroup);
   const networkColors={electricite:0xff4545,plomberie:0x268cff,ventilation:0x32b878,chauffage:0xff9d32,solaire:0xffd447};
