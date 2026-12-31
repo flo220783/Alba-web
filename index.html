@@ -1329,6 +1329,8 @@ function albaInteriorWallToCost(id){
  const lots={load_bearing:"Gros œuvre",partition:"Plâtrerie / isolation",lining:"Plâtrerie / isolation",technical:"Plâtrerie / isolation"};
  p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
  const line={id:Date.now(),type:"material",lot:lots[wall.type]||"Autre",designation:"Surface nette — "+wall.name+" ("+zone.zone+")",quantite:Number(metric.netArea.toFixed(2)),unite:"m²",prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:"Source des dimensions : "+(sourceNames[wall.source]||"non précisée")+". Surface calculée après déduction des ouvertures renseignées. "+(metric.valid?"Aucune incohérence géométrique détectée par le contrôle automatique.":"ATTENTION : "+metric.warnings.join(" "))+" Vérification humaine requise avant devis."};
+ line.sourceRef="visit3d-wall:"+pid+":"+zid+":"+wall.id;
+ if(p.chiffrage.some(existing=>existing.sourceRef===line.sourceRef)){alert("Cette paroi a déjà été transférée dans ALBA COST. Modifie la ligne existante si nécessaire.");return;}
  p.chiffrage.push(line);if(!sauvegarder()){p.chiffrage.pop();return;}
  const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
  alert("Métré net transféré vers ALBA COST. Le prix reste à renseigner et la quantité à contrôler.");
