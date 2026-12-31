@@ -1688,7 +1688,7 @@ function albaPVMountingRender(){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),cfg=p?.pvDemo?.mountingConfig;if(!p?.pvDemo)return;
  albaPVFixingCatalogRender();
  if(cfg){const values={albaPVRoofCover:cfg.cover,albaPVFixingType:cfg.type,albaPVFixingBrand:cfg.brand,albaPVFixingModel:cfg.model,albaPVAnchorsPerRail:cfg.anchorsPerRail??"",albaPVRailStockLength:cfg.railStockLength||3,albaPVFixingNotes:cfg.notes||"",albaPVSupportType:cfg.supportType||"inconnu",albaPVSupportSource:cfg.supportSource||"to_confirm",albaPVRafterSpacing:cfg.rafterSpacingMm??"",albaPVRafterOffset:cfg.rafterStartOffsetMm??"",albaPVRafterWidth:cfg.rafterWidthMm??"",albaPVRafterHeight:cfg.rafterHeightMm??"",albaPVSupportCondition:cfg.supportCondition||"unknown",albaPVSupportNotes:cfg.supportNotes||"",albaK2InstallerPitch:cfg.k2InstallerPitchMm??"",albaK2ReportPitch:cfg.k2ReportPitchMm??"",albaK2ReportRef:cfg.k2ReportRef||"",albaK2InstallerNote:cfg.k2InstallerNote||""};Object.entries(values).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=String(v);});}
- albaPVMountingEstimate();
+ albaPVMountingEstimate();albaK2Compare();
 }
 function albaPVMountingSave(){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid));if(!p?.pvDemo)return;
