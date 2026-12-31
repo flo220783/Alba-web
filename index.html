@@ -2331,7 +2331,24 @@ function alba3DConstruire(host,items){
    const place=(start,end,bottom,top)=>{const ww=end-start,hh=top-bottom;if(ww<=.015||hh<=.015)return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.09),wallMat);mesh.position.set(a[0]+dx*((start+end)/2)/len,levelBase+(bottom+top)/2,a[1]+dz*((start+end)/2)/len);mesh.rotation.y=angle;wallGroup.add(mesh);const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(ww,hh,.09)),new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:.8}));edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);wallGroup.add(edge);};
    const list=(Array.isArray(openings)?openings:openings?[openings]:[]).filter(o=>o&&o.type!=="none").map(o=>{const width=Math.min(len,Math.max(0,Number(o.largeur)||0)),start=Math.min(len-width,Math.max(0,Number(o.position)||0)),bottom=o.type==="door"?0:Math.min(h-.1,Math.max(.15,Number(o.appui)||.9)),top=Math.min(h, bottom+Math.max(.1,Number(o.hauteur)||1.2));return {start,end:start+width,bottom,top,o};}).filter(o=>o.end>o.start&&o.top>o.bottom).sort((x,y)=>x.start-y.start);
    let cursor=0;
-   list.forEach(o=>{if(o.start<cursor)return;place(cursor,o.start,0,h);place(o.start,o.end,0,o.bottom);place(o.start,o.end,o.top,h);const width=o.end-o.start,pane=new THREE.Mesh(new THREE.PlaneGeometry(width,o.top-o.bottom),new THREE.MeshPhongMaterial({color:o.o.type==="door"?0x76543b:0x8bd8f5,transparent:true,opacity:o.o.type==="door"?.72:.48,side:THREE.DoubleSide}));pane.position.set(a[0]+dx*((o.start+o.end)/2)/len,levelBase+(o.bottom+o.top)/2,a[1]+dz*((o.start+o.end)/2)/len);pane.rotation.y=angle;wallGroup.add(pane);cursor=o.end;});
+   list.forEach(o=>{if(o.start<cursor)return;place(cursor,o.start,0,h);place(o.start,o.end,0,o.bottom);place(o.start,o.end,o.top,h);const width=o.end-o.start,openingHeight=o.top-o.bottom,isDoor=o.o.type==="door";
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(width,openingHeight),new THREE.MeshPhongMaterial({color:isDoor?0x76543b:0x8bd8f5,transparent:true,opacity:isDoor?.72:.48,side:THREE.DoubleSide,shininess:65}));
+    pane.position.set(a[0]+dx*((o.start+o.end)/2)/len,levelBase+(o.bottom+o.top)/2,a[1]+dz*((o.start+o.end)/2)/len);pane.rotation.y=angle;wallGroup.add(pane);
+    const frameMat=new THREE.MeshPhongMaterial({color:isDoor?0x70472e:0xe1e7e9,shininess:32});
+    const framePart=(along,y,fw,fh,depth=.14)=>{const part=new THREE.Mesh(new THREE.BoxGeometry(fw,fh,depth),frameMat);part.position.set(a[0]+dx*along/len,levelBase+y,a[1]+dz*along/len);part.rotation.y=angle;wallGroup.add(part);};
+    const frameWidth=isDoor?.085:.065;
+    framePart(o.start+frameWidth/2,(o.bottom+o.top)/2,frameWidth,openingHeight);
+    framePart(o.end-frameWidth/2,(o.bottom+o.top)/2,frameWidth,openingHeight);
+    framePart((o.start+o.end)/2,o.top-frameWidth/2,width,frameWidth);
+    if(!isDoor){
+     framePart((o.start+o.end)/2,o.bottom+frameWidth/2,width,frameWidth);
+     if(width>1.25){framePart((o.start+o.end)/2,(o.bottom+o.top)/2,.045,openingHeight,.10);}
+    }else{
+     framePart((o.start+o.end)/2,.035,width,.07,.18);
+     const handle=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshPhongMaterial({color:0xc9a45b,shininess:90}));
+     handle.position.set(a[0]+dx*(o.end-.16)/len,levelBase+Math.min(o.bottom+.95,o.top-.25),a[1]+dz*(o.end-.16)/len);wallGroup.add(handle);
+    }
+    cursor=o.end;});
    place(cursor,len,0,h);
   }
   valid.forEach((v,i)=>{
