@@ -469,12 +469,87 @@ main{max-width:1260px}
 .alba-library-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,.45fr);gap:8px;margin:10px 0}.alba-library-tools input,.alba-library-tools select{min-width:0;width:100%;box-sizing:border-box}
 .alba-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.alba-library-card{display:flex;gap:10px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--surface);box-shadow:0 5px 16px rgba(0,0,0,.035)}.alba-library-file{width:44px;height:54px;flex:0 0 44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:9px;background:rgba(34,139,184,.13);color:var(--accent)}.alba-library-file.is-pdf{background:rgba(208,93,78,.12);color:#d36d5f}.alba-library-file span{font-size:12px;font-weight:900}.alba-library-file small{font-size:7px;font-weight:800}.alba-library-content{display:flex;flex-direction:column;min-width:0;gap:4px}.alba-library-category{font-size:8px;letter-spacing:.5px;text-transform:uppercase;font-weight:800;color:var(--accent)}.alba-library-content strong{font-size:11px;line-height:1.35;overflow-wrap:anywhere}.alba-library-content p{font-size:9px;color:var(--muted);margin:0}.alba-library-content>small{font-size:8px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.alba-library-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.alba-library-actions button{width:auto!important;margin:0!important;padding:7px 8px!important;font-size:8px!important}
 @media(max-width:600px){.alba-library-grid{grid-template-columns:1fr}.alba-library-card{padding:10px}.alba-library-tools{grid-template-columns:1fr}.alba-library-summary>div{padding:9px 7px}.alba-library-summary b{font-size:15px}.alba-library-summary small{font-size:7px}}
+
+/* ALBA ARCHITECTURAL UI FOUNDATION v1 — identité claire/sombre */
+:root{
+ --ui-bg:#f3f6f8;--ui-surface:#ffffff;--ui-surface-2:#eaf0f4;
+ --ui-text:#172b3b;--ui-muted:#647889;--ui-border:#d6e0e7;
+ --ui-accent:#167da8;--ui-accent-soft:#e2f2f8;--ui-shadow:0 12px 30px rgba(25,49,66,.08);
+ color-scheme:dark;
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+.header-tools{display:flex;align-items:center;gap:10px}
+.theme-switch{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;margin:0!important;padding:9px 12px!important;border:1px solid var(--alba-border)!important;border-radius:999px!important;background:rgba(16,49,73,.72)!important;color:#d9f2ff!important;font-size:10px!important;letter-spacing:.25px!important;white-space:nowrap}
+.theme-switch-icon{font-size:16px;line-height:1}
+html[data-theme="light"] body{background:linear-gradient(180deg,#f7f9fb 0%,#edf2f5 100%);color:var(--ui-text)}
+html[data-theme="light"] header{background:rgba(255,255,255,.92);border-color:var(--ui-border);box-shadow:0 3px 18px rgba(29,55,72,.05)}
+html[data-theme="light"] header p{color:#607586}
+html[data-theme="light"] .header-tag{color:#23617e;border-color:#c5dce7;background:#f0f7fa}
+html[data-theme="light"] .theme-switch{background:#edf5f8!important;color:#23536c!important;border-color:#c8dce6!important}
+html[data-theme="light"] .main-nav{background:rgba(255,255,255,.94);border-color:var(--ui-border);box-shadow:0 5px 18px rgba(29,55,72,.07)}
+html[data-theme="light"] .main-nav a{background:#f4f7f9;border-color:#dbe4e9;color:#526b7b}
+html[data-theme="light"] .main-nav a.active{background:#e2f2f8;color:#12658d;border-color:#a9d2e3;box-shadow:inset 0 0 0 1px rgba(22,125,168,.08)}
+html[data-theme="light"] .card,
+html[data-theme="light"] .project,
+html[data-theme="light"] .visit,
+html[data-theme="light"] .metric,
+html[data-theme="light"] .preparation-panel,
+html[data-theme="light"] .guided-panel,
+html[data-theme="light"] .alba-live-dashboard,
+html[data-theme="light"] .alba-library-card,
+html[data-theme="light"] .alba-library-summary>div,
+html[data-theme="light"] .alba-library-intro{
+ background:#fff!important;color:var(--ui-text);border-color:var(--ui-border);box-shadow:var(--ui-shadow)
+}
+html[data-theme="light"] .hero,
+html[data-theme="light"] .alba-dossier-hero{background:linear-gradient(120deg,#e7f2f7,#f8fbfc 72%)!important;border-color:#c9dfe9;color:#17364a}
+html[data-theme="light"] .hero h2,
+html[data-theme="light"] .alba-dossier-hero h2{color:#17364a}
+html[data-theme="light"] .hero-copy,
+html[data-theme="light"] .alba-dossier-hero>p{color:#526d7d}
+html[data-theme="light"] .hero-kicker,
+html[data-theme="light"] .section-title,
+html[data-theme="light"] .metric-value,
+html[data-theme="light"] .project-kpis strong{color:#176d91}
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] .card strong{color:#20394a}
+html[data-theme="light"] .muted,
+html[data-theme="light"] label,
+html[data-theme="light"] footer{color:#657b89}
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea,
+html[data-theme="light"] .cost-line-grid input,
+html[data-theme="light"] .cost-library-detail select{background:#f8fafb!important;color:#203746!important;border-color:#cbd8e0!important}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder{color:#8497a3}
+html[data-theme="light"] .secondary,
+html[data-theme="light"] .guided-toggle,
+html[data-theme="light"] .alba-dossier-nav button{background:#edf4f7!important;color:#28566d!important;border-color:#cbdde6!important}
+html[data-theme="light"] .notice,
+html[data-theme="light"] .guided-next,
+html[data-theme="light"] .work-tech-sheet{background:#edf5f8!important;color:#35566a!important;border-color:#d1e1e8}
+html[data-theme="light"] .workspace-tile,
+html[data-theme="light"] .alba-tool-card{background:linear-gradient(145deg,#fff,#f0f5f8)!important;color:#203b4d!important;border-color:#d4e0e6}
+html[data-theme="light"] .workspace-tile small,
+html[data-theme="light"] .alba-tool-card small{color:#637b8a}
+html[data-theme="light"] .alba-tool-card b{color:#23465a}
+html[data-theme="light"] .status{background:#e3f2f7;color:#235e79;border-color:#c3dfe9}
+html[data-theme="light"] .project-overview,
+html[data-theme="light"] .alba-workflow{background:#f3f8fa;border-color:#d6e3e9}
+html[data-theme="light"] .plan-canvas-wrap{background:#f4f7fa}
+html[data-theme="light"] .danger{background:#8c4350!important;color:#fff!important}
+html[data-theme="light"] .primary{background:linear-gradient(100deg,#36a9d5,#167da8)!important;color:#fff!important}
+@media(max-width:520px){.header-tools{gap:6px}.theme-switch{padding:8px 9px!important}.theme-switch #albaThemeLabel{font-size:9px}.header-tag{display:none}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
-<header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
+<header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tools"><button type="button" class="theme-switch" id="albaThemeToggle" aria-label="Activer le thème clair" title="Changer de thème"><span class="theme-switch-icon" aria-hidden="true">☼</span><span id="albaThemeLabel">Mode clair</span></button><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></div></header>
 <nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-visit3d"><span class="nav-icon">◇</span><span>Terrain</span></a><a href="#alba-plan"><span class="nav-icon">⌗</span><span>Conception</span></a><a href="#espaces"><span class="nav-icon">＋</span><span>Plus</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
@@ -3164,6 +3239,25 @@ function albaMapsOuvrir(id){const x=albaMapsLire().find(v=>v.id===id);if(!x)retu
 function albaMapsAssocierDepuisDossier(id){const p=projets.find(x=>String(x.id)===String(id));if(!p)return;albaMapsRafraichirProjets();albaNaviguer("#alba-maps");setTimeout(()=>{const sel=document.getElementById("albaMapsProjectLink");if(sel)sel.value=String(id);document.getElementById("albaMapsProject").value=p.nom;if(p.adresse)document.getElementById("albaMapsSearch").value=p.adresse;},250);}
 function albaMapsOuvrirProjet(id){const p=projets.find(x=>String(x.id)===String(id));if(!p?.localisation)return;albaNaviguer("#alba-maps");setTimeout(()=>{albaMapsRafraichirProjets();const sel=document.getElementById("albaMapsProjectLink");if(sel)sel.value=String(id);const r=albaMapsLire().find(x=>String(x.id)===String(p.localisation.repereId));if(r)albaMapsOuvrir(r.id);else{albaMapsPlacer(p.localisation.lat,p.localisation.lon,p.nom);document.getElementById("albaMapsProject").value=p.nom;document.getElementById("albaMapsNote").value=p.localisation.note||"";}},300);}
 function albaMapsSupprimer(id){if(!confirm("Supprimer ce repérage cartographique ?"))return;const x=albaMapsLire().find(v=>v.id===id);localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(albaMapsLire().filter(v=>v.id!==id)));if(x?.projectId){const p=projets.find(v=>String(v.id)===String(x.projectId));if(p?.localisation?.repereId===id){p.localisation=null;sauvegarder();}}albaMapsAfficherEnregistres();}
+
+/* ALBA THEME CONTROL — preference locale, sans impact sur les données chantier */
+(function(){
+ const root=document.documentElement,button=document.getElementById("albaThemeToggle"),label=document.getElementById("albaThemeLabel");
+ if(!button)return;
+ let saved="dark";try{saved=localStorage.getItem("alba_ui_theme")||"dark";}catch(e){}
+ function apply(theme){
+  const next=theme==="light"?"light":"dark";
+  root.setAttribute("data-theme",next);
+  if(label)label.textContent=next==="dark"?"Mode clair":"Mode sombre";
+  button.setAttribute("aria-label",next==="dark"?"Activer le thème clair":"Activer le thème sombre");
+  button.setAttribute("aria-pressed",String(next==="light"));
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",next==="dark"?"#092b50":"#f3f6f8");
+  try{localStorage.setItem("alba_ui_theme",next);}catch(e){}
+ }
+ apply(saved);
+ button.addEventListener("click",()=>apply(root.getAttribute("data-theme")==="dark"?"light":"dark"));
+})();
+
 </script>
 </body>
 </html>
