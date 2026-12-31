@@ -448,6 +448,12 @@ main{max-width:1260px}
 .alba-dossier-hero h2{font-size:clamp(23px,4vw,32px);line-height:1.12;margin:10px 0 5px;color:#fff}.alba-dossier-hero>p{margin:0;color:#a9c2d1;font-size:12px}.alba-dossier-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.alba-dossier-actions button{width:auto!important;margin:0!important}
 .alba-dossier-nav{position:sticky;top:6px;z-index:8;display:flex;gap:6px;overflow-x:auto;padding:8px;margin:0 -2px 15px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);scrollbar-width:thin}
 .alba-dossier-nav button{flex:0 0 auto;border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:var(--surface);color:var(--text);font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}.alba-dossier-nav button:active{background:rgba(48,151,205,.18);border-color:var(--accent)}
+.alba-dossier-nav button{display:inline-flex;align-items:center;gap:6px;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.alba-dossier-nav button>span{font-size:13px;line-height:1;color:var(--accent)}
+.alba-dossier-nav button.is-active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 12px rgba(27,128,177,.2)}
+.alba-dossier-nav button.is-active>span{color:#fff}
+.alba-dossier-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){.alba-dossier-nav{scroll-snap-type:x proximity;overscroll-behavior-x:contain}.alba-dossier-nav button{scroll-snap-align:center;min-height:40px}.alba-dossier-nav button>span{font-size:14px}}
 #albaDossierOverview,#albaDossierPreparation,#albaDossierSpaces,#albaDossierAnomalies,#albaDossierHistory,#albaDossierVisits,#albaDossierDocuments{scroll-margin-top:76px}
 @media(max-width:520px){.alba-dossier-hero{padding:16px 13px}.alba-dossier-actions{display:grid;grid-template-columns:1fr 1fr}.alba-dossier-actions button{font-size:9px!important;padding:10px 7px!important}.alba-dossier-nav{top:3px;gap:5px;padding:6px}.alba-dossier-nav button{padding:8px 9px;font-size:9px}}
 
@@ -2642,6 +2648,16 @@ z.innerHTML=filtrés.map(p=>`
 function albaDossierAller(id){
  const target=document.getElementById(id);
  if(!target)return;
+ const nav=document.querySelector(".alba-dossier-nav");
+ if(nav){
+  nav.querySelectorAll("button[data-section]").forEach(button=>{
+   const active=button.dataset.section===id;
+   button.classList.toggle("is-active",active);
+   if(active)button.setAttribute("aria-current","location");
+   else button.removeAttribute("aria-current");
+   if(active)button.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+  });
+ }
  target.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function albaRendreDashboardDossier(p,alertes){
@@ -2661,7 +2677,7 @@ p.journal=Array.isArray(p.journal)?p.journal:[];
 const z=document.getElementById("details");
 z.innerHTML=`
 <div class="alba-dossier-hero"><div class="alba-dossier-overline"><span>ALBA PROJECT HUB</span><span class="status">${echapper(p.statut)}</span></div><h2>${echapper(p.nom)}</h2><p>${echapper(p.client||"Client à renseigner")} · ${echapper(p.adresse||"Adresse à renseigner")}</p><div class="alba-dossier-actions"><button class="primary" onclick="nouvelleVisite(${p.id})">＋ NOUVELLE VISITE</button><button class="secondary" onclick="modifier(${p.id})">MODIFIER LE DOSSIER</button></div></div>
-<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button onclick="albaDossierAller('albaDossierOverview')">Vue d’ensemble</button><button onclick="albaDossierAller('albaDossierPreparation')">Préparation</button><button onclick="albaDossierAller('albaDossierSpaces')">Outils métier</button><button onclick="albaDossierAller('albaDossierAnomalies')">Réserves</button><button onclick="albaDossierAller('albaDossierVisits')">Visites</button><button onclick="albaDossierAller('albaDossierDocuments')">Documents</button></nav>
+<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils métier</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
 <div class="project-overview" id="albaDossierOverview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
 ${albaRendreDashboardDossier(p,alertesDossier)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
