@@ -566,7 +566,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
 <div class="visit" id="visit3dLevelsSummary"><strong>NIVEAUX DU BÂTIMENT</strong><p class="muted">Les niveaux seront listés après enregistrement des zones.</p></div>
 <div class="notice" id="albaStairsPanel"><strong>ESCALIERS & TRÉMIES · LIAISONS VERTICALES</strong>
-<p class="muted">Décris une liaison entre deux altitudes. Les dimensions restent à relever et à valider sur le chantier.</p>
+<p class="muted">Décris une liaison entre deux altitudes. Les dimensions restent à relever et à valider sur le chantier. Le contour de trémie est un repère visuel : aucune dalle n’est encore découpée automatiquement.</p>
 <div class="form-grid">
 <div><label for="albaStairType">Configuration</label><select id="albaStairType"><option value="straight">Escalier droit</option><option value="quarter_turn">Quart tournant (schéma en L)</option></select></div>
 <div><label for="albaStairName">Désignation</label><input id="albaStairName" placeholder="Ex. escalier RDC étage"></div>
@@ -1323,16 +1323,10 @@ function alba3DConstruire(host,items){
   stairs.forEach(st=>{
    const rise=st.toElevation-st.fromElevation,n=Math.max(1,Number(st.steps)||1),width=Number(st.width),run=Number(st.run),x=Number(st.x)||0,z=Number(st.y)||0,axis=st.axis==="y"?"y":"x",quarter=st.type==="quarter_turn",half=Math.ceil(n/2);
    for(let i=0;i<n;i++){
-    let px,pz,stepRun,stepRise,base,rot=0;
-    if(quarter&&i>=half){
-     const j=i-half,nn=n-half;stepRun=run/2/nn;stepRise=rise/nn;base=st.fromElevation+rise/2+j*stepRise;
-     px=x+(axis==="x"?run/2:0)+(axis==="x"?0:j*stepRun);pz=z+(axis==="y"?run/2:0)+(axis==="y"?0:j*stepRun);
-    }else{
-     const nn=quarter?half:n;stepRun=(quarter?run/2:run)/nn;stepRise=quarter?rise/half:rise/n;base=st.fromElevation+i*stepRise;
-     px=x+(axis==="x"?i*stepRun:0);pz=z+(axis==="y"?i*stepRun:0);
-    }
-    const geo=new THREE.BoxGeometry(axis==="x"?stepRun+.015:width,Math.max(.04,stepRise),axis==="x"?width:stepRun+.015);
-    const mesh=new THREE.Mesh(geo,stairMat);mesh.position.set(px-cx+(axis==="x"?(stepRun+.015)/2:width/2),base+stepRise/2,pz-cz+(axis==="y"?(stepRun+.015)/2:width/2));stairGroup.add(mesh);
+    const second=quarter&&i>=half,j=second?i-half:i,flightCount=quarter?(second?n-half:half):n,stepRun=(quarter?run/2:run)/flightCount,stepRise=quarter?rise/flightCount:rise/n,base=st.fromElevation+(quarter&&second?rise/2:0)+j*stepRise;
+    const flightAxis=second?(axis==="x"?"y":"x"):axis,px=x+(second&&axis==="x"?run/2:0)+(flightAxis==="x"?j*stepRun:0),pz=z+(second&&axis==="y"?run/2:0)+(flightAxis==="y"?j*stepRun:0);
+    const geo=new THREE.BoxGeometry(flightAxis==="x"?stepRun+.015:width,Math.max(.04,stepRise),flightAxis==="y"?stepRun+.015:width);
+    const mesh=new THREE.Mesh(geo,stairMat);mesh.position.set(px-cx+(flightAxis==="x"?(stepRun+.015)/2:width/2),base+stepRise/2,pz-cz+(flightAxis==="y"?(stepRun+.015)/2:width/2));stairGroup.add(mesh);
    }
    const holeGeo=new THREE.BoxGeometry(Number(st.openingLength),.035,Number(st.openingWidth)),holeEdges=new THREE.LineSegments(new THREE.EdgesGeometry(holeGeo),stairVoidMat);
    holeEdges.position.set(x-cx+Number(st.openingLength)/2,st.toElevation+.02,z-cz+Number(st.openingWidth)/2);stairGroup.add(holeEdges);
