@@ -554,7 +554,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="visit3dNetworkNote">Détail / support / réserve</label><input id="visit3dNetworkNote" maxlength="180" placeholder="Ex. : goulotte apparente, passage plafond à confirmer">
 <div class="plan-actions"><button type="button" class="secondary" id="visit3dNetworkAdd">AJOUTER CE SEGMENT</button></div><div id="visit3dNetworkDraftList" class="visit"></div>
 <div class="notice"><strong>RELIER DEUX PIÈCES</strong><p class="muted">Prépare un lien de réseau entre deux zones déjà enregistrées. Les coordonnées sont locales à chaque pièce.</p>
-<label for="visit3dLinkFrom">Pièce de départ</label><select id="visit3dLinkFrom"></select>
+<label for="visit3dLinkName">Nom du parcours</label><input id="visit3dLinkName" maxlength="80" placeholder="Ex. : Tableau garage → toiture PV"><label for="visit3dLinkFrom">Pièce de départ</label><select id="visit3dLinkFrom"></select>
 <label for="visit3dLinkTo">Pièce d'arrivée</label><select id="visit3dLinkTo"></select>
 <div class="form-grid"><div><label for="visit3dLinkX1">Départ X (m)</label><input id="visit3dLinkX1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ1">Départ Y (m)</label><input id="visit3dLinkZ1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkX2">Arrivée X (m)</label><input id="visit3dLinkX2" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ2">Arrivée Y (m)</label><input id="visit3dLinkZ2" type="number" min="0" step=".1" value="0"></div></div>
 <button type="button" class="secondary" id="visit3dLinkAdd">ENREGISTRER LA LIAISON ENTRE PIÈCES</button><div id="visit3dLinkList" class="visit"></div></div><p class="muted">Ajoute plusieurs segments pour décrire un cheminement avec des changements de direction. Les points restent à l'intérieur de cette pièce.</p>
@@ -1308,7 +1308,8 @@ function albaVisit3DLinkRefresh(){
  const opts=zones.map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone)+'</option>').join("");
  a.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';b.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';
  const links=items.flatMap(z=>(z.liaisonsReseaux||[]).map(l=>({...l,sourceZone:z.zone})));
- list.innerHTML=links.length?links.map(l=>'<p>'+echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)+'</p>').join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
+ const grouped={};links.forEach(l=>{const key=(l.parcours||"Liaison sans nom").trim();(grouped[key]=grouped[key]||[]).push(l);});
+ list.innerHTML=links.length?Object.entries(grouped).map(([name,parts])=>'<div class="notice"><strong>'+echapper(name)+'</strong><p>'+parts.map(l=>echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)).join('<br>')+'</p><small>'+parts.length+' liaison(s) enregistrée(s) · longueur réelle à relever sur chantier</small></div>').join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
 }
 function albaVisit3DLinkAdd(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
@@ -1318,7 +1319,7 @@ function albaVisit3DLinkAdd(){
  const coords=["visit3dLinkX1","visit3dLinkZ1","visit3dLinkX2","visit3dLinkZ2"].map(n);
  if(coords.some(v=>!Number.isFinite(v)||v<0)||coords[0]>Number(from.longueur)||coords[1]>Number(from.largeur)||coords[2]>Number(to.longueur)||coords[3]>Number(to.largeur)){alert("Vérifie les coordonnées : elles doivent rester dans les dimensions des pièces.");return;}
  from.liaisonsReseaux=Array.isArray(from.liaisonsReseaux)?from.liaisonsReseaux:[];
- from.liaisonsReseaux.push({id:"link-"+Date.now(),destinationId:to.id,destinationNom:to.zone,type:document.getElementById("visit3dNetworkType").value,statut:document.getElementById("visit3dNetworkStatus").value,x1:coords[0],z1:coords[1],x2:coords[2],z2:coords[3],hauteur:Number(document.getElementById("visit3dNetHeight").value)||1.2,note:document.getElementById("visit3dNetworkNote").value.trim()});
+ from.liaisonsReseaux.push({id:"link-"+Date.now(),parcours:document.getElementById("visit3dLinkName").value.trim()||"Parcours sans nom",destinationId:to.id,destinationNom:to.zone,type:document.getElementById("visit3dNetworkType").value,statut:document.getElementById("visit3dNetworkStatus").value,x1:coords[0],z1:coords[1],x2:coords[2],z2:coords[3],hauteur:Number(document.getElementById("visit3dNetHeight").value)||1.2,note:document.getElementById("visit3dNetworkNote").value.trim()});
  albaVisit3DSaveAll(all);albaVisit3DLinkRefresh();albaVisit3DRefresh();alert("Liaison enregistrée. Vérifie le passage réel entre les deux pièces.");
 }
 document.getElementById("visit3dLinkAdd")?.addEventListener("click",albaVisit3DLinkAdd);
