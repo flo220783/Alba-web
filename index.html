@@ -1161,7 +1161,7 @@ function albaPlanInit(){
 
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
-function albaCreerTestNumero1(){
+async function albaCreerTestNumero1(){
  const nom="TEST NUMÉRO 1";
  let p=projets.find(x=>x.nom===nom);
  try{
@@ -1207,9 +1207,22 @@ function albaCreerTestNumero1(){
   if(sel){sel.value=String(p.id);albaVisit3DRefresh();}
   document.getElementById("alba-visit3d")?.scrollIntoView({behavior:"smooth"});
  }catch(e){affichageOK=false;console.error("ALBA TEST 1 — affichage relevés",e);}
+ await albaAjouterDocumentDemo(id);
+ try{await afficherEspacesTravail();}catch(e){console.warn("Actualisation bibliothèque test",e);}
  alert(affichageOK
   ?"TEST NUMÉRO 1 est prêt : 4 zones 3D, 1 visite fictive, 1 réserve et 1 ligne de chiffrage à prix nul."
   :"TEST NUMÉRO 1 et ses données fictives sont enregistrés. L’actualisation de l’écran a rencontré un problème ; ouvre Dossiers ou Relevés 3D pour le retrouver.");
+}
+async function albaAjouterDocumentDemo(pid){
+ try{
+  const db=await ouvrirBaseDocuments();
+  const existing=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  if(existing.some(d=>d.id==="alba-demo-synoptique-001"))return;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760"><rect width="1200" height="760" fill="#f3f7fb"/><text x="55" y="65" font-family="Arial" font-size="32" font-weight="700" fill="#12324a">ALBA · SYNOPTIQUE PÉDAGOGIQUE</text><text x="55" y="105" font-family="Arial" font-size="20" fill="#456">Scénario fictif TEST NUMÉRO 1 · hypothèse PV 20 × 500 Wc</text><rect x="70" y="175" width="245" height="145" rx="18" fill="#d9efff" stroke="#1684bd" stroke-width="4"/><text x="192" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#12324a">CHAMP PV</text><text x="192" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#12324a">20 modules</text><text x="192" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Puissance théorique 10 kWc</text><path d="M315 248 H430" stroke="#1684bd" stroke-width="8" fill="none"/><path d="M415 232 L435 248 L415 264" stroke="#1684bd" stroke-width="8" fill="none"/><rect x="445" y="175" width="260" height="145" rx="18" fill="#e5e9ff" stroke="#5d67b8" stroke-width="4"/><text x="575" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#202c66">CONVERSION</text><text x="575" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#202c66">Onduleur à définir</text><text x="575" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Architecture non choisie</text><path d="M705 248 H820" stroke="#5d67b8" stroke-width="8" fill="none"/><path d="M805 232 L825 248 L805 264" stroke="#5d67b8" stroke-width="8" fill="none"/><rect x="840" y="175" width="280" height="145" rx="18" fill="#e0f5e9" stroke="#26945a" stroke-width="4"/><text x="980" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#14532d">INSTALLATION</text><text x="980" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#14532d">Tableau / charges</text><text x="980" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Raccordement à étudier</text><rect x="445" y="405" width="260" height="125" rx="18" fill="#fff0d6" stroke="#c58a27" stroke-width="4"/><text x="575" y="450" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="#704b0b">STOCKAGE</text><text x="575" y="490" text-anchor="middle" font-family="Arial" font-size="19" fill="#704b0b">Batterie éventuelle</text><path d="M575 320 V400" stroke="#c58a27" stroke-width="7" stroke-dasharray="12 10" fill="none"/><text x="600" y="610" text-anchor="middle" font-family="Arial" font-size="25" font-weight="700" fill="#b42318">DOCUMENT FICTIF · NON EXÉCUTIF</text><text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">Aucune protection, section, liaison ou conformité n’est définie.</text><text x="600" y="682" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">À remplacer par une étude et un schéma validés par un professionnel habilité.</text></svg>';
+  const blob=new Blob([svg],{type:"image/svg+xml"});
+  const doc={id:"alba-demo-synoptique-001",projetId:pid,titre:"Synoptique de principe — hypothèse photovoltaïque",categorie:"Schéma électrique",description:"Schéma pédagogique entièrement fictif pour tester ALBA DOCUMENTS. Il ne définit aucune architecture, protection, section ou conformité et ne peut pas servir à l’exécution.",nomFichier:"synoptique-principe-test.svg",type:blob.type,taille:blob.size,date:Date.parse("2026-12-30T09:00:00Z"),fichier:blob};
+  await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+ }catch(e){console.warn("Document de démonstration non ajouté à ALBA DOCUMENTS",e);}
 }
 function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
 function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
