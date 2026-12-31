@@ -1530,8 +1530,7 @@ function albaPlanInit(){
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
 function albaAccederChantierTest(){
- const p=projets.find(x=>String(x.id)==="ALBA-TEST-001"||x.nom==="TEST NUMÉRO 1");
- if(p){voir(p.id);return;}
+ // L'ouverture relance l'enrichissement idempotent : les éléments manquants sont ajoutés sans écraser les données du laboratoire.
  albaCreerTestNumero1();
 }
 async function albaCreerTestNumero1(){
