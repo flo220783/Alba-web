@@ -1247,11 +1247,19 @@ function alba3DConstruire(host,items){
     if(base+height>roomH+.001)return;
     const rx=(Number(v.position?.x)||0)-cx,rz=(Number(v.position?.y)||0)-cz;
     const px=p.axis==="x"?rx+start+len/2:rx+offset,pz=p.axis==="x"?rz+offset:rz+start+len/2;
-    const geometry=new THREE.BoxGeometry(p.axis==="x"?len:thick,height,p.axis==="x"?thick:len);
+    const shape=new THREE.Shape();shape.moveTo(-len/2,-height/2);shape.lineTo(len/2,-height/2);shape.lineTo(len/2,height/2);shape.lineTo(-len/2,height/2);shape.closePath();
+    (Array.isArray(w.openings)?w.openings:[]).forEach(o=>{
+     const ow=Number(o.width),oh=Number(o.height),op=Number(o.position),sill=Number(o.sill)||0;
+     if(!(ow>0&&oh>0&&Number.isFinite(op)&&op>=0&&op+ow<=len+.001&&sill>=0&&sill+oh<=height+.001))return;
+     const hole=new THREE.Path();const left=-len/2+op,right=left+ow,bottom=-height/2+sill,top=bottom+oh;
+     hole.moveTo(left,bottom);hole.lineTo(left,top);hole.lineTo(right,top);hole.lineTo(right,bottom);hole.closePath();shape.holes.push(hole);
+    });
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:2});
+    geometry.translate(0,0,-thick/2);
     const material=new THREE.MeshPhongMaterial({color:measuredWallColors[w.type]||0xb7c5d1,transparent:true,opacity:.94});
-    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,base+height/2,pz);measuredWallGroup.add(mesh);
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,base+height/2,pz);if(p.axis==="y")mesh.rotation.y=Math.PI/2;measuredWallGroup.add(mesh);
     const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0x24384a}));
-    edge.position.copy(mesh.position);measuredWallGroup.add(edge);
+    edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);measuredWallGroup.add(edge);
    });
   });
   const networkGroup=new THREE.Group();scene.add(networkGroup);
@@ -1343,7 +1351,43 @@ function albaInteriorWallsRender(){
  if(!api){host.textContent="Module de parois indisponible.";return;}
  const report=api.summarizeZone(zone),names={load_bearing:"Mur porteur",partition:"Cloison",lining:"Doublage",technical:"Contre-cloison technique"};
  host.innerHTML='<strong>'+report.totals.count+' paroi(s) · Surface nette '+report.totals.netArea.toFixed(2)+' m²</strong><p class="muted">Surface brute : '+report.totals.grossArea.toFixed(2)+' m² · Ouvertures : '+report.totals.openingsArea.toFixed(2)+' m² · Volume : '+report.totals.volume.toFixed(3)+' m³</p>'+
- (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+ (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallEdit(\''+String(w.id)+'\')">MODIFIER LA PAROI / OUVERTURES</button> <button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+}
+function albaInteriorWallEdit(id){
+ const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
+ if(!zone||!wall)return;
+ const host=document.getElementById("albaInteriorWallSummary"),p=wall.placement||{axis:"x",start:0,offset:0,baseHeight:0};
+ host.insertAdjacentHTML("beforeend",'<div class="notice" id="albaInteriorWallEditor"><strong>MODIFIER · '+echapper(wall.name)+'</strong><div class="form-grid"><div><label>Désignation</label><input id="aweName" value="'+echapper(wall.name)+'"></div><div><label>Type</label><select id="aweType"><option value="load_bearing">Mur porteur</option><option value="partition">Cloison</option><option value="lining">Doublage</option><option value="technical">Contre-cloison technique</option></select></div><div><label>Longueur (m)</label><input id="aweLength" type="number" min=".01" step=".01" value="'+wall.length+'"></div><div><label>Hauteur (m)</label><input id="aweHeight" type="number" min=".01" step=".01" value="'+wall.height+'"></div><div><label>Épaisseur (m)</label><input id="aweThickness" type="number" min=".01" step=".01" value="'+wall.thickness+'"></div><div><label>Matériau</label><input id="aweMaterial" value="'+echapper(wall.material||"")+'"></div><div><label>Orientation</label><select id="aweAxis"><option value="x">Sens X</option><option value="y">Sens Y</option></select></div><div><label>Départ (m)</label><input id="aweStart" type="number" min="0" step=".01" value="'+p.start+'"></div><div><label>Décalage (m)</label><input id="aweOffset" type="number" min="0" step=".01" value="'+p.offset+'"></div><div><label>Hauteur de départ (m)</label><input id="aweBase" type="number" min="0" step=".01" value="'+p.baseHeight+'"></div><div><label>Source</label><select id="aweSource"><option value="measured">Mesuré sur place</option><option value="plan">Issu d'un plan</option><option value="estimated">Estimé</option><option value="to_confirm">À confirmer</option></select></div></div><button type="button" class="primary" onclick="albaInteriorWallSaveEdit(\''+String(wall.id)+'\')">ENREGISTRER LES MODIFICATIONS</button><hr><strong>OUVERTURES DE CETTE PAROI</strong><div id="aweOpeningList"></div><div class="form-grid"><div><label>Type</label><select id="aweOpeningType"><option value="door">Porte</option><option value="window">Fenêtre</option><option value="bay">Baie vitrée</option><option value="roof_window">Fenêtre de toit</option><option value="other">Autre</option></select></div><div><label>Nom</label><input id="aweOpeningName" placeholder="Ex. porte entrée"></div><div><label>Largeur (m)</label><input id="aweOpeningWidth" type="number" min=".01" step=".01"></div><div><label>Hauteur (m)</label><input id="aweOpeningHeight" type="number" min=".01" step=".01"></div><div><label>Position depuis le début (m)</label><input id="aweOpeningPosition" type="number" min="0" step=".01"></div><div><label>Allège / seuil (m)</label><input id="aweOpeningSill" type="number" min="0" step=".01" value="0"></div><div><label>Source</label><select id="aweOpeningSource"><option value="measured">Mesuré sur place</option><option value="plan">Issu d'un plan</option><option value="estimated">Estimé</option><option value="to_confirm">À confirmer</option></select></div></div><button type="button" class="secondary" onclick="albaInteriorOpeningAdd(\''+String(wall.id)+'\')">AJOUTER L'OUVERTURE</button><p class="muted">Une ouverture n'est intégrée à la géométrie 3D que si sa position et ses dimensions tiennent dans la paroi. Vérifie les cotes sur place.</p></div>');
+ document.getElementById("aweType").value=wall.type;document.getElementById("aweAxis").value=p.axis;document.getElementById("aweSource").value=wall.source;albaInteriorOpeningRender(wall);host.querySelector("#albaInteriorWallEditor").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function albaInteriorWallSaveEdit(id){
+ const pid=document.getElementById("visit3dProject").value,zid=document.getElementById("albaInteriorZone").value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),old=(zone?.parois||[]).find(w=>String(w.id)===String(id));if(!old)return;
+ const val=x=>document.getElementById(x).value,number=x=>Number(val(x));
+ const input={...old,name:val("aweName"),type:val("aweType"),length:number("aweLength"),height:number("aweHeight"),thickness:number("aweThickness"),material:val("aweMaterial"),source:val("aweSource"),placement:{axis:val("aweAxis"),start:number("aweStart"),offset:number("aweOffset"),baseHeight:number("aweBase")}};
+ try{
+  const limit=input.placement.axis==="x"?Number(zone.longueur):Number(zone.largeur),cross=input.placement.axis==="x"?Number(zone.largeur):Number(zone.longueur);
+  if(!(input.length>0&&input.height>0&&input.thickness>0&&input.placement.start>=0&&input.placement.offset>=0&&input.placement.baseHeight>=0)||input.placement.start+input.length>limit+.001||input.placement.offset>cross+.001||input.placement.baseHeight+input.height>Number(zone.hauteur)+.001)throw new Error("La paroi dépasse les dimensions connues de la pièce.");
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,input);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dEditHost"),all[pid]);alert("Paroi modifiée et enregistrée.");
+ }catch(e){alert("Modification refusée : "+e.message);}
+}
+function albaInteriorOpeningRender(wall){
+ const host=document.getElementById("aweOpeningList");if(!host)return;
+ host.innerHTML=(wall.openings||[]).map(o=>'<div class="project"><strong>'+echapper(o.name)+'</strong> · '+echapper(o.type)+' · '+o.width+' × '+o.height+' m · position '+(o.position==null?"non définie":o.position+" m")+' · seuil/allège '+o.sill+' m <button type="button" class="danger" onclick="albaInteriorOpeningRemove(\''+String(wall.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></div>').join("")||'<p class="muted">Aucune ouverture enregistrée.</p>';
+}
+function albaInteriorOpeningAdd(id){
+ const pid=document.getElementById("visit3dProject").value,zid=document.getElementById("albaInteriorZone").value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));if(!wall)return;
+ const val=x=>document.getElementById(x).value,opening={type:val("aweOpeningType"),name:val("aweOpeningName"),width:Number(val("aweOpeningWidth")),height:Number(val("aweOpeningHeight")),position:val("aweOpeningPosition")===""?null:Number(val("aweOpeningPosition")),sill:Number(val("aweOpeningSill")),source:val("aweOpeningSource")};
+ try{
+  const api=window.ALBA_VISIT3D_INTERIOR,created=api.createOpening(opening);
+  const updated={...wall,openings:[...(wall.openings||[]),created]};const metrics=api.calculateWall(updated);
+  if(!metrics.openings.find(x=>x.id===created.id)?.valid)throw new Error("L'ouverture dépasse la paroi.");
+  if(metrics.warnings.some(x=>x.includes("chevauchent")))throw new Error("Cette ouverture chevauche une autre ouverture.");
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,updated);albaVisit3DSaveAll(all);albaInteriorOpeningRender((zone.parois||[]).find(w=>String(w.id)===String(id)));albaInteriorWallsRender();alert("Ouverture ajoutée. Le métré net a été recalculé.");
+ }catch(e){alert("Ouverture refusée : "+e.message);}
+}
+function albaInteriorOpeningRemove(wallId,openingId){
+ const pid=document.getElementById("visit3dProject").value,zid=document.getElementById("albaInteriorZone").value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));if(!wall)return;
+ try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,wallId,{...wall,openings:(wall.openings||[]).filter(o=>String(o.id)!==String(openingId))});albaVisit3DSaveAll(all);albaInteriorWallEdit(wallId);albaInteriorWallsRender();}catch(e){alert("Suppression impossible : "+e.message);}
 }
 function albaInteriorWallToCost(id){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
