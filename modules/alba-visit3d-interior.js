@@ -78,6 +78,12 @@
       material: String(input.material || "").trim(),
       level: String(input.level || "Niveau non précisé").trim(),
       source: sourceOf(input.source),
+      placement: input.placement && ["x","y"].includes(input.placement.axis) ? Object.freeze({
+        axis: input.placement.axis,
+        offset: number(input.placement.offset, "Le décalage de paroi"),
+        start: number(input.placement.start, "Le départ de paroi"),
+        baseHeight: number(input.placement.baseHeight == null ? 0 : input.placement.baseHeight, "La hauteur de départ")
+      }) : null,
       openings: Object.freeze((input.openings || []).map(createOpening))
     });
   }
