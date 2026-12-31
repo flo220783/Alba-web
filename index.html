@@ -564,6 +564,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="visit3dNotes">Observations / points à vérifier</label><textarea id="visit3dNotes" rows="2" placeholder="Obstacles, accès, dimensions manquantes, réserves..."></textarea>
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
 <div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
+<div class="visit" id="visit3dLevelsSummary"><strong>NIVEAUX DU BÂTIMENT</strong><p class="muted">Les niveaux seront listés après enregistrement des zones.</p></div>
 <div class="notice" id="albaInteriorWallsPanel"><strong>PAROIS & CLOISONS · MÉTRÉS DÉTAILLÉS</strong>
 <p class="muted">Ajoute les murs, cloisons et doublages à une pièce déjà enregistrée. Les quantités sont calculées à partir des dimensions saisies et restent à vérifier.</p>
 <label for="albaInteriorZone">Pièce concernée</label><select id="albaInteriorZone"><option value="">Enregistre d'abord une pièce</option></select>
@@ -1138,6 +1139,17 @@ function albaVisit3DPreview(){
  const pL=p(.5,0,0),pW=p(1,.5,0),pH=p(1,0,.5);
  host.innerHTML='<svg viewBox="0 0 390 280" role="img" aria-label="Volume 3D indicatif avec ouverture" style="width:100%;max-width:520px;height:auto"><polygon points="'+side+'" fill="#27618a" stroke="#9bc9ec" stroke-width="1.5"/><polygon points="'+front+'" fill="#17476d" stroke="#9bc9ec" stroke-width="1.5"/>'+opening+roofSvg+label(pL[0]-10,pL[1]+24,"L "+L+" m")+label(pW[0]+5,pW[1]+12,"l "+W+" m")+label(pH[0]+8,pH[1],"H "+H+" m")+'<text x="12" y="270" fill="#9bb3ca" font-size="10">Volume indicatif · toiture '+(roof==="flat"?"plate":roof==="mono"?"un pan":"deux pans")+'</text></svg>';
 }
+function albaVisit3DLevelsRender(items){
+ const host=document.getElementById("visit3dLevelsSummary");if(!host)return;
+ const groups=new Map();
+ (Array.isArray(items)?items:[]).forEach(z=>{
+  const name=String(z.niveau||"Rez-de-chaussée"),elevation=Number(z.elevationNiveau)||0;
+  if(!groups.has(name))groups.set(name,{name,elevation,count:0,area:0,zones:[]});
+  const g=groups.get(name);g.count++;g.area+=(Number(z.longueur)>0&&Number(z.largeur)>0?Number(z.longueur)*Number(z.largeur):0);g.zones.push(z.zone||"Zone sans nom");
+ });
+ const rows=[...groups.values()].sort((a,b)=>a.elevation-b.elevation);
+ host.innerHTML='<strong>NIVEAUX DU BÂTIMENT · '+rows.length+'</strong>'+(rows.length?rows.map(g=>'<p><strong>'+echapper(g.name)+'</strong> · altitude '+g.elevation.toFixed(2)+' m · '+g.count+' zone(s) · '+g.area.toFixed(2)+' m² au sol</p><p class="muted">'+g.zones.map(echapper).join(" · ")+'</p>').join(""):'<p class="muted">Les niveaux seront listés après enregistrement des zones.</p>')+'<p class="muted">Les altitudes sont des valeurs saisies ou définies par le professionnel ; elles ne sont pas déduites automatiquement.</p>';
+}
 function albaVisit3DRefresh(){
  alba3DMetresAfficher();
  const sel=document.getElementById("visit3dProject"),list=document.getElementById("visit3dList");if(!sel||!list)return;albaVisit3DPreview();
@@ -1147,6 +1159,7 @@ function albaVisit3DRefresh(){
  albaVisit3DLinkRefresh();
  albaVisit3DLiaisons();
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
+ albaVisit3DLevelsRender(items);
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+'<p><strong>Niveau :</strong> '+echapper(v.niveau||"Rez-de-chaussée")+' · altitude '+(Number(v.elevationNiveau)||0)+' m</p>'+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
  const map=document.getElementById("visit3dBuildingPlan");
  if(map){
