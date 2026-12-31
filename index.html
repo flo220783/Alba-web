@@ -719,6 +719,7 @@ html[data-theme="light"] .alba-photo-card input,html[data-theme="light"] .alba-p
 html[data-theme="light"] .alba-photo-card select{background:#fff!important;color:#203b4d!important;border-color:#cfdee5!important}
 @media(max-width:520px){.alba-photo-card .photo-meta-lot,.alba-photo-card .photo-meta-phase{min-height:46px;font-size:14px}}
 /* ALBA PHOTO → ANOMALY LINK */
+.alba-photo-open{display:flex;flex-direction:column;gap:5px;min-width:0;color:inherit;text-decoration:none}
 .alba-photo-link-action{width:100%;min-height:40px;margin-top:6px;padding:8px;border:1px solid rgba(95,183,218,.35);border-radius:9px;background:rgba(35,137,180,.12);color:#85d5f1;font-size:9px;font-weight:850;letter-spacing:.5px;cursor:pointer}
 .alba-anomaly-photo{display:flex;align-items:center;gap:10px;margin:9px 0;padding:8px;border:1px solid rgba(112,166,193,.22);border-radius:11px;background:rgba(80,137,168,.07)}
 .alba-anomaly-photo img{width:76px;height:66px;object-fit:cover;border-radius:7px}
@@ -3070,7 +3071,7 @@ z.innerHTML=`
 <p class="muted">Chantier : ${echapper(p.nom)}</p>
 ${Object.entries(labels).map(([k,l])=>`<p class="muted"><strong>${l} :</strong><br>${echapper(v[k]||"Non renseigné").replace(/\n/g,"<br>")}</p>`).join("")}
 <div class="section-title">PHOTOGRAPHIES DE LA VISITE (${(v.photos||[]).length})</div>
-<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<a class="alba-photo-view" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}<button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${vid},${i})">＋ CRÉER UNE OBSERVATION</button></a>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
+<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<div class="alba-photo-view"><a class="alba-photo-open" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a><button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${vid},${i})">＋ CRÉER UNE OBSERVATION</button></div>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
 <div class="actions">
 <button class="secondary" onclick="editerVisite(${pid},${vid})">MODIFIER</button>
 <button class="danger" onclick="supprimerVisite(${pid},${vid})">SUPPRIMER</button>
