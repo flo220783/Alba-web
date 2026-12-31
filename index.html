@@ -1184,29 +1184,29 @@ function alba3DConstruire(host,items){
   const maxX=Math.max(...valid.map(v=>(Number(v.position?.x)||0)+Number(v.longueur))),maxZ=Math.max(...valid.map(v=>(Number(v.position?.y)||0)+Number(v.largeur)));
   const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2,wallGroup=new THREE.Group(),roofGroup=new THREE.Group(),floorGroup=new THREE.Group();scene.add(floorGroup,wallGroup,roofGroup);
   const seen=new Set(),wallMat=new THREE.MeshPhongMaterial({color:0x78a9c8,transparent:true,opacity:.32,side:THREE.DoubleSide});
-  function addWall(a,b,h,openings){
+  function addWall(a,b,h,openings,levelBase){
    const key=[a,b].map(p=>p.map(n=>Math.round(n*100)/100).join(",")).sort().join("|")+"|"+Math.round(h*100)/100;
    if(seen.has(key))return;seen.add(key);
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);
-   const place=(start,end,bottom,top)=>{const ww=end-start,hh=top-bottom;if(ww<=.015||hh<=.015)return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.09),wallMat);mesh.position.set(a[0]+dx*((start+end)/2)/len,(bottom+top)/2,a[1]+dz*((start+end)/2)/len);mesh.rotation.y=angle;wallGroup.add(mesh);const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(ww,hh,.09)),new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:.8}));edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);wallGroup.add(edge);};
+   const place=(start,end,bottom,top)=>{const ww=end-start,hh=top-bottom;if(ww<=.015||hh<=.015)return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.09),wallMat);mesh.position.set(a[0]+dx*((start+end)/2)/len,levelBase+(bottom+top)/2,a[1]+dz*((start+end)/2)/len);mesh.rotation.y=angle;wallGroup.add(mesh);const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(ww,hh,.09)),new THREE.LineBasicMaterial({color:0xb8d9ef,transparent:true,opacity:.8}));edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);wallGroup.add(edge);};
    const list=(Array.isArray(openings)?openings:openings?[openings]:[]).filter(o=>o&&o.type!=="none").map(o=>{const width=Math.min(len,Math.max(0,Number(o.largeur)||0)),start=Math.min(len-width,Math.max(0,Number(o.position)||0)),bottom=o.type==="door"?0:Math.min(h-.1,Math.max(.15,Number(o.appui)||.9)),top=Math.min(h, bottom+Math.max(.1,Number(o.hauteur)||1.2));return {start,end:start+width,bottom,top,o};}).filter(o=>o.end>o.start&&o.top>o.bottom).sort((x,y)=>x.start-y.start);
    let cursor=0;
-   list.forEach(o=>{if(o.start<cursor)return;place(cursor,o.start,0,h);place(o.start,o.end,0,o.bottom);place(o.start,o.end,o.top,h);const width=o.end-o.start,pane=new THREE.Mesh(new THREE.PlaneGeometry(width,o.top-o.bottom),new THREE.MeshPhongMaterial({color:o.o.type==="door"?0x76543b:0x8bd8f5,transparent:true,opacity:o.o.type==="door"?.72:.48,side:THREE.DoubleSide}));pane.position.set(a[0]+dx*((o.start+o.end)/2)/len,(o.bottom+o.top)/2,a[1]+dz*((o.start+o.end)/2)/len);pane.rotation.y=angle;wallGroup.add(pane);cursor=o.end;});
+   list.forEach(o=>{if(o.start<cursor)return;place(cursor,o.start,0,h);place(o.start,o.end,0,o.bottom);place(o.start,o.end,o.top,h);const width=o.end-o.start,pane=new THREE.Mesh(new THREE.PlaneGeometry(width,o.top-o.bottom),new THREE.MeshPhongMaterial({color:o.o.type==="door"?0x76543b:0x8bd8f5,transparent:true,opacity:o.o.type==="door"?.72:.48,side:THREE.DoubleSide}));pane.position.set(a[0]+dx*((o.start+o.end)/2)/len,levelBase+(o.bottom+o.top)/2,a[1]+dz*((o.start+o.end)/2)/len);pane.rotation.y=angle;wallGroup.add(pane);cursor=o.end;});
    place(cursor,len,0,h);
   }
   valid.forEach((v,i)=>{
-   const x=(Number(v.position?.x)||0)-cx,z=(Number(v.position?.y)||0)-cz,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur),rise=Math.max(0,Number(v.surelevation)||0),roof=v.toiture||"flat";
-   const floor=new THREE.Mesh(new THREE.BoxGeometry(l,.08,w),new THREE.MeshPhongMaterial({color:[0x2879a8,0x328c9b,0x526fa6,0x9a7848][i%4],transparent:true,opacity:.72}));floor.position.set(x+l/2,.02,z+w/2);floorGroup.add(floor);
+   const x=(Number(v.position?.x)||0)-cx,z=(Number(v.position?.y)||0)-cz,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur),rise=Math.max(0,Number(v.surelevation)||0),roof=v.toiture||"flat",levelBase=Number(v.elevationNiveau)||0;
+   const floor=new THREE.Mesh(new THREE.BoxGeometry(l,.08,w),new THREE.MeshPhongMaterial({color:[0x2879a8,0x328c9b,0x526fa6,0x9a7848][i%4],transparent:true,opacity:.72}));floor.position.set(x+l/2,levelBase+.02,z+w/2);floorGroup.add(floor);
    const openings=Array.isArray(v.ouvertures)&&v.ouvertures.length?v.ouvertures:(v.ouverture?[v.ouverture]:[]),frontOps=openings.filter(o=>o.mur==="front"),sideOps=openings.filter(o=>o.mur==="side");
-   addWall([x,z],[x+l,z],h,frontOps);addWall([x+l,z],[x+l,z+w],h,sideOps);addWall([x+l,z+w],[x,z+w],h,[]);addWall([x,z+w],[x,z],h,[]);
+   addWall([x,z],[x+l,z],h,frontOps,levelBase);addWall([x+l,z],[x+l,z+w],h,sideOps,levelBase);addWall([x+l,z+w],[x,z+w],h,[],levelBase);addWall([x,z+w],[x,z],h,[],levelBase);
    const mat=new THREE.MeshPhongMaterial({color:0x397da8,side:THREE.DoubleSide,transparent:true,opacity:.78});
-   const V=(a,b,c)=>new THREE.Vector3(a,b,c),face=pts=>{const g=new THREE.BufferGeometry();g.setFromPoints(pts);g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();roofGroup.add(new THREE.Mesh(g,mat));};
+   const V=(a,b,c)=>new THREE.Vector3(a,b+levelBase,c),face=pts=>{const g=new THREE.BufferGeometry();g.setFromPoints(pts);g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();roofGroup.add(new THREE.Mesh(g,mat));};
    if(roof==="gable"){const ridge=z+w/2,peak=h+rise;face([V(x,h,z),V(x+l,h,z),V(x+l,peak,ridge),V(x,peak,ridge)]);face([V(x,peak,ridge),V(x+l,peak,ridge),V(x+l,h,z+w),V(x,h,z+w)]);}
    else if(roof==="mono")face([V(x,h,z),V(x+l,h,z),V(x+l,h+rise,z+w),V(x,h+rise,z+w)]);
    else face([V(x,h,z),V(x+l,h,z),V(x+l,h,z+w),V(x,h,z+w)]);
    openings.filter(o=>o.type==="velux"&&o.mur==="roof").forEach(op=>{const ww=Math.min(l-.1,Math.max(.2,Number(op.largeur)||.9)),dd=Math.min(w-.1,Math.max(.2,Number(op.hauteur)||.9)),px=x+Math.min(l-ww-.05,Math.max(.05,Number(op.position)||0))+ww/2,pz=z+w*.5;const pane=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),new THREE.MeshPhongMaterial({color:0x9be2ff,transparent:true,opacity:.95,side:THREE.DoubleSide,emissive:0x17415a}));pane.rotation.x=-Math.PI/2;pane.position.set(px,h+rise+.025,pz);roofGroup.add(pane);});
    const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
-   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,h+rise+.65,z+w/2);labelGroup.add(sprite);
+   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,levelBase+h+rise+.65,z+w/2);labelGroup.add(sprite);
   });
   const interiorGroup=new THREE.Group(),partitionGroup=new THREE.Group(),measuredWallGroup=new THREE.Group();scene.add(interiorGroup,partitionGroup,measuredWallGroup);
   const relationMaterials={
@@ -1214,11 +1214,11 @@ function alba3DConstruire(host,items){
    partition:new THREE.MeshPhongMaterial({color:0xd9c7a2,transparent:true,opacity:.9})
   };
   const relationEdges=new THREE.LineBasicMaterial({color:0x263b4b});
-  const rects=valid.map(v=>({v,id:String(v.id),x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,l:Number(v.longueur),w:Number(v.largeur),h:Number(v.hauteur)}));
+  const rects=valid.map(v=>({v,id:String(v.id),x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,l:Number(v.longueur),w:Number(v.largeur),h:Number(v.hauteur),levelBase:Number(v.elevationNiveau)||0}));
   for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
    const A=rects[i],B=rects[j],kind=A.v.relations?.[B.id]||B.v.relations?.[A.id]||"unknown";
    if(!["wall","partition","opening","passage"].includes(kind))continue;
-   const overlapX=Math.min(A.x+A.l,B.x+B.l)-Math.max(A.x,B.x),overlapY=Math.min(A.y+A.w,B.y+B.w)-Math.max(A.y,B.y),height=Math.min(A.h,B.h);
+   if(Math.abs(A.levelBase-B.levelBase)>.01)continue;const overlapX=Math.min(A.x+A.l,B.x+B.l)-Math.max(A.x,B.x),overlapY=Math.min(A.y+A.w,B.y+B.w)-Math.max(A.y,B.y),height=Math.min(A.h,B.h);
    if(height<=0)continue;
    let px,pz,length,alongX;
    if(overlapY>.15&&(Math.abs(A.x+A.l-B.x)<=.15||Math.abs(B.x+B.l-A.x)<=.15)){
@@ -1230,7 +1230,7 @@ function alba3DConstruire(host,items){
    const addPart=(offset,partLength,bottom,top)=>{
     if(partLength<=.015||top-bottom<=.015)return;
     const geometry=new THREE.BoxGeometry(alongX?partLength:thickness,top-bottom,alongX?thickness:partLength),mesh=new THREE.Mesh(geometry,relationMaterials[kind==="opening"||kind==="passage"?"partition":kind]);
-    mesh.position.set(px+(alongX?offset:0),bottom+(top-bottom)/2,pz+(alongX?0:offset));const targetGroup=kind==="partition"?partitionGroup:interiorGroup;targetGroup.add(mesh);
+    mesh.position.set(px+(alongX?offset:0),A.levelBase+bottom+(top-bottom)/2,pz+(alongX?0:offset));const targetGroup=kind==="partition"?partitionGroup:interiorGroup;targetGroup.add(mesh);
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);targetGroup.add(edges);
    };
    if(openingWidth>0){
@@ -1259,7 +1259,7 @@ function alba3DConstruire(host,items){
     const geometry=new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:2});
     geometry.translate(0,0,-thick/2);
     const material=new THREE.MeshPhongMaterial({color:measuredWallColors[w.type]||0xb7c5d1,transparent:true,opacity:.94});
-    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,base+height/2,pz);if(p.axis==="y")mesh.rotation.y=Math.PI/2;measuredWallGroup.add(mesh);
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,(Number(v.elevationNiveau)||0)+base+height/2,pz);if(p.axis==="y")mesh.rotation.y=Math.PI/2;measuredWallGroup.add(mesh);
     const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0x24384a}));
     edge.position.copy(mesh.position);edge.rotation.copy(mesh.rotation);measuredWallGroup.add(edge);
    });
@@ -1270,7 +1270,7 @@ function alba3DConstruire(host,items){
    (Array.isArray(v.reseaux)?v.reseaux:[]).forEach(net=>{
     const x=Number(v.position?.x)||0,z=Number(v.position?.y)||0,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur);
     const x1=Math.max(0,Math.min(l,Number(net.x1)||0)),z1=Math.max(0,Math.min(w,Number(net.z1)||0)),x2=Math.max(0,Math.min(l,Number(net.x2)||0)),z2=Math.max(0,Math.min(w,Number(net.z2)||0)),y=Math.max(.1,Math.min(h,Number(net.hauteur)||1.2));
-    const points=[new THREE.Vector3(x1-cx,y,z1-cz),new THREE.Vector3(x2-cx,y,z2-cz)];
+    const points=[new THREE.Vector3(x1-cx,(Number(v.elevationNiveau)||0)+y,z1-cz),new THREE.Vector3(x2-cx,(Number(v.elevationNiveau)||0)+y,z2-cz)];
     const color=networkColors[net.type]||0xffffff,material=new THREE.LineBasicMaterial({color,linewidth:3});
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material);networkGroup.add(line);
     const dot=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color}));dot.position.copy(points[0]);networkGroup.add(dot);
