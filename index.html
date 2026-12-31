@@ -727,6 +727,28 @@ html[data-theme="light"] .alba-photo-card select{background:#fff!important;color
 html[data-theme="light"] .alba-photo-link-action{background:#eaf5f9;border-color:#c5e1eb;color:#176e91}
 html[data-theme="light"] .alba-anomaly-photo{background:#f5f9fb;border-color:#d6e4ea}
 @media(max-width:520px){.alba-photo-link-action{min-height:44px;font-size:10px}.alba-anomaly-photo img{width:86px;height:74px}}
+/* ALBA PHOTO TIMELINE — mobile-first visual history */
+.alba-photo-timeline{margin:14px 0;padding:13px;border:1px solid rgba(112,166,193,.25);border-radius:16px;background:rgba(70,130,165,.055)}
+.alba-timeline-group{margin:12px 0;padding:11px;border:1px solid rgba(112,166,193,.18);border-radius:13px;background:rgba(80,137,168,.045)}
+.alba-timeline-group-title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:10px;font-size:12px}
+.alba-timeline-group-title span{font-size:10px;color:#8eb4c7}
+.alba-photo-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.alba-photo-comparison>div{min-width:0}
+.alba-phase-tag{display:inline-block;margin:0 0 7px;padding:4px 7px;border-radius:6px;background:rgba(50,150,190,.13);color:#85cde8;font-size:9px;font-weight:850;letter-spacing:.7px}
+.alba-timeline-sequence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
+.alba-timeline-photo{min-width:0;overflow:hidden;border:1px solid rgba(112,166,193,.2);border-radius:11px;background:rgba(70,130,165,.07)}
+.alba-timeline-photo>img{display:block;width:100%;height:118px;object-fit:cover;background:#102d45}
+.alba-timeline-meta{padding:8px;display:flex;flex-direction:column;gap:4px}
+.alba-timeline-meta>span{font-size:9px;color:#86cce7;font-weight:850;text-transform:uppercase}
+.alba-timeline-meta strong{font-size:10px}
+.alba-timeline-meta small{font-size:9px;color:#9eb4c3}
+.alba-timeline-meta p{font-size:10px;line-height:1.4;margin:3px 0}
+.alba-timeline-meta .alba-photo-link-action{font-size:8px;padding:6px;min-height:36px}
+html[data-theme="light"] .alba-photo-timeline,html[data-theme="light"] .alba-timeline-group{background:#f6fafc;border-color:#d6e4ea}
+html[data-theme="light"] .alba-timeline-photo{background:#fff;border-color:#d6e4ea}
+html[data-theme="light"] .alba-timeline-group-title span,html[data-theme="light"] .alba-timeline-meta small{color:#607b8b}
+html[data-theme="light"] .alba-phase-tag{background:#e5f3f8;color:#176f93}
+@media(max-width:390px){.alba-photo-comparison{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.alba-timeline-photo>img{height:94px}.alba-timeline-meta{padding:6px}.alba-timeline-meta strong{font-size:9px}.alba-timeline-meta .alba-photo-link-action{font-size:7px;letter-spacing:0}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -2687,6 +2709,7 @@ ${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><d
 ${p.journal.length?p.journal.slice().sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0)).map(e=>`<div class="visit"><div class="section-heading"><strong>${echapper(e.action||e.texte||"Événement")}</strong><span class="status">${echapper(e.type||"Historique")}</span></div><small class="muted">${echapper(e.date||"Date non renseignée")}${e.acteur&&e.acteur!=="Non renseigné"?" · "+echapper(e.acteur):""}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
 <div class="section-title" id="albaDossierVisits">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
+${albaRendreChronologiePhotos(p)}
 <div class="section-title" id="albaDossierDocuments">DOCUMENTS DU CHANTIER</div>
 <button class="primary" onclick="formulaireDocument(${p.id})">+ AJOUTER UN DOCUMENT</button>
 <div id="documentsChantier" class="muted">Chargement des documents...</div>
@@ -2711,6 +2734,50 @@ afficherDocuments(id);
 albaChargerPiecesObservation(id);
 albaChargerPhotosObservation(id);
 z.scrollIntoView({behavior:"smooth"});
+}
+function albaPhotoTimelineData(p){
+ const rows=[];
+ (p.visites||[]).forEach(v=>(v.photos||[]).forEach((src,index)=>{
+  const m=(v.photoMeta||[])[index]||{};
+  rows.push({src,index,visiteId:v.id,date:v.date||"",technicien:v.technicien||"",zone:m.zone||"Emplacement non précisé",lot:m.lot||"Métier non précisé",phase:m.phase||"Visite / diagnostic",description:m.description||""});
+ }));
+ return rows.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+function albaRendreChronologiePhotos(p){
+ const photos=albaPhotoTimelineData(p);
+ return `<section class="alba-photo-timeline" id="albaPhotoTimeline">
+ <div class="section-heading"><strong>ALBA PHOTO · CHRONOLOGIE DU CHANTIER</strong><span class="status">${photos.length} photo(s)</span></div>
+ <p class="muted">Retrouve les photos par zone, métier et étape. Les comparaisons rapprochent les emplacements renseignés de façon identique ; elles ne certifient pas la qualité des travaux.</p>
+ <label for="albaPhotoTimelineSearch">Rechercher une zone ou un métier</label>
+ <input id="albaPhotoTimelineSearch" type="search" placeholder="Ex. : pan sud, couverture, tableau..." oninput="albaActualiserChronologiePhotos(${p.id})">
+ <div id="albaPhotoTimelineResults">${albaRendrePhotosTimelineResultats(p.id,"")}</div>
+ </section>`;
+}
+function albaRendrePhotosTimelineResultats(pid,recherche=""){
+ const p=projets.find(x=>String(x.id)===String(pid));if(!p)return "";
+ const photos=albaPhotoTimelineData(p);
+ const q=String(recherche||"").trim().toLocaleLowerCase("fr");
+ const filtres=photos.filter(x=>[x.zone,x.lot,x.phase,x.description,x.date].join(" ").toLocaleLowerCase("fr").includes(q));
+ if(!filtres.length)return '<div class="empty">Aucune photo ne correspond à cette recherche.</div>';
+ const cle=x=>(x.zone+"|"+x.lot).toLocaleLowerCase("fr");
+ const groupes=new Map();
+ filtres.forEach(x=>{if(!groupes.has(cle(x)))groupes.set(cle(x),[]);groupes.get(cle(x)).push(x);});
+ const cartes=items=>items.map(x=>`<article class="alba-timeline-photo">
+  <img src="${echapper(x.src)}" alt="Photo de ${echapper(x.zone)}">
+  <div class="alba-timeline-meta"><span>${echapper(x.phase)}</span><strong>${echapper(x.date||"Date non renseignée")}</strong><small>${echapper(x.technicien||"Technicien non renseigné")}</small>${x.description?`<p>${echapper(x.description)}</p>`:""}<button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${x.visiteId},${x.index})">＋ CRÉER UNE OBSERVATION</button></div>
+ </article>`).join("");
+ return Array.from(groupes.entries()).map(([key,items])=>{
+  const avant=items.filter(x=>x.phase==="Avant"),apres=items.filter(x=>x.phase==="Après");
+  const comparables=avant.length&&apres.length;
+  return `<div class="alba-timeline-group"><div class="alba-timeline-group-title"><strong>${echapper(items[0].zone)}</strong><span>${echapper(items[0].lot)}</span></div>
+  ${comparables?`<div class="alba-photo-comparison"><div><span class="alba-phase-tag">AVANT</span>${cartes(avant)}</div><div><span class="alba-phase-tag">APRÈS</span>${cartes(apres)}</div></div>`:""}
+  <div class="alba-timeline-sequence">${cartes(items.filter(x=>!comparables||(!avant.includes(x)&&!apres.includes(x))))}${comparables?'<p class="muted">Comparaison avant / après affichée ci-dessus. Les autres étapes restent dans la chronologie.</p>':""}</div>
+  </div>`;
+ }).join("");
+}
+function albaActualiserChronologiePhotos(pid){
+ const cible=document.getElementById("albaPhotoTimelineResults");if(!cible)return;
+ cible.innerHTML=albaRendrePhotosTimelineResultats(pid,document.getElementById("albaPhotoTimelineSearch")?.value||"");
 }
 function albaEtatParcours(p){
  const plans=albaPlanLoadAll(),releves=albaVisit3DLoadAll();
