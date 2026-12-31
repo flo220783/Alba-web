@@ -611,13 +611,41 @@ html[data-theme="light"] .alba-principle-row{background:#edf6f9;border-color:#d4
 html[data-theme="light"] .alba-principle-row b{color:#24536a}
 html[data-theme="light"] .alba-principle-row small{color:#607b89}
 
+
+/* ALBA MOBILE-FIRST NAVIGATION v1 */
+.main-nav{align-items:center}
+.main-nav .nav-icon{display:block;margin:0 auto 4px;font-size:19px;line-height:1.1}
+.main-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px}
+.main-nav .nav-create{flex:0 0 58px;width:58px;min-width:58px;height:58px;margin:-17px 4px 0;padding:0;border:1px solid #6cc9e8;border-radius:19px;background:linear-gradient(145deg,#35a9d0,#12658f);box-shadow:0 8px 20px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.28);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer}
+.main-nav .nav-create>span{font-size:29px;font-weight:300;line-height:1}
+.main-nav .nav-create small{font-size:8px;font-weight:850;letter-spacing:.7px;line-height:1.2}
+.main-nav .nav-create:active{transform:translateY(1px);filter:brightness(.94)}
+.main-nav .nav-create:focus-visible{outline:3px solid #9de8ff;outline-offset:3px}
+html[data-theme="light"] .main-nav{background:rgba(255,255,255,.96);border-color:#d5e1e7;box-shadow:0 -8px 24px rgba(29,55,72,.10)}
+html[data-theme="light"] .main-nav a{background:#f2f6f8;border-color:#dce5e9;color:#526b7b}
+html[data-theme="light"] .main-nav a:first-child{background:#e2f2f8;border-color:#afd2e0;color:#176b8d}
+html[data-theme="light"] .main-nav .nav-create{background:linear-gradient(145deg,#36a9d5,#167da8);border-color:#77c7e2;color:#fff;box-shadow:0 7px 17px rgba(26,104,139,.24)}
+@media(max-width:520px){
+ .main-nav{display:grid;grid-template-columns:1fr 1fr 62px 1fr 1fr;align-items:end;gap:5px;padding:7px 9px calc(7px + env(safe-area-inset-bottom))}
+ .main-nav a{min-width:0;min-height:48px;padding:5px 2px 3px;border-radius:11px}
+ .main-nav a .nav-icon{font-size:20px;margin-bottom:2px}
+ .main-nav a span:last-child{font-size:9px;line-height:1.1}
+ .main-nav .nav-create{justify-self:center;align-self:center;margin:-18px 0 0;width:54px;min-width:54px;height:54px;border-radius:18px}
+ main{padding-bottom:112px}
+}
+@media(max-width:360px){
+ .main-nav{grid-template-columns:1fr 1fr 56px 1fr 1fr;gap:3px;padding-left:6px;padding-right:6px}
+ .main-nav a span:last-child{font-size:8px}
+ .main-nav .nav-create{width:50px;min-width:50px;height:50px}
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tools"><button type="button" class="theme-switch" id="albaThemeToggle" aria-label="Activer le thème clair" title="Changer de thème"><span class="theme-switch-icon" aria-hidden="true">☼</span><span id="albaThemeLabel">Mode clair</span></button><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-visit3d"><span class="nav-icon">◇</span><span>Terrain</span></a><a href="#alba-plan"><span class="nav-icon">⌗</span><span>Conception</span></a><a href="#espaces"><span class="nav-icon">＋</span><span>Plus</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon" aria-hidden="true">▦</span><span>Chantiers</span></a><button type="button" class="nav-create" onclick="nouveauProjet()" aria-label="Créer un chantier" title="Créer un chantier"><span aria-hidden="true">＋</span><small>Créer</small></button><a href="#alba-visit3d"><span class="nav-icon" aria-hidden="true">⌖</span><span>Terrain</span></a><a href="#espaces"><span class="nav-icon" aria-hidden="true">◫</span><span>Outils</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
