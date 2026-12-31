@@ -1206,7 +1206,7 @@ function alba3DConstruire(host,items){
    const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,h+rise+.65,z+w/2);labelGroup.add(sprite);
   });
-  const interiorGroup=new THREE.Group(),partitionGroup=new THREE.Group();scene.add(interiorGroup,partitionGroup);
+  const interiorGroup=new THREE.Group(),partitionGroup=new THREE.Group(),measuredWallGroup=new THREE.Group();scene.add(interiorGroup,partitionGroup,measuredWallGroup);
   const relationMaterials={
    wall:new THREE.MeshPhongMaterial({color:0x9bb7c8,transparent:true,opacity:.88}),
    partition:new THREE.MeshPhongMaterial({color:0xd9c7a2,transparent:true,opacity:.9})
@@ -1235,6 +1235,25 @@ function alba3DConstruire(host,items){
     const sideLength=(length-openingWidth)/2;addPart(-openingWidth/2-sideLength/2,sideLength,0,height);addPart(0,openingWidth,height-.12,height);addPart(openingWidth/2+sideLength/2,sideLength,0,height);
    }else addPart(-length/2,length,0,height);
   }
+  /* Parois saisies et implantées explicitement dans chaque pièce */
+  const measuredWallColors={load_bearing:0x8799a8,partition:0xd9c7a2,lining:0x75b7c8,technical:0xc39bda};
+  valid.forEach(v=>{
+   (Array.isArray(v.parois)?v.parois:[]).forEach(w=>{
+    const p=w.placement;if(!p||!["x","y"].includes(p.axis))return;
+    const len=Number(w.length),height=Number(w.height),thick=Number(w.thickness),start=Number(p.start),offset=Number(p.offset),base=Number(p.baseHeight)||0;
+    if(!(len>0&&height>0&&thick>0&&start>=0&&offset>=0&&base>=0))return;
+    const roomL=Number(v.longueur),roomW=Number(v.largeur),roomH=Number(v.hauteur);
+    if(p.axis==="x"?(start+len>roomL+.001||offset>roomW+.001):(start+len>roomW+.001||offset>roomL+.001))return;
+    if(base+height>roomH+.001)return;
+    const rx=(Number(v.position?.x)||0)-cx,rz=(Number(v.position?.y)||0)-cz;
+    const px=p.axis==="x"?rx+start+len/2:rx+offset,pz=p.axis==="x"?rz+offset:rz+start+len/2;
+    const geometry=new THREE.BoxGeometry(p.axis==="x"?len:thick,height,p.axis==="x"?thick:len);
+    const material=new THREE.MeshPhongMaterial({color:measuredWallColors[w.type]||0xb7c5d1,transparent:true,opacity:.94});
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,base+height/2,pz);measuredWallGroup.add(mesh);
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0x24384a}));
+    edge.position.copy(mesh.position);measuredWallGroup.add(edge);
+   });
+  });
   const networkGroup=new THREE.Group();scene.add(networkGroup);
   const networkColors={electricite:0xff4545,plomberie:0x268cff,ventilation:0x32b878,chauffage:0xff9d32,solaire:0xffd447};
   valid.forEach(v=>{
@@ -1261,7 +1280,7 @@ function alba3DConstruire(host,items){
   const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
   let frame=0;const render=()=>{if(!renderer.domElement.isConnected){cancelAnimationFrame(frame);observer.disconnect();return;}frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera);};render();
   let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true,labelsOn=true,networksOn=true;host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
-  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
+  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
   host.querySelector("#alba3DNetworks").onclick=e=>{networksOn=!networksOn;networkGroup.visible=networksOn;e.currentTarget.textContent=networksOn?"MASQUER LES RÉSEAUX":"AFFICHER LES RÉSEAUX";};
   host.querySelector("#alba3DLabels").onclick=e=>{labelsOn=!labelsOn;labelGroup.visible=labelsOn;e.currentTarget.textContent=labelsOn?"MASQUER LES NOMS":"AFFICHER LES NOMS";};
