@@ -2850,6 +2850,9 @@ function formulaireDocument(pid){
   <label>Titre du document *</label><input id="docTitre" required placeholder="Ex : Plan de toiture, devis, fiche technique...">
   <label>Catégorie</label><select id="docCategorie"><option>Plan</option><option>PDF / dossier technique</option><option>Photo</option><option>Notice fabricant</option><option>Rapport K2 Base</option><option>Plan de montage K2</option><option>Notice K2 Systems</option><option>Devis / facture</option><option>Schéma électrique</option><option>Autre</option></select>
   <label>Description / commentaire</label><textarea id="docDescription" placeholder="Informations utiles sur cette pièce..."></textarea>
+  <label>Métier / lot concerné</label><select id="docLot"><option value="Général">Général / multi-métiers</option><option>Photovoltaïque</option><option>Électricité</option><option>Couverture / étanchéité</option><option>Charpente / structure</option><option>Maçonnerie</option><option>Plomberie</option><option>Menuiserie</option><option>Isolation / plaquisterie</option><option>Peinture / finitions</option><option>Terrassement / VRD</option><option>Paysagisme</option><option>Autre</option></select>
+  <label>Origine de la pièce</label><select id="docOrigine"><option value="chantier">Relevé / document du chantier</option><option value="client">Transmis par le client</option><option value="fabricant">Fabricant / fournisseur</option><option value="bureau_etudes">Bureau études / calcul</option><option value="entreprise">Entreprise / sous-traitant</option><option value="administratif">Administratif / réglementaire</option><option value="autre">Autre / non précisé</option></select>
+  <label>Date portée sur le document (facultatif)</label><input id="docDatePiece" type="date">
   <label>Référence / version du document (facultatif)</label><input id="docReference" maxlength="160" placeholder="Ex. : K2 Base · projet · version de notice">
   <label>État de vérification</label><select id="docVerification"><option value="a_verifier">À examiner</option><option value="consulte">Consulté par le professionnel</option><option value="valide">Référence validée par le professionnel</option></select>
   <div class="notice">ALBA conserve la pièce et son contexte. Le statut de vérification est déclaré par le professionnel ; il ne signifie pas que le contenu a été contrôlé automatiquement.</div>
@@ -2867,7 +2870,7 @@ async function enregistrerDocument(e,pid){
  if(!file)return;
  if(file.size>15*1024*1024){alert("Le fichier dépasse la limite de 15 Mo.");return;}
  if(!(file.type==="application/pdf"||file.type.startsWith("image/"))){alert("Format non pris en charge. Choisis un PDF ou une image.");return;}
- const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
+ const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),lot:document.getElementById("docLot").value,origine:document.getElementById("docOrigine").value,datePiece:document.getElementById("docDatePiece").value,reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
  const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
  try{
   const db=await ouvrirBaseDocuments();
@@ -2896,12 +2899,13 @@ async function afficherDocuments(pid){
 function filtrerDocuments(pid){
  const recherche=(document.getElementById("rechercheDocuments")?.value||"").toLocaleLowerCase("fr");
  const categorie=document.getElementById("filtreCategorieDocuments")?.value||"";
- const docs=albaDocsCourants.filter(d=>(!categorie||d.categorie===categorie)&&[d.titre,d.nomFichier,d.description,d.categorie].join(" ").toLocaleLowerCase("fr").includes(recherche));
+ const docs=albaDocsCourants.filter(d=>(!categorie||d.categorie===categorie)&&[d.titre,d.nomFichier,d.description,d.categorie,d.reference,d.lot,d.origine,d.datePiece].join(" ").toLocaleLowerCase("fr").includes(recherche));
  const z=document.getElementById("listeDocuments");if(!z)return;
  if(!docs.length){z.innerHTML='<div class="empty">Aucun document ne correspond à la recherche.</div>';return;}
  z.innerHTML=docs.map(d=>`
   <div class="visit">
    <strong>${echapper(d.titre)}</strong><div class="muted">${echapper(d.categorie)} · ${echapper(d.nomFichier)} · ${(d.taille/1024/1024).toFixed(2)} Mo</div>
+   <div class="muted">${d.lot?"Lot : "+echapper(d.lot)+" · ":""}Origine : ${echapper(({chantier:"Chantier",client:"Client",fabricant:"Fabricant / fournisseur",bureau_etudes:"Bureau études",entreprise:"Entreprise / sous-traitant",administratif:"Administratif / réglementaire",autre:"Autre"})[d.origine]||"Non précisée")}${d.datePiece?" · Date pièce : "+echapper(d.datePiece):""}</div>
    <div class="muted">${d.reference?"Référence : "+echapper(d.reference)+" · ":""}Vérification : ${echapper(d.verification||"a_verifier")}</div>
    <div class="muted">${echapper(d.description||"Aucune description")}</div>
    <div class="actions"><button class="secondary" onclick="apercuDocument('${d.id}')">APERÇU</button><button class="secondary" onclick="telechargerDocument('${d.id}')">TÉLÉCHARGER</button><button class="danger" onclick="supprimerDocument('${d.id}',${pid})">SUPPRIMER</button></div>
