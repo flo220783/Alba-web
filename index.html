@@ -862,6 +862,14 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-wizard-trades #albaChantierMetiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .alba-wizard-trades #albaChantierMetiers label{display:flex;align-items:center;gap:6px;margin:0;padding:8px;border:1px solid var(--border);border-radius:9px}
 .alba-wizard-controls{display:flex;gap:9px}.alba-wizard-controls button{flex:1;min-height:48px}
+
+/* ALBA · prochaine action claire dans le dossier */
+.alba-next-action{display:grid;gap:12px;margin:14px 0;padding:17px;border:1px solid #34749a;border-radius:16px;background:linear-gradient(125deg,#102f49,#0b2236);color:#eef8ff}
+.alba-next-action .hero-kicker{color:#8edbff;font-size:10px;letter-spacing:1.2px;font-weight:800}
+.alba-next-action h3{margin:5px 0;font-size:19px;color:#f2f9ff}
+.alba-next-action p{margin:0;color:#bdd1df;font-size:13px;line-height:1.5}
+.alba-next-action button{width:100%;min-height:47px;display:flex;align-items:center;justify-content:center;gap:10px}
+@media(min-width:700px){.alba-next-action{grid-template-columns:1fr auto;align-items:center}.alba-next-action button{width:auto;min-width:190px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1465,6 +1473,7 @@ document.getElementById("formulaire").classList.add("hidden");edition=null;
 }
 document.getElementById("projectForm").addEventListener("submit",e=>{
 e.preventDefault();
+const nouveau=!edition;
 const ancien=edition?projets.find(p=>p.id===edition):null;
 const p={
 id:edition||Date.now(),
@@ -1487,7 +1496,8 @@ if(edition){
 const i=projets.findIndex(x=>x.id===edition);
 if(i!==-1)projets[i]=p;
 }else projets.unshift(p);
-fermerForm();sauvegarder();
+fermerForm();
+if(sauvegarder()&&nouveau){voir(p.id);}
 });
 function analyserSMART(){
  const alertes=[];
@@ -3062,6 +3072,19 @@ function albaDossierAller(id){
  }
  target.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function albaRendreProchaineAction(p){
+ const etat=albaEtatParcours(p),steps=[
+  {id:"cadrage",title:"Compléter les informations du chantier",detail:"Ajouter le client et l’adresse si tu les connais.",action:"Compléter le dossier",run:"modifier"},
+  {id:"terrain",title:"Préparer le relevé terrain",detail:"Rassembler les photos, mesures et observations utiles.",action:"Ouvrir les visites",run:"visites"},
+  {id:"conception",title:"Passer à la conception",detail:"Commencer le plan ou le relevé du bâtiment.",action:"Ouvrir les plans",run:"plan"},
+  {id:"economie",title:"Préparer le chiffrage",detail:"Rassembler les quantités et les prestations.",action:"Ouvrir le chiffrage",run:"cost"},
+  {id:"documents",title:"Rassembler les documents",detail:"Ajouter les plans, notices et pièces utiles.",action:"Ouvrir les documents",run:"documents"}
+ ];
+ const next=steps.find(x=>!etat[x.id]);
+ if(!next)return '<section class="alba-next-action"><span class="hero-kicker">PROCHAINE ÉTAPE</span><h3>Le parcours principal est renseigné.</h3><p>Tu peux poursuivre les contrôles, compléter les documents ou revenir sur une étape.</p></section>';
+ const button=next.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+next.run+'")';
+ return '<section class="alba-next-action"><div class="alba-next-action-copy"><span class="hero-kicker">ALBA TE GUIDE</span><h3>'+next.title+'</h3><p>'+next.detail+'</p></div><button type="button" class="primary" onclick="'+button+'">'+next.action+' <span aria-hidden="true">→</span></button></section>';
+}
 function albaRendreDashboardDossier(p,alertes){
  const etat=albaEtatParcours(p),valide=Array.isArray(p.parcoursALBA)?p.parcoursALBA:[];
  const etapes=[{id:"cadrage",nom:"Cadrage",detail:"Client et adresse",ok:etat.cadrage},{id:"terrain",nom:"Terrain",detail:"Visites enregistrées",ok:etat.terrain},{id:"conception",nom:"Conception",detail:"Plan ou relevé 3D",ok:etat.conception},{id:"economie",nom:"Chiffrage",detail:"Lignes de chiffrage",ok:etat.economie}];
@@ -3096,6 +3119,7 @@ z.innerHTML=`
 <a href="#espace-documents" onclick="albaPreparerProjet(${albaInlineId(p.id)},'documents')"><span class="quick-icon">▤</span><strong>Documents</strong><small>Dossier et pièces techniques</small></a>
 </div>
 ${albaRendreDashboardDossier(p,alertesDossier)}
+${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 ${p.localisation?`<div class="visit"><strong>REPÉRAGE CARTOGRAPHIQUE ASSOCIÉ</strong><p class="muted">${Number(p.localisation.lat).toFixed(6)}, ${Number(p.localisation.lon).toFixed(6)}</p><button class="secondary" onclick="albaMapsOuvrirProjet(${albaInlineId(p.id)})">OUVRIR DANS ALBA MAPS</button></div>`:`<p class="muted">Aucun repérage cartographique associé.</p><button class="secondary" onclick="albaMapsAssocierDepuisDossier(${albaInlineId(p.id)})">ASSOCIER UN REPÉRAGE MAPS</button>`}
@@ -3379,13 +3403,16 @@ function albaValiderAnomalie(id,anomalieId){
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
 function modifier(id){
-const p=projets.find(x=>x.id===id);if(!p)return;
-edition=id;
-["nom","client","adresse","metier","statut","notes"].forEach(k=>document.getElementById(k).value=p[k]||"");
+const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+edition=p.id;
+["nom","client","adresse","metier","statut","notes"].forEach(k=>{const el=document.getElementById(k);if(el)el.value=p[k]||"";});
+document.querySelectorAll("#albaChantierMetiers input").forEach(c=>c.checked=albaMetiersProjet(p).includes(c.value));
+albaMajCompteurMetiersChantier();
 document.getElementById("titreForm").textContent="Modifier le chantier";
 document.getElementById("formulaire").classList.remove("hidden");
 document.getElementById("details").classList.add("hidden");
-document.getElementById("formulaire").scrollIntoView({behavior:"smooth"});
+albaProjetEtapeCourante=1;albaProjetEtape((!p.client||!p.adresse)?1:0);
+document.getElementById("formulaire").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function supprimer(id){
 if(!confirm("Supprimer définitivement ce chantier et ses visites de ce téléphone ?"))return;
