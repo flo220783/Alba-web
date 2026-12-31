@@ -2221,15 +2221,15 @@ function albaInteriorWallAdd(){
   const limit=axis==="x"?roomLength:roomWidth,cross=axis==="x"?roomWidth:roomLength;
   if(start+length>limit+.001||offset>cross+.001||baseHeight+height>roomHeight+.001){alert("La paroi dépasse les dimensions connues de la pièce. Corrige sa longueur, son décalage ou sa hauteur.");return;}
   window.ALBA_VISIT3D_INTERIOR_ADAPTER.addWall(zone,{type:value("albaInteriorWallType"),name:value("albaInteriorWallName"),length,height,thickness,material:value("albaInteriorWallMaterial"),source:value("albaInteriorWallSource"),placement:{axis,start,offset,baseHeight}});
-  all[pid]=all[pid];albaVisit3DSaveAll(all);["albaInteriorWallName","albaInteriorWallLength","albaInteriorWallHeight","albaInteriorWallThickness","albaInteriorWallMaterial"].forEach(id=>document.getElementById(id).value="");
-  albaInteriorWallsRender();alert("Paroi ajoutée et enregistrée sur cet appareil.");
+  albaVisit3DSaveAll(all);["albaInteriorWallName","albaInteriorWallLength","albaInteriorWallHeight","albaInteriorWallThickness","albaInteriorWallMaterial"].forEach(id=>document.getElementById(id).value="");
+  albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);alert("Paroi ajoutée, enregistrée et actualisée dans la vue 3D sur cet appareil.");
  }catch(e){alert("Paroi non enregistrée : "+(e.message||"erreur de validation"));}
 }
 function albaInteriorWallRemove(id){
  if(!confirm("Supprimer cette paroi du relevé ?"))return;
  const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
  if(!zone)return;
- try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.removeWall(zone,id);albaVisit3DSaveAll(all);albaInteriorWallsRender();}catch(e){alert("Suppression impossible : "+(e.message||"erreur"));}
+ try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.removeWall(zone,id);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);}catch(e){alert("Suppression impossible : "+(e.message||"erreur"));}
 }
 document.getElementById("albaInteriorWallAdd")?.addEventListener("click",albaInteriorWallAdd);
 document.getElementById("albaInteriorZone")?.addEventListener("change",albaInteriorWallsRender);
