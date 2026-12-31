@@ -1,9 +1,11 @@
-const CACHE_NAME = "alba-mobile-v33";
+const CACHE_NAME = "alba-mobile-v34";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./modules/alba-visit3d-interior.js",
+  "./modules/alba-visit3d-interior-adapter.js"
 ];
 
 self.addEventListener("install", (event) => {
