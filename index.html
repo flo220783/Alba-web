@@ -1317,7 +1317,21 @@ function albaInteriorWallsRender(){
  if(!api){host.textContent="Module de parois indisponible.";return;}
  const report=api.summarizeZone(zone),names={load_bearing:"Mur porteur",partition:"Cloison",lining:"Doublage",technical:"Contre-cloison technique"};
  host.innerHTML='<strong>'+report.totals.count+' paroi(s) · Surface nette '+report.totals.netArea.toFixed(2)+' m²</strong><p class="muted">Surface brute : '+report.totals.grossArea.toFixed(2)+' m² · Ouvertures : '+report.totals.openingsArea.toFixed(2)+' m² · Volume : '+report.totals.volume.toFixed(3)+' m³</p>'+
- (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+ (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+}
+function albaInteriorWallToCost(id){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ if(!p||!zone){alert("Sélectionne un chantier et une pièce.");return;}
+ const wall=(zone.parois||[]).find(w=>String(w.id)===String(id));if(!wall){alert("Paroi introuvable dans ce relevé.");return;}
+ const metric=window.ALBA_VISIT3D_INTERIOR.calculateWall(wall);
+ if(!(metric.netArea>0)){alert("La surface nette est nulle ou non exploitable. Vérifie les dimensions et les ouvertures.");return;}
+ const sourceNames={measured:"mesuré sur place",plan:"issu d'un plan",estimated:"estimé",to_confirm:"à confirmer"};
+ const lots={load_bearing:"Gros œuvre",partition:"Plâtrerie / isolation",lining:"Plâtrerie / isolation",technical:"Plâtrerie / isolation"};
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ const line={id:Date.now(),type:"material",lot:lots[wall.type]||"Autre",designation:"Surface nette — "+wall.name+" ("+zone.zone+")",quantite:Number(metric.netArea.toFixed(2)),unite:"m²",prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:"Source des dimensions : "+(sourceNames[wall.source]||"non précisée")+". Surface calculée après déduction des ouvertures renseignées. "+(metric.valid?"Aucune incohérence géométrique détectée par le contrôle automatique.":"ATTENTION : "+metric.warnings.join(" "))+" Vérification humaine requise avant devis."};
+ p.chiffrage.push(line);if(!sauvegarder()){p.chiffrage.pop();return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
+ alert("Métré net transféré vers ALBA COST. Le prix reste à renseigner et la quantité à contrôler.");
 }
 function albaInteriorWallAdd(){
  const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
