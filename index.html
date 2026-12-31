@@ -2551,8 +2551,6 @@ function alba3DConstruire(host,items){
     const forward=(walkKeys.forward?1:0)-(walkKeys.back?1:0),side=(walkKeys.right?1:0)-(walkKeys.left?1:0);
     if(forward||side){const fx=Math.sin(walkYaw),fz=-Math.cos(walkYaw),rx=Math.cos(walkYaw),rz=Math.sin(walkYaw),len=Math.hypot(forward,side),speed=2.15*dt/len;
      const nextX=camera.position.x+((fx*forward)+(rx*side))*speed,nextZ=camera.position.z+((fz*forward)+(rz*side))*speed;const worldX=nextX+cx,worldZ=nextZ+cz,insideFootprint=rects.some(r=>worldX>=r.x+.18&&worldX<=r.x+r.l-.18&&worldZ>=r.y+.18&&worldZ<=r.y+r.w-.18);if(insideFootprint){camera.position.x=nextX;camera.position.z=nextZ;}
-     camera.position.x=Math.max(minX-cx+.18,Math.min(maxX-cx-.18,camera.position.x));
-     camera.position.z=Math.max(minZ-cz+.18,Math.min(maxZ-cz-.18,camera.position.z));
     }
    }else controls.update();
    renderer.render(scene,camera);
