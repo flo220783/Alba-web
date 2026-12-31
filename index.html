@@ -1307,9 +1307,21 @@ function albaVisit3DLinkRefresh(){
  const zones=items.filter(z=>z.id&&Number(z.longueur)>0&&Number(z.largeur)>0);
  const opts=zones.map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone)+'</option>').join("");
  a.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';b.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';
- const links=items.flatMap(z=>(z.liaisonsReseaux||[]).map(l=>({...l,sourceZone:z.zone})));
+ const links=items.flatMap(z=>(z.liaisonsReseaux||[]).map(l=>{
+  const target=items.find(t=>String(t.id)===String(l.destinationId));
+  let distance=null;
+  if(target){
+   const ax=(Number(z.position?.x)||0)+Number(l.x1||0),az=(Number(z.position?.y)||0)+Number(l.z1||0);
+   const bx=(Number(target.position?.x)||0)+Number(l.x2||0),bz=(Number(target.position?.y)||0)+Number(l.z2||0);
+   distance=Math.hypot(bx-ax,bz-az);
+  }
+  return {...l,sourceZone:z.zone,distance};
+ }));
  const grouped={};links.forEach(l=>{const key=(l.parcours||"Liaison sans nom").trim();(grouped[key]=grouped[key]||[]).push(l);});
- list.innerHTML=links.length?Object.entries(grouped).map(([name,parts])=>'<div class="notice"><strong>'+echapper(name)+'</strong><p>'+parts.map(l=>echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)).join('<br>')+'</p><small>'+parts.length+' liaison(s) enregistrée(s) · longueur réelle à relever sur chantier</small></div>').join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
+ list.innerHTML=links.length?Object.entries(grouped).map(([name,parts])=>{
+  const total=parts.reduce((sum,l)=>sum+(Number.isFinite(l.distance)?l.distance:0),0);
+  return '<div class="notice"><strong>'+echapper(name)+'</strong><p>'+parts.map(l=>echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)+' · '+(Number.isFinite(l.distance)?l.distance.toFixed(2)+' m estimés':'distance indisponible')).join('<br>')+'</p><small>'+parts.length+' liaison(s) · '+total.toFixed(2)+' m en projection horizontale directe. Longueur réelle à relever et majorer selon le cheminement, les montées, descentes et réserves.</small></div>';
+ }).join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
 }
 function albaVisit3DLinkAdd(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
