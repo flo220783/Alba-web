@@ -949,6 +949,9 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 
 /* ALBA VISIT 3D · fiche menuiserie des ouvertures */
 #visit3dOpeningFrame,#visit3dOpeningBrand,#visit3dOpeningReference,#visit3dOpeningPrice{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}
+
+#albaOpeningLibraryPanel{margin:12px 0}
+#albaOpeningLibraryPanel small{line-height:1.45}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1121,6 +1124,12 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div><label for="visit3dOpeningWidth">Largeur ouverture (m)</label><input id="visit3dOpeningWidth" type="number" min="0.1" step="0.05" value="0.9"></div>
 <div><label for="visit3dOpeningHeight">Hauteur ouverture (m)</label><input id="visit3dOpeningHeight" type="number" min="0.1" step="0.05" value="2.1"></div>
 <div><label for="visit3dOpeningOffset">Position depuis l'angle (m)</label><input id="visit3dOpeningOffset" type="number" min="0" step="0.05" value="1"></div><div><label for="visit3dOpeningFrame">Matériau / type de menuiserie</label><select id="visit3dOpeningFrame"><option value="">À préciser</option><option value="PVC">PVC</option><option value="Aluminium">Aluminium</option><option value="Bois">Bois</option><option value="Bois-aluminium">Bois / aluminium</option><option value="Acier">Acier</option><option value="Autre">Autre</option></select></div><div><label for="visit3dOpeningBrand">Fabricant / gamme</label><input id="visit3dOpeningBrand" type="text" maxlength="100" placeholder="Facultatif"></div><div><label for="visit3dOpeningReference">Référence produit</label><input id="visit3dOpeningReference" type="text" maxlength="100" placeholder="Facultatif"></div><div><label for="visit3dOpeningPrice">Prix unitaire HT (€)</label><input id="visit3dOpeningPrice" type="number" min="0" step="0.01" placeholder="À renseigner"></div>
+</div>
+<div class="alba-material-library" id="albaOpeningLibraryPanel">
+ <label for="albaOpeningLibrarySelect">Bibliothèque de menuiseries</label>
+ <select id="albaOpeningLibrarySelect"><option value="">Choisir une fiche enregistrée…</option></select>
+ <div class="alba-material-actions"><button type="button" class="secondary" id="albaOpeningLibrarySave">ENREGISTRER LA FICHE</button><button type="button" class="secondary" id="albaOpeningLibraryApply">APPLIQUER LA FICHE</button></div>
+ <small class="muted">Enregistre les dimensions, le type, la matière, la marque, la référence et le prix unitaire pour les réutiliser.</small>
 </div>
 <p class="muted">Une ouverture indicative est dessinée sur le mur choisi. Sa position et ses dimensions doivent être relevées sur place.</p><div class="plan-actions"><button type="button" class="secondary" id="visit3dOpeningAdd">AJOUTER CETTE OUVERTURE À LA LISTE</button></div><div id="visit3dOpeningList" class="visit"></div><p class="muted">Les ouvertures ajoutées sont conservées dans le relevé. Leur représentation complète dans le modèle 3D sera affinée ensuite.</p>
 <div class="notice" style="margin-top:14px"><strong>APERÇU VOLUMÉTRIQUE — PREMIÈRE ÉTAPE 3D</strong><p class="muted" style="margin:6px 0 0">Le volume ci-dessous est calculé uniquement à partir des dimensions saisies. Il représente une pièce rectangulaire simplifiée, pas la géométrie réelle du bâtiment.</p></div>
@@ -3071,6 +3080,41 @@ function albaVisit3DOpeningAdd(){
 }
 function albaVisit3DOpeningRemove(index){albaVisit3DOpeningsDraft.splice(index,1);albaVisit3DOpeningsRender();}
 document.getElementById("visit3dOpeningAdd")?.addEventListener("click",albaVisit3DOpeningAdd);
+
+const ALBA_OPENING_LIBRARY_KEY="alba_opening_library_v1";
+function albaOpeningLibraryRead(){try{const rows=JSON.parse(localStorage.getItem(ALBA_OPENING_LIBRARY_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(e){return[];}}
+function albaOpeningLibraryRender(){
+ const select=document.getElementById("albaOpeningLibrarySelect");if(!select)return;
+ const rows=albaOpeningLibraryRead();
+ select.innerHTML='<option value="">Choisir une fiche enregistrée…</option>'+rows.map(x=>'<option value="'+echapper(String(x.id))+'">'+echapper(x.name||"Menuiserie sans nom")+'</option>').join("");
+}
+function albaOpeningLibrarySave(){
+ const get=id=>document.getElementById(id),type=get("visit3dOpeningType").value;
+ if(type==="none"){alert("Choisis d'abord une porte, une fenêtre ou un Velux.");return;}
+ const width=Number(get("visit3dOpeningWidth").value),height=Number(get("visit3dOpeningHeight").value),priceRaw=get("visit3dOpeningPrice").value.trim(),price=priceRaw===""?null:Number(priceRaw);
+ if(!(width>0&&height>0)||price!==null&&(!Number.isFinite(price)||price<0)){alert("Vérifie les dimensions et le prix avant d'enregistrer la fiche.");return;}
+ const frame=get("visit3dOpeningFrame").value,brand=get("visit3dOpeningBrand").value.trim().slice(0,100),reference=get("visit3dOpeningReference").value.trim().slice(0,100);
+ const names={door:"Porte",window:"Fenêtre",velux:"Fenêtre de toit"};
+ const name=[brand,reference,names[type],frame,width+"×"+height+" m"].filter(Boolean).join(" · ");
+ const rows=albaOpeningLibraryRead();rows.push({id:"opening-mat-"+Date.now(),name,type,width,height,frame,brand,reference,price});
+ try{localStorage.setItem(ALBA_OPENING_LIBRARY_KEY,JSON.stringify(rows));albaOpeningLibraryRender();document.getElementById("albaOpeningLibrarySelect").value=rows[rows.length-1].id;alert("Fiche de menuiserie enregistrée sur cet appareil.");}
+ catch(e){alert("Impossible d'enregistrer la fiche : stockage local indisponible.");}
+}
+function albaOpeningLibraryApply(){
+ const select=document.getElementById("albaOpeningLibrarySelect"),item=albaOpeningLibraryRead().find(x=>x.id===select?.value);
+ if(!item){alert("Choisis une fiche de menuiserie enregistrée.");return;}
+ document.getElementById("visit3dOpeningType").value=item.type||"none";
+ document.getElementById("visit3dOpeningWidth").value=item.width??"";
+ document.getElementById("visit3dOpeningHeight").value=item.height??"";
+ document.getElementById("visit3dOpeningFrame").value=item.frame||"";
+ document.getElementById("visit3dOpeningBrand").value=item.brand||"";
+ document.getElementById("visit3dOpeningReference").value=item.reference||"";
+ document.getElementById("visit3dOpeningPrice").value=item.price??"";
+}
+albaOpeningLibraryRender();
+document.getElementById("albaOpeningLibrarySave")?.addEventListener("click",albaOpeningLibrarySave);
+document.getElementById("albaOpeningLibraryApply")?.addEventListener("click",albaOpeningLibraryApply);
+
 albaVisit3DOpeningsRender();
 function albaVisit3DLinkRefresh(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
