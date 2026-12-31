@@ -1181,7 +1181,10 @@ function albaVisit3DPreview(){
 function albaStairsRender(items){
  const host=document.getElementById("albaStairList");if(!host)return;
  const stairs=(items||[]).flatMap(z=>z.escaliers||[]);
- host.innerHTML=stairs.length?stairs.map(s=>'<p><strong>'+echapper(s.name)+'</strong> · '+(s.type==="quarter_turn"?"quart tournant":"droit")+' · '+s.fromElevation.toFixed(2)+' → '+s.toElevation.toFixed(2)+' m · largeur '+s.width+' m · '+s.steps+' marches estimées <button type="button" class="danger" onclick="albaStairRemove(\''+String(s.id)+'\')">SUPPRIMER</button></p>').join(""):'<p class="muted">Aucun escalier enregistré.</p>';
+ host.innerHTML=stairs.length?stairs.map(s=>{
+  const linked=(items||[]).some(z=>(z.dalle?.ouvertures||[]).some(o=>String(o.stairId)===String(s.id)));
+  return '<p><strong>'+echapper(s.name)+'</strong> · '+(s.type==="quarter_turn"?"quart tournant":"droit")+' · '+s.fromElevation.toFixed(2)+' → '+s.toElevation.toFixed(2)+' m · largeur '+s.width+' m · '+s.steps+' marches estimées '+(linked?'<span class="muted">· trémie proposée</span>':'<button type="button" class="secondary" onclick="albaStairProposeOpening(\\''+String(s.id)+'\\')">PROPOSER LA TRÉMIE SUR LE NIVEAU HAUT</button>')+' <button type="button" class="danger" onclick="albaStairRemove(\\''+String(s.id)+'\\')">SUPPRIMER</button></p>';
+ }).join(""):'<p class="muted">Aucun escalier enregistré.</p>';
 }
 function albaStairAdd(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];if(!items.length){alert("Enregistre d'abord au moins une zone du bâtiment.");return;}
@@ -1192,6 +1195,25 @@ function albaStairAdd(){
  if(!(stair.openingLength>=run&&stair.openingWidth>=width)){alert("La trémie renseignée doit au minimum couvrir le développement et la largeur de l'escalier.");return;}
  items[0].escaliers=items[0].escaliers||[];items[0].escaliers.push(stair);all[pid]=items;
  try{albaVisit3DSaveAll(all);albaVisit3DRefresh();document.getElementById("albaStairName").value="";alert("Escalier enregistré. Vérifie son implantation et la trémie sur le chantier.");}catch(e){alert("Enregistrement impossible : "+e.message);}
+}
+function albaStairProposeOpening(stairId){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ const stair=items.flatMap(z=>z.escaliers||[]).find(s=>String(s.id)===String(stairId));if(!stair){alert("Escalier introuvable.");return;}
+ if(items.some(z=>(z.dalle?.ouvertures||[]).some(o=>String(o.stairId)===String(stair.id)))){alert("Une réservation est déjà associée à cet escalier.");return;}
+ const eps=.15, candidates=items.filter(z=>Math.abs((Number(z.elevationNiveau)||0)-Number(stair.toElevation))<=eps&&Number(z.longueur)>0&&Number(z.largeur)>0);
+ const target=candidates.find(z=>{
+  const lx=Number(stair.x)-(Number(z.position?.x)||0),ly=Number(stair.y)-(Number(z.position?.y)||0);
+  return lx>=-.001&&ly>=-.001&&lx+Number(stair.openingLength)<=Number(z.longueur)+.001&&ly+Number(stair.openingWidth)<=Number(z.largeur)+.001;
+ });
+ if(!target){alert("Aucune zone du niveau haut ne contient entièrement cette trémie. Vérifie l'altitude d'arrivée, les positions X/Y et les dimensions des zones.");return;}
+ target.dalle=target.dalle||{type:"other",material:"",thickness:.20,source:"to_confirm",updatedAt:new Date().toISOString(),ouvertures:[]};
+ target.dalle.ouvertures=Array.isArray(target.dalle.ouvertures)?target.dalle.ouvertures:[];
+ const x=Number(stair.x)-(Number(target.position?.x)||0),y=Number(stair.y)-(Number(target.position?.y)||0),length=Number(stair.openingLength),width=Number(stair.openingWidth);
+ const overlap=target.dalle.ouvertures.some(o=>x<Number(o.x)+Number(o.length)&&x+length>Number(o.x)&&y<Number(o.y)+Number(o.width)&&y+width>Number(o.y));
+ if(overlap){alert("La zone contient déjà une réservation qui chevauche celle de cet escalier. Aucun changement effectué.");return;}
+ target.dalle.ouvertures.push({id:"stair-opening-"+String(stair.id),stairId:String(stair.id),name:"Trémie proposée · "+String(stair.name||"escalier"),x,y,length,width,source:"to_confirm",orientation:stair.axis||"x",createdAt:new Date().toISOString()});
+ all[pid]=items;
+ try{albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Trémie indicative créée sur "+(target.zone||"la zone du niveau haut")+". Elle reste à confirmer et à contrôler sur le chantier.");}catch(e){alert("Enregistrement impossible : "+e.message);}
 }
 function albaStairRemove(id){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
