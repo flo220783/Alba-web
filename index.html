@@ -1554,6 +1554,24 @@ async function albaCreerTestNumero1(){
    ].map((z,i)=>({id:id+"-Z"+(i+1),date,localisation:null,zone:z[0],source:"Croquis fictif",longueur:z[1],largeur:z[2],hauteur:z[3],toiture:"gable",surelevation:.8,position:{x:z[4],y:z[5]},ouverture:{type:"none",mur:"front",largeur:null,hauteur:null,position:null},equipements:z[6],cheminement:z[7],notes:"Donnée fictive de test — mesure et vérification terrain indispensables."}));
    all[id]=zones;
   }
+  // Composition spatiale du laboratoire : pièces RDC et étage, ajoutées sans écraser les relevés existants.
+  const zonesTest=all[id];
+  zonesTest.forEach((zone,index)=>{
+   if(!zone.niveau)zone.niveau=index===3?"Combles":"Rez-de-chaussée";
+   if(zone.elevationNiveau===undefined||zone.elevationNiveau===null)zone.elevationNiveau=index===3?2.8:0;
+   if(!zone.typeZone)zone.typeZone=index===3?"Volume technique / combles":"Pièce intérieure";
+   if(!zone.metier)zone.metier=index===0?"Électricité":index===3?"Photovoltaïque":"Rénovation";
+  });
+  const piecesDemo=[
+   {id:id+"-Z5",zone:"Cuisine — rez-de-chaussée",longueur:5,largeur:1.25,hauteur:2.5,position:{x:6,y:0},niveau:"Rez-de-chaussée",elevationNiveau:0,typeZone:"Pièce intérieure",metier:"Plomberie / Électricité",equipements:"Cuisine fictive ; arrivées et évacuations à positionner pour le scénario.",cheminement:"Réseaux à coordonner avant doublages et finitions."},
+   {id:id+"-Z6",zone:"Chambre — étage 1",longueur:4,largeur:3,hauteur:2.5,position:{x:0,y:4},niveau:"Étage 1",elevationNiveau:2.8,typeZone:"Pièce intérieure",metier:"Isolation / plâtrerie",equipements:"Chambre fictive ; menuiseries et isolation à définir.",cheminement:"Passages électriques à coordonner avant fermeture des parois."},
+   {id:id+"-Z7",zone:"Salle d’eau — étage 1",longueur:2,largeur:3,hauteur:2.5,position:{x:4,y:4},niveau:"Étage 1",elevationNiveau:2.8,typeZone:"Pièce humide",metier:"Plomberie / Électricité",equipements:"Appareils sanitaires fictifs ; implantation et ventilation à étudier.",cheminement:"Alimentations, évacuations et ventilation à coordonner."}
+  ];
+  piecesDemo.forEach(piece=>{
+   if(!zonesTest.some(zone=>String(zone.id)===piece.id)){
+    zonesTest.push({...piece,date:"Scénario fictif",localisation:null,source:"Hypothèse fictive de démonstration",toiture:"flat",surelevation:0,ouverture:{type:"none",mur:"front",largeur:null,hauteur:null,position:null},ouvertures:[],reseaux:[],notes:"Géométrie illustrative pour tester le plan et la maquette 3D. Aucune mesure réelle ; validation humaine nécessaire."});
+   }
+  });
   p.client="Client fictif — démonstration ALBA";
   p.adresse="Adresse fictive — secteur du Haut-Var (aucun site réel)";
   p.notes="CHANTIER TEST ALBA : maison individuelle fictive, rénovation avec installation photovoltaïque envisagée. Toutes les informations sont simulées et ne constituent ni relevé réel, ni étude, ni devis.";
@@ -1578,6 +1596,9 @@ async function albaCreerTestNumero1(){
   });
   if(!p.journal.some(e=>String(e.action||e.texte||"").includes("laboratoire multi-métiers"))){
    p.journal.unshift({date:"Scénario fictif",action:"Laboratoire multi-métiers initialisé : interfaces inter-lots et étapes proposées à examiner, sans planification réelle."});
+  }
+  if(!p.journal.some(e=>String(e.action||e.texte||"").includes("composition multi-niveaux"))){
+   p.journal.unshift({date:"Scénario fictif",action:"Composition multi-niveaux enrichie : cuisine au rez-de-chaussée, chambre et salle d’eau à l’étage. Volumes géométriques fictifs, non mesurés."});
   }
 
   // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
