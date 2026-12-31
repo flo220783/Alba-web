@@ -712,6 +712,12 @@ html[data-theme="light"] .alba-photo-view small{color:#637b89}
 html[data-theme="light"] .alba-photo-card input,html[data-theme="light"] .alba-photo-card textarea{background:#fff!important;color:#203b4d!important;border-color:#cfdee5!important}
 @media(max-width:380px){#photosApercu,.alba-photo-gallery{grid-template-columns:1fr}.alba-photo-card>img{height:170px}.alba-photo-view img{height:190px}}
 
+/* ALBA PHOTO TAGGING — trade and work phase */
+.alba-photo-card .photo-meta-lot,.alba-photo-card .photo-meta-phase{width:100%;min-height:42px;padding:9px;border-radius:9px;font-size:13px}
+.alba-photo-view small{display:block}
+.alba-photo-view small+small{margin-top:0}
+html[data-theme="light"] .alba-photo-card select{background:#fff!important;color:#203b4d!important;border-color:#cfdee5!important}
+@media(max-width:520px){.alba-photo-card .photo-meta-lot,.alba-photo-card .photo-meta-phase{min-height:46px;font-size:14px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -2899,6 +2905,8 @@ const galleryInput=document.getElementById("v_photos_gallery");
 const actualiserApercu=()=>{
  const meta=Array.from({length:(v.photos||[]).length+cameraInput.files.length+galleryInput.files.length},(_,i)=>({
   zone:document.querySelector('.photo-meta-zone[data-index="'+i+'"]')?.value.trim()||"",
+  lot:document.querySelector('.photo-meta-lot[data-index="'+i+'"]')?.value||"",
+  phase:document.querySelector('.photo-meta-phase[data-index="'+i+'"]')?.value||"",
   description:document.querySelector('.photo-meta-description[data-index="'+i+'"]')?.value.trim()||""
  }));
  previsualiserPhotos([...cameraInput.files,...galleryInput.files],v.photos||[],meta);
@@ -2913,29 +2921,27 @@ const zone=document.getElementById("photosApercu");if(!zone)return;
 zone.innerHTML="";
 const anciennes=Array.isArray(existantes)?existantes:[];
 const nouvelles=Array.from(fichiers||[]).slice(0,Math.max(0,6-anciennes.length));
+const creerChamp=(carte,tag,texte,index,classe,options=[],value="")=>{
+ const label=document.createElement("label");label.textContent=texte;carte.appendChild(label);
+ const champ=document.createElement(tag);champ.className=classe;champ.dataset.index=String(index);
+ if(tag==="select"){const vide=document.createElement("option");vide.value="";vide.textContent="À préciser";champ.appendChild(vide);options.forEach(o=>{const option=document.createElement("option");option.value=o.value;option.textContent=o.label;champ.appendChild(option);});}
+ else{champ.maxLength=tag==="textarea"?500:100;champ.placeholder=tag==="textarea"?"Que montre cette photo ?":"Ex. : pan sud, tableau électrique…";if(tag==="textarea")champ.rows=2;}
+ champ.value=value||"";carte.appendChild(champ);
+};
 const ajouterCarte=(src,index,meta={},nom="")=>{
  const carte=document.createElement("div");carte.className="alba-photo-card";
  const img=document.createElement("img");img.src=src||"";img.alt=nom||("Photo "+(index+1));carte.appendChild(img);
  const entete=document.createElement("div");entete.className="alba-photo-card-head";entete.textContent="PHOTO "+(index+1)+(nom?" · "+nom:"");carte.appendChild(entete);
- const labelZone=document.createElement("label");labelZone.textContent="Zone / emplacement";carte.appendChild(labelZone);
- const inputZone=document.createElement("input");inputZone.type="text";inputZone.className="photo-meta-zone";inputZone.dataset.index=String(index);inputZone.maxLength=100;inputZone.placeholder="Ex. : pan sud, tableau électrique…";inputZone.value=meta.zone||"";carte.appendChild(inputZone);
- const labelNote=document.createElement("label");labelNote.textContent="Légende / constat";carte.appendChild(labelNote);
- const note=document.createElement("textarea");note.className="photo-meta-description";note.dataset.index=String(index);note.maxLength=500;note.rows=2;note.placeholder="Que montre cette photo ?";note.value=meta.description||"";carte.appendChild(note);
+ creerChamp(carte,"input","Zone / emplacement",index,"photo-meta-zone",[],meta.zone);
+ creerChamp(carte,"select","Métier concerné",index,"photo-meta-lot",[
+ {value:"Général",label:"Général / multi-métiers"},{value:"Photovoltaïque",label:"Photovoltaïque"},{value:"Électricité",label:"Électricité"},{value:"Couverture / étanchéité",label:"Couverture / étanchéité"},{value:"Charpente / structure",label:"Charpente / structure"},{value:"Maçonnerie",label:"Maçonnerie"},{value:"Plomberie",label:"Plomberie"},{value:"Menuiserie",label:"Menuiserie"},{value:"Isolation / placo",label:"Isolation / placo"},{value:"Peinture / finitions",label:"Peinture / finitions"},{value:"Terrassement / VRD",label:"Terrassement / VRD"},{value:"Paysagisme",label:"Paysagisme"},{value:"Autre",label:"Autre"}],meta.lot||"");
+ creerChamp(carte,"select","Étape des travaux",index,"photo-meta-phase",[
+ {value:"Avant",label:"Avant travaux"},{value:"Pendant",label:"Pendant travaux"},{value:"Après",label:"Après travaux"},{value:"Visite / diagnostic",label:"Visite / diagnostic"}],meta.phase||"");
+ creerChamp(carte,"textarea","Légende / constat",index,"photo-meta-description",[],meta.description);
  zone.appendChild(carte);
 };
 anciennes.forEach((src,i)=>ajouterCarte(src,i,metadonnees[i]||{}));
-nouvelles.forEach((file,j)=>{
- const index=anciennes.length+j;
- const carte=document.createElement("div");carte.className="alba-photo-card";
- const img=document.createElement("img");img.alt=file.name||("Nouvelle photo "+(index+1));carte.appendChild(img);
- const reader=new FileReader();reader.onload=()=>{img.src=reader.result;};reader.readAsDataURL(file);
- const entete=document.createElement("div");entete.className="alba-photo-card-head";entete.textContent="PHOTO "+(index+1)+(file.name?" · "+file.name:"");carte.appendChild(entete);
- const labelZone=document.createElement("label");labelZone.textContent="Zone / emplacement";carte.appendChild(labelZone);
- const inputZone=document.createElement("input");inputZone.type="text";inputZone.className="photo-meta-zone";inputZone.dataset.index=String(index);inputZone.maxLength=100;inputZone.placeholder="Ex. : pan sud, tableau électrique…";carte.appendChild(inputZone);
- const labelNote=document.createElement("label");labelNote.textContent="Légende / constat";carte.appendChild(labelNote);
- const note=document.createElement("textarea");note.className="photo-meta-description";note.dataset.index=String(index);note.maxLength=500;note.rows=2;note.placeholder="Que montre cette photo ?";carte.appendChild(note);
- zone.appendChild(carte);
-});
+nouvelles.forEach((file,j)=>{const index=anciennes.length+j;const imgUrl=URL.createObjectURL(file);ajouterCarte(imgUrl,index,{},file.name);const img=zone.querySelector(".alba-photo-card:last-child img");if(img)img.onload=()=>URL.revokeObjectURL(imgUrl);});
 if(anciennes.length+nouvelles.length>6){const p=document.createElement("p");p.textContent="Maximum : 6 photos par visite.";zone.appendChild(p);}
 if(!anciennes.length&&!nouvelles.length)zone.textContent="Aucune photo ajoutée.";
 }
@@ -2981,6 +2987,8 @@ v.photos.push(await compresserPhoto(fichier));
 }
 v.photoMeta=Array.from({length:v.photos.length},(_,i)=>({
  zone:document.querySelector('.photo-meta-zone[data-index="'+i+'"]')?.value.trim()||"",
+ lot:document.querySelector('.photo-meta-lot[data-index="'+i+'"]')?.value||"",
+ phase:document.querySelector('.photo-meta-phase[data-index="'+i+'"]')?.value||"",
  description:document.querySelector('.photo-meta-description[data-index="'+i+'"]')?.value.trim()||""
 }));
 }catch(err){
@@ -3012,7 +3020,7 @@ z.innerHTML=`
 <p class="muted">Chantier : ${echapper(p.nom)}</p>
 ${Object.entries(labels).map(([k,l])=>`<p class="muted"><strong>${l} :</strong><br>${echapper(v[k]||"Non renseigné").replace(/\n/g,"<br>")}</p>`).join("")}
 <div class="section-title">PHOTOGRAPHIES DE LA VISITE (${(v.photos||[]).length})</div>
-<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<a class="alba-photo-view" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
+<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<a class="alba-photo-view" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
 <div class="actions">
 <button class="secondary" onclick="editerVisite(${pid},${vid})">MODIFIER</button>
 <button class="danger" onclick="supprimerVisite(${pid},${vid})">SUPPRIMER</button>
