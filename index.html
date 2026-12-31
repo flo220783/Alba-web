@@ -639,6 +639,58 @@ html[data-theme="light"] .main-nav .nav-create{background:linear-gradient(145deg
  .main-nav .nav-create{width:50px;min-width:50px;height:50px}
 }
 
+
+/* ALBA FIELD FORMS — touch-first refinement v1 */
+#formulaire form,#details form,#espace-visites form,#espace-documents form{width:100%}
+#formulaire form>label,#details form>label,#espace-visites form>label,#espace-documents form>label{margin-top:5px;margin-bottom:3px;font-size:12px;letter-spacing:.15px}
+#formulaire form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#formulaire form>select,#formulaire form>textarea,
+#details form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#details form>select,#details form>textarea,
+#espace-visites form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#espace-visites form>select,#espace-visites form>textarea,
+#espace-documents form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#espace-documents form>select,#espace-documents form>textarea{min-height:50px;padding:13px 14px;border-radius:13px;margin:5px 0 15px;font-size:16px;line-height:1.35}
+#formulaire form>textarea,#details form>textarea,#espace-visites form>textarea,#espace-documents form>textarea{min-height:112px}
+#formulaire form>input[type="file"],#details form>input[type="file"],#espace-visites form>input[type="file"],#espace-documents form>input[type="file"]{min-height:48px;padding:9px;border:1px dashed #47718c;border-radius:12px;max-width:100%;font-size:12px}
+#formulaire form button,#details form button,#espace-visites form button,#espace-documents form button{min-height:48px;border-radius:13px;padding:13px 16px;font-size:11px;letter-spacing:.55px}
+#formulaire form .section-title,#details form .section-title{margin-top:27px;padding-top:5px}
+#details>h2{font-size:22px;line-height:1.25}
+#details>form,#details>p{max-width:900px}
+#details .actions{gap:9px}
+#details .actions button{min-height:48px}
+#details .notice{border-radius:12px;padding:13px 14px;line-height:1.65}
+#details .photos img{width:clamp(84px,22vw,116px);height:clamp(84px,22vw,116px)}
+#albaChantierMetiers{gap:7px!important}
+#albaChantierMetiers label{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 10px;border:1px solid rgba(115,167,194,.2);border-radius:10px;background:rgba(95,150,180,.07)}
+#albaChantierMetiers input[type="checkbox"]{width:19px;height:19px;min-width:19px;margin:0;accent-color:#249bc8}
+#formulaire form input:focus-visible,#formulaire form select:focus-visible,#formulaire form textarea:focus-visible,
+#details form input:focus-visible,#details form select:focus-visible,#details form textarea:focus-visible{outline:2px solid #65ccef;outline-offset:2px}
+html[data-theme="light"] #formulaire form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="light"] #formulaire form select,html[data-theme="light"] #formulaire form textarea,
+html[data-theme="light"] #details form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="light"] #details form select,html[data-theme="light"] #details form textarea{background:#fbfdfe!important;color:#1c394b!important;border-color:#cbdbe3!important;box-shadow:inset 0 1px 2px rgba(22,53,71,.025)}
+html[data-theme="light"] #formulaire form label,html[data-theme="light"] #details form label{color:#536f7e}
+html[data-theme="light"] #albaChantierMetiers label{background:#f4f8fa;border-color:#dbe6eb;color:#34576b}
+html[data-theme="light"] #details .notice{background:#eef6f9;color:#456477;border-color:#d4e4ea}
+@media(max-width:680px){
+ #formulaire.card,#details.card{padding:17px 14px;border-radius:17px}
+ #formulaire h2,#details>h2{font-size:21px}
+ #formulaire form>label,#details form>label{font-size:12px;margin-top:7px}
+ #formulaire form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+ #formulaire form>select,#formulaire form>textarea,
+ #details form>input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+ #details form>select,#details form>textarea{margin-bottom:13px;min-height:52px}
+ #details form>textarea{min-height:120px}
+ #details .actions{display:grid;grid-template-columns:1fr 1fr}
+ #details .actions button{min-width:0;padding:12px 8px;font-size:10px}
+ #details form .primary{position:relative}
+}
+@media(max-width:360px){
+ #formulaire.card,#details.card{padding:15px 11px}
+ #details .actions{grid-template-columns:1fr}
+}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
