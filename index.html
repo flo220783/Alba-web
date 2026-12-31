@@ -1602,6 +1602,52 @@ async function albaCreerTestNumero1(){
     });
    }
   }
+  // Parcours électrique fictif en deux tronçons : garage → couloir → combles.
+  const garageDemo=zonesTest.find(z=>String(z.id)===id+"-Z1");
+  const couloirDemo=zonesTest.find(z=>String(z.id)===id+"-Z2");
+  const comblesDemo=zonesTest.find(z=>String(z.id)===id+"-Z4");
+  if(garageDemo&&couloirDemo&&comblesDemo){
+   garageDemo.relations=garageDemo.relations||{};
+   couloirDemo.relations=couloirDemo.relations||{};
+   if(!garageDemo.relations[String(couloirDemo.id)]&&!couloirDemo.relations[String(garageDemo.id)]){
+    garageDemo.relations[String(couloirDemo.id)]="unknown";
+    couloirDemo.relations[String(garageDemo.id)]="unknown";
+   }
+   garageDemo.liaisonsReseaux=Array.isArray(garageDemo.liaisonsReseaux)?garageDemo.liaisonsReseaux:[];
+   couloirDemo.liaisonsReseaux=Array.isArray(couloirDemo.liaisonsReseaux)?couloirDemo.liaisonsReseaux:[];
+   if(!garageDemo.liaisonsReseaux.some(link=>link.id==="ALBA-TEST-ELEC-001")){
+    garageDemo.liaisonsReseaux.push({
+     id:"ALBA-TEST-ELEC-001",
+     parcours:"Scénario électrique · garage → couloir → combles",
+     destinationId:couloirDemo.id,
+     destinationNom:couloirDemo.zone,
+     type:"electricite",
+     statut:"projet",
+     x1:5.8,z1:2,x2:0,z2:.75,
+     hauteur:1.2,
+     passage:"plafond",
+     longueurComplementaire:0,
+     passageNote:"Parcours en plafond à imaginer ; supports, traversées, accessibilité et longueurs réelles à relever.",
+     note:"Premier tronçon fictif du scénario électrique. La liaison est une projection directe entre deux points locaux, sans définition de câble, section ou protection."
+    });
+   }
+   if(!couloirDemo.liaisonsReseaux.some(link=>link.id==="ALBA-TEST-ELEC-002")){
+    couloirDemo.liaisonsReseaux.push({
+     id:"ALBA-TEST-ELEC-002",
+     parcours:"Scénario électrique · garage → couloir → combles",
+     destinationId:comblesDemo.id,
+     destinationNom:comblesDemo.zone,
+     type:"electricite",
+     statut:"projet",
+     x1:4.8,z1:.75,x2:0,z2:1.5,
+     hauteur:1.2,
+     passage:"gaine",
+     longueurComplementaire:0,
+     passageNote:"Montée verticale fictive en gaine vers les combles ; trémie, structure, coupe-feu, cheminement et accessibilité à examiner.",
+     note:"Second tronçon fictif. Le tracé 3D ne constitue pas un cheminement réel ni une étude électrique."
+    });
+   }
+  }
   p.client="Client fictif — démonstration ALBA";
   p.adresse="Adresse fictive — secteur du Haut-Var (aucun site réel)";
   p.notes="CHANTIER TEST ALBA : maison individuelle fictive, rénovation avec installation photovoltaïque envisagée. Toutes les informations sont simulées et ne constituent ni relevé réel, ni étude, ni devis.";
@@ -1629,6 +1675,9 @@ async function albaCreerTestNumero1(){
   }
   if(!p.journal.some(e=>String(e.action||e.texte||"").includes("composition multi-niveaux"))){
    p.journal.unshift({date:"Scénario fictif",action:"Composition multi-niveaux enrichie : cuisine au rez-de-chaussée, chambre et salle d’eau à l’étage. Volumes géométriques fictifs, non mesurés."});
+  }
+  if(!p.journal.some(e=>String(e.action||e.texte||"").includes("parcours électrique inter-pièces"))){
+   p.journal.unshift({date:"Scénario fictif",action:"Parcours électrique inter-pièces ajouté en deux tronçons : garage → couloir → combles. Tracé illustratif à vérifier, non exécutable."});
   }
   if(!p.journal.some(e=>String(e.action||e.texte||"").includes("liaison plomberie de démonstration"))){
    p.journal.unshift({date:"Scénario fictif",action:"Ajout d’une liaison plomberie projetée entre cuisine et salle d’eau, avec passage en gaine à étudier ; tracé 3D symbolique, sans dimensionnement."});
