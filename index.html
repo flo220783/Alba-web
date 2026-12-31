@@ -870,6 +870,13 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-next-action p{margin:0;color:#bdd1df;font-size:13px;line-height:1.5}
 .alba-next-action button{width:100%;min-height:47px;display:flex;align-items:center;justify-content:center;gap:10px}
 @media(min-width:700px){.alba-next-action{grid-template-columns:1fr auto;align-items:center}.alba-next-action button{width:auto;min-width:190px}}
+
+/* ALBA · étapes du dossier directement accessibles au pouce */
+.alba-live-stage{appearance:none;-webkit-appearance:none;width:100%;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.alba-live-stage:active{transform:scale(.985)}
+.alba-live-stage>i{margin-left:auto;align-self:center;font-style:normal;font-size:21px;color:var(--accent)}
+.alba-live-stage:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:620px){.alba-live-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-live-stage{min-height:84px;padding:10px 8px}.alba-live-stage>div{flex:1}.alba-live-stage em{font-size:8px}.alba-live-head{align-items:center}.alba-live-counter{font-size:20px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -3074,25 +3081,29 @@ function albaDossierAller(id){
  target.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function albaRendreProchaineAction(p){
- const etat=albaEtatParcours(p),steps=[
+ const etat=albaEtatParcours(p),valide=Array.isArray(p.parcoursALBA)?p.parcoursALBA:[],steps=[
   {id:"cadrage",title:"Compléter les informations du chantier",detail:"Ajouter le client et l’adresse si tu les connais.",action:"Compléter le dossier",run:"modifier"},
   {id:"terrain",title:"Préparer le relevé terrain",detail:"Rassembler les photos, mesures et observations utiles.",action:"Ouvrir les visites",run:"visites"},
   {id:"conception",title:"Passer à la conception",detail:"Commencer le plan ou le relevé du bâtiment.",action:"Ouvrir les plans",run:"plan"},
-  {id:"economie",title:"Préparer le chiffrage",detail:"Rassembler les quantités et les prestations.",action:"Ouvrir le chiffrage",run:"cost"},
-  {id:"documents",title:"Rassembler les documents",detail:"Ajouter les plans, notices et pièces utiles.",action:"Ouvrir les documents",run:"documents"}
+  {id:"economie",title:"Préparer le chiffrage",detail:"Rassembler les quantités et les prestations.",action:"Ouvrir le chiffrage",run:"cost"}
  ];
- const next=steps.find(x=>!etat[x.id]);
- if(!next)return '<section class="alba-next-action"><span class="hero-kicker">PROCHAINE ÉTAPE</span><h3>Le parcours principal est renseigné.</h3><p>Tu peux poursuivre les contrôles, compléter les documents ou revenir sur une étape.</p></section>';
+ const next=steps.find(x=>!etat[x.id]&&!valide.includes(x.id));
+ if(!next)return '<section class="alba-next-action"><div class="alba-next-action-copy"><span class="hero-kicker">ALBA TE GUIDE</span><h3>Les grandes étapes du dossier sont renseignées.</h3><p>Tu peux maintenant compléter les documents, examiner les réserves ou revenir sur une étape.</p></div><button type="button" class="primary" onclick="albaPreparerProjet('+albaInlineId(p.id)+',\'documents\')">Ouvrir les documents →</button></section>';
  const button=next.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+next.run+'")';
- return '<section class="alba-next-action"><div class="alba-next-action-copy"><span class="hero-kicker">ALBA TE GUIDE</span><h3>'+next.title+'</h3><p>'+next.detail+'</p></div><button type="button" class="primary" onclick="'+button+'">'+next.action+' <span aria-hidden="true">→</span></button></section>';
+ return '<section class="alba-next-action"><div class="alba-next-action-copy"><span class="hero-kicker">ALBA TE GUIDE · PROCHAINE ACTION</span><h3>'+next.title+'</h3><p>'+next.detail+'</p></div><button type="button" class="primary" onclick="'+button+'">'+next.action+' <span aria-hidden="true">→</span></button></section>';
 }
 function albaRendreDashboardDossier(p,alertes){
  const etat=albaEtatParcours(p),valide=Array.isArray(p.parcoursALBA)?p.parcoursALBA:[];
- const etapes=[{id:"cadrage",nom:"Cadrage",detail:"Client et adresse",ok:etat.cadrage},{id:"terrain",nom:"Terrain",detail:"Visites enregistrées",ok:etat.terrain},{id:"conception",nom:"Conception",detail:"Plan ou relevé 3D",ok:etat.conception},{id:"economie",nom:"Chiffrage",detail:"Lignes de chiffrage",ok:etat.economie}];
+ const etapes=[
+  {id:"cadrage",nom:"Projet",detail:"Client et adresse",ok:etat.cadrage,run:"modifier"},
+  {id:"terrain",nom:"Terrain",detail:"Visites enregistrées",ok:etat.terrain,run:"visites"},
+  {id:"conception",nom:"Plans & 3D",detail:"Conception du bâtiment",ok:etat.conception,run:"plan"},
+  {id:"economie",nom:"Chiffrage",detail:"Quantités et prestations",ok:etat.economie,run:"cost"}
+ ];
  const nb=etapes.filter(x=>x.ok||valide.includes(x.id)).length,pct=Math.round(nb/etapes.length*100);
  const prep=albaConseilsPreparation(p),prepDone=Array.isArray(p.preparationALBA)?p.preparationALBA:[];
  const reserves=(p.anomalies||[]).filter(a=>a.statut==="À traiter").length,derniere=(p.journal||[]).slice(-1)[0];
- return '<section class="alba-live-dashboard"><div class="alba-live-head"><div><span class="hero-kicker">SUIVI OPÉRATIONNEL</span><h3>État du chantier</h3><p class="muted">Indicateurs calculés à partir des informations enregistrées.</p></div><span class="alba-live-counter">'+nb+'/4<small>repères renseignés</small></span></div><div class="alba-live-progress"><div><span style="width:'+pct+'%"></span></div><small>'+pct+' % des repères suivis disposent d’éléments ou d’une confirmation.</small></div><div class="alba-live-stages">'+etapes.map((x,i)=>'<div class="alba-live-stage '+(x.ok||valide.includes(x.id)?'is-present':'')+'"><span>'+(valide.includes(x.id)?'✓':x.ok?'•':String(i+1).padStart(2,'0'))+'</span><div><b>'+x.nom+'</b><small>'+x.detail+'</small><em>'+(valide.includes(x.id)?'Confirmé par l’équipe':x.ok?'Éléments présents':'À renseigner')+'</em></div></div>').join('')+'</div><div class="alba-live-metrics"><div><b>'+prepDone.length+'/'+prep.length+'</b><small>Points de préparation examinés</small></div><div><b>'+reserves+'</b><small>Réserves à traiter</small></div><div><b>'+alertes.length+'</b><small>Suggestions ALBA SMART</small></div></div><div class="alba-live-foot"><span><b>DERNIÈRE ACTIVITÉ</b><small>'+(derniere?echapper(derniere.action)+' · '+echapper(derniere.date):'Aucun événement enregistré')+'</small></span><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">VOIR L’HISTORIQUE ↗</button></div><p class="alba-live-note">Ces indicateurs décrivent l’état des données du dossier. Ils ne constituent ni un contrôle réglementaire, ni une validation technique, ni une mesure réelle d’avancement des travaux.</p></section>';
+ return '<section class="alba-live-dashboard"><div class="alba-live-head"><div><span class="hero-kicker">VOTRE CHANTIER EN UN COUP D’ŒIL</span><h3>Où en est le dossier ?</h3><p class="muted">Touchez une étape pour accéder directement à l’outil.</p></div><span class="alba-live-counter">'+nb+'/4<small>repères avec données</small></span></div><div class="alba-live-progress"><div><span style="width:'+pct+'%"></span></div><small>'+pct+' % des quatre repères contiennent des éléments ou une confirmation manuelle. Ce n’est pas un taux d’avancement des travaux.</small></div><div class="alba-live-stages">'+etapes.map((x,i)=>{const confirmed=valide.includes(x.id),present=x.ok,action= x.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+x.run+'")';return '<button type="button" class="alba-live-stage '+(confirmed||present?'is-present':'')+'" onclick="'+action+'"><span>'+(confirmed?'✓':present?'•':String(i+1).padStart(2,'0'))+'</span><div><b>'+x.nom+'</b><small>'+x.detail+'</small><em>'+(confirmed?'Confirmé par l’équipe':present?'Éléments présents · à vérifier':'À préparer')+'</em></div><i aria-hidden="true">›</i></button>';}).join('')+'</div><div class="alba-live-metrics"><div><b>'+prepDone.length+'/'+prep.length+'</b><small>Points de préparation examinés</small></div><div><b>'+reserves+'</b><small>Réserves à traiter</small></div><div><b>'+alertes.length+'</b><small>Suggestions ALBA SMART</small></div></div><div class="alba-live-foot"><span><b>DERNIÈRE ACTIVITÉ</b><small>'+(derniere?echapper(derniere.action)+' · '+echapper(derniere.date):'Aucun événement enregistré')+'</small></span><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">VOIR L’HISTORIQUE ↗</button></div><p class="alba-live-note">Les indicateurs reflètent les données enregistrées. Ils ne constituent ni un contrôle réglementaire, ni une validation technique, ni une mesure réelle d’avancement des travaux.</p></section>';
 }
 function albaInlineId(id){
  if(typeof id==="number"&&Number.isFinite(id))return String(id);
