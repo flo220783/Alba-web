@@ -441,6 +441,16 @@ main{max-width:1260px}
 @media(max-width:680px){.alba-command-center{margin:0 12px 14px;padding:15px 12px;border-radius:16px}.alba-command-heading{margin-bottom:14px}.alba-command-stamp{padding:8px;font-size:10px}.alba-tool-matrix{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.alba-tool-card{min-height:142px;padding:12px 10px}.alba-tool-index{right:8px;top:14px;font-size:7px}.alba-tool-card b{font-size:12px}.alba-tool-card small{font-size:9px}.alba-workflow{padding:12px 9px}.alba-workflow-title{font-size:8px}.alba-workflow-title small{font-size:7px}.alba-workflow-steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}.alba-workflow-steps>span{display:none}.alba-workflow-steps>div{grid-template-columns:25px 1fr}.alba-workflow-steps i{width:25px;height:25px}.alba-principle-row{align-items:flex-start}.alba-principle-row small{font-size:9px}}
 @media(max-width:360px){.alba-tool-matrix{grid-template-columns:1fr}.alba-tool-card{min-height:120px}.alba-command-stamp{display:none}}
 
+
+/* ALBA project workspace navigation */
+.alba-dossier-hero{position:relative;overflow:hidden;margin:-4px -2px 14px;padding:20px;border-radius:17px;background:radial-gradient(circle at 88% 5%,rgba(49,168,207,.24),transparent 36%),linear-gradient(130deg,#102c43,#0a1a2a 72%);color:#eff9ff;border:1px solid rgba(95,177,210,.25)}
+.alba-dossier-overline{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:9px;letter-spacing:1.8px;font-weight:800;color:#7dd5ef}.alba-dossier-overline .status{letter-spacing:.3px}
+.alba-dossier-hero h2{font-size:clamp(23px,4vw,32px);line-height:1.12;margin:10px 0 5px;color:#fff}.alba-dossier-hero>p{margin:0;color:#a9c2d1;font-size:12px}.alba-dossier-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.alba-dossier-actions button{width:auto!important;margin:0!important}
+.alba-dossier-nav{position:sticky;top:6px;z-index:8;display:flex;gap:6px;overflow-x:auto;padding:8px;margin:0 -2px 15px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);scrollbar-width:thin}
+.alba-dossier-nav button{flex:0 0 auto;border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:var(--surface);color:var(--text);font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}.alba-dossier-nav button:active{background:rgba(48,151,205,.18);border-color:var(--accent)}
+#albaDossierOverview,#albaDossierPreparation,#albaDossierSpaces,#albaDossierAnomalies,#albaDossierHistory,#albaDossierVisits,#albaDossierDocuments{scroll-margin-top:76px}
+@media(max-width:520px){.alba-dossier-hero{padding:16px 13px}.alba-dossier-actions{display:grid;grid-template-columns:1fr 1fr}.alba-dossier-actions button{font-size:9px!important;padding:10px 7px!important}.alba-dossier-nav{top:3px;gap:5px;padding:6px}.alba-dossier-nav button{padding:8px 9px;font-size:9px}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1979,6 +1989,11 @@ z.innerHTML=filtrés.map(p=>`
 <button class="secondary" onclick="modifier(${p.id})">MODIFIER</button>
 </div></div>`).join("");
 }
+function albaDossierAller(id){
+ const target=document.getElementById(id);
+ if(!target)return;
+ target.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function voir(id){
 const p=projets.find(x=>x.id===id);if(!p)return;
 const visites=p.visites||[];
@@ -1987,9 +2002,9 @@ p.anomalies=Array.isArray(p.anomalies)?p.anomalies:[];
 p.journal=Array.isArray(p.journal)?p.journal:[];
 const z=document.getElementById("details");
 z.innerHTML=`
-<h2>${echapper(p.nom)}</h2>
-<span class="status">${echapper(p.statut)}</span>
-<div class="project-overview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
+<div class="alba-dossier-hero"><div class="alba-dossier-overline"><span>ALBA PROJECT HUB</span><span class="status">${echapper(p.statut)}</span></div><h2>${echapper(p.nom)}</h2><p>${echapper(p.client||"Client à renseigner")} · ${echapper(p.adresse||"Adresse à renseigner")}</p><div class="alba-dossier-actions"><button class="primary" onclick="nouvelleVisite(${p.id})">＋ NOUVELLE VISITE</button><button class="secondary" onclick="modifier(${p.id})">MODIFIER LE DOSSIER</button></div></div>
+<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button onclick="albaDossierAller('albaDossierOverview')">Vue d’ensemble</button><button onclick="albaDossierAller('albaDossierPreparation')">Préparation</button><button onclick="albaDossierAller('albaDossierSpaces')">Outils métier</button><button onclick="albaDossierAller('albaDossierAnomalies')">Réserves</button><button onclick="albaDossierAller('albaDossierVisits')">Visites</button><button onclick="albaDossierAller('albaDossierDocuments')">Documents</button></nav>
+<div class="project-overview" id="albaDossierOverview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 ${p.localisation?`<div class="visit"><strong>REPÉRAGE CARTOGRAPHIQUE ASSOCIÉ</strong><p class="muted">${Number(p.localisation.lat).toFixed(6)}, ${Number(p.localisation.lon).toFixed(6)}</p><button class="secondary" onclick="albaMapsOuvrirProjet(${p.id})">OUVRIR DANS ALBA MAPS</button></div>`:`<p class="muted">Aucun repérage cartographique associé.</p><button class="secondary" onclick="albaMapsAssocierDepuisDossier(${p.id})">ASSOCIER UN REPÉRAGE MAPS</button>`}
@@ -2013,8 +2028,8 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 <button class="secondary" style="width:100%;margin-top:8px" onclick="albaNaviguer('#veille')">OUVRIR LES NOTIFICATIONS</button>
 </div>
 <div class="guided-panel">${albaRendreParcours(p)}</div>
-<div class="preparation-slot">${albaRendrePreparation(p)}</div>
-<div class="section-title">ESPACE DU DOSSIER</div>
+<div class="preparation-slot" id="albaDossierPreparation">${albaRendrePreparation(p)}</div>
+<div class="section-title" id="albaDossierSpaces">ESPACE DU DOSSIER</div>
 <p class="muted">Choisis simplement ce que tu veux faire. Chaque espace s'ouvre avec ce chantier déjà sélectionné.</p>
 <div class="dossier-group"><div class="dossier-group-title"><span>01</span><div><strong>TERRAIN & RELEVÉS</strong><small>Préparer et documenter le chantier</small></div></div><div class="workspace-grid dossier-shortcuts">
 <a class="workspace-tile" href="#espace-visites" onclick="albaPreparerProjet(${p.id},'visites')"><span class="workspace-icon">◷</span><strong>Visites terrain</strong><small>${visites.length} visite(s) enregistrée(s)</small><span class="workspace-open">OUVRIR ↗</span></a>
@@ -2027,15 +2042,15 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 <a class="workspace-tile" href="#alba-cost" onclick="albaPreparerProjet(${p.id},'cost')"><span class="workspace-icon">€</span><strong>Chiffrage</strong><small>${(p.chiffrage||[]).length} ligne(s) · matériaux et prestations</small><span class="workspace-open">OUVRIR ↗</span></a>
 <a class="workspace-tile" href="#espace-documents" onclick="albaPreparerProjet(${p.id},'documents')"><span class="workspace-icon">▤</span><strong>Documents</strong><small>Plans, notices, photos et pièces du chantier</small><span class="workspace-open">OUVRIR ↗</span></a>
 </div></div>
-<div class="section-title">ANOMALIES & RÉSERVES</div>
+<div class="section-title" id="albaDossierAnomalies">ANOMALIES & RÉSERVES</div>
 <p class="muted">Observations du terrain : leur traitement et leur validation restent sous contrôle humain.</p>
 <div class="visit"><label for="albaAnomalieAuteur">Observée par</label><input id="albaAnomalieAuteur" placeholder="Nom du technicien / responsable"><label for="albaAnomalieTexte"><strong>Nouvelle anomalie ou réserve</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire le constat, sa localisation et les éléments utiles..."></textarea><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
 ${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)} · Observée par : ${echapper(a.auteur||"Non renseigné")}</small>${a.statut==="À traiter"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">DÉCLARER LE TRAITEMENT</button>`:a.statut==="Traitée — à valider"?`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · ${echapper(a.dateTraitement||"")}</p><button class="primary" style="width:100%;margin-top:8px" onclick="albaValiderAnomalie(${p.id},${a.id})">VALIDER LE TRAITEMENT</button>`:`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · Validée par ${echapper(a.valideePar||"Non renseigné")} · ${echapper(a.dateValidation||"")}</p>`}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
-<div class="section-title">HISTORIQUE DU DOSSIER</div>
+<div class="section-title" id="albaDossierHistory">HISTORIQUE DU DOSSIER</div>
 ${p.journal.length?p.journal.slice().reverse().map(e=>`<div class="visit"><strong>${echapper(e.action)}</strong><small class="muted">${echapper(e.date)}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
-<div class="section-title">SUIVI DES VISITES</div>
+<div class="section-title" id="albaDossierVisits">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
-<div class="section-title">DOCUMENTS DU CHANTIER</div>
+<div class="section-title" id="albaDossierDocuments">DOCUMENTS DU CHANTIER</div>
 <button class="primary" onclick="formulaireDocument(${p.id})">+ AJOUTER UN DOCUMENT</button>
 <div id="documentsChantier" class="muted">Chargement des documents...</div>
 ${visites.length?visites.map(v=>`
