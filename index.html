@@ -386,6 +386,51 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 .maps-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:14px 0 10px}.maps-controls input{min-width:0}.maps-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}.map-layer{padding:9px 12px;border:1px solid #315675;border-radius:10px;background:#0b2944;color:#a9c5da;font-size:10px;font-weight:800}.map-layer.active{background:#164a6b;color:#8ce0ff;border-color:#4ca8d5}
 #albaMapsMap{height:430px;min-height:300px;width:100%;border:1px solid #315675;border-radius:15px;overflow:hidden;background:#102b43;z-index:1}.maps-coordinates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.maps-coordinates>div{padding:10px;background:#0a2137;border:1px solid #294d68;border-radius:11px;min-width:0}.maps-coordinates small{display:block;color:#86abc4;font-size:9px;letter-spacing:1px}.maps-coordinates b{display:block;margin-top:4px;color:#e5f6ff;font-size:12px;overflow-wrap:anywhere}.maps-save{margin-top:12px}.leaflet-container{font-family:inherit}.leaflet-control-attribution{font-size:9px!important}
 @media(max-width:600px){.maps-controls{grid-template-columns:1fr 1fr}.maps-controls input{grid-column:1/-1}.maps-controls button{font-size:10px;padding:10px 6px}#albaMapsMap{height:390px}.maps-coordinates{gap:5px}.maps-coordinates>div{padding:8px 6px}.maps-coordinates b{font-size:10px}}
+
+/* ALBA IMMERSIVE HOME v1 — refonte visuelle du poste de pilotage */
+body{background:#050f1d;background-image:radial-gradient(ellipse at 82% 7%,rgba(28,112,157,.20),transparent 34%),radial-gradient(ellipse at 8% 35%,rgba(16,69,106,.18),transparent 40%),linear-gradient(160deg,#050f1d 0%,#071a2b 55%,#061321 100%);background-attachment:fixed}
+header{max-width:none;padding:15px max(22px,calc((100vw - 1260px)/2));background:rgba(4,14,25,.86);border-bottom:1px solid rgba(102,177,218,.15);backdrop-filter:blur(18px)}
+.brand-mark{position:relative;box-shadow:0 0 28px rgba(48,180,236,.22)}
+.main-nav{max-width:1260px}
+main{max-width:1260px}
+#accueil.card{padding:0;overflow:hidden;border:1px solid rgba(101,183,224,.22);border-radius:26px;background:linear-gradient(135deg,rgba(10,34,54,.98),rgba(5,20,34,.99) 58%,rgba(8,31,49,.98));box-shadow:0 26px 70px rgba(0,0,0,.34)}
+.alba-home-layout{min-height:390px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(250px,.92fr);align-items:center;gap:12px;padding:clamp(25px,5vw,58px);position:relative;isolation:isolate}
+.alba-home-copy{position:relative;z-index:2;max-width:610px}
+.alba-eyebrow{font-size:10px;font-weight:850;letter-spacing:2.5px;color:#7eb9d8;margin:0 0 18px}
+.alba-home-copy .hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:24px;color:#8edfff}
+.alba-home-copy h2{font-size:clamp(36px,5.6vw,66px);line-height:.99;letter-spacing:-2.7px;font-weight:760;margin:0 0 20px;color:#f1f8ff}
+.alba-home-copy h2 em{font-style:normal;color:#66d1ff;text-shadow:0 0 35px rgba(58,181,235,.2)}
+.alba-home-copy .hero-copy{font-size:15px;line-height:1.75;max-width:470px;color:#a8c1d4;margin-bottom:27px}
+.alba-home-copy .hero-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.alba-home-copy .primary{width:auto;min-height:50px;padding:0 22px;border-radius:13px;font-size:11px;letter-spacing:.7px}
+.alba-home-copy .hero-link{font-size:10px;font-weight:850;letter-spacing:1px;color:#b9d8e9;text-decoration:none}
+.alba-home-visual{height:320px;position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.alba-home-visual:before{content:"";position:absolute;inset:4% 2%;background-image:linear-gradient(rgba(99,191,233,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(99,191,233,.08) 1px,transparent 1px);background-size:27px 27px;mask-image:radial-gradient(ellipse,#000 15%,transparent 73%);z-index:-2}
+.alba-orbit{position:absolute;border:1px solid rgba(87,197,241,.18);border-radius:50%;transform:rotate(-25deg);width:280px;height:110px}
+.alba-orbit-one{box-shadow:0 0 0 18px rgba(56,167,213,.025),0 0 0 38px rgba(56,167,213,.018)}
+.alba-orbit-two{width:230px;height:230px;border-style:dashed;opacity:.65}
+.alba-building{width:185px;height:185px;position:relative;transform:translateY(-3px);filter:drop-shadow(0 22px 24px rgba(0,0,0,.35))}
+.building-front{position:absolute;left:28px;top:69px;width:112px;height:94px;background:linear-gradient(145deg,#1d5578,#0b2b45);border:1px solid #65c9f1;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px;transform:skewY(-1deg);box-shadow:inset 0 0 25px rgba(81,190,235,.13)}
+.building-front i{display:block;border:1px solid #70d7ff;background:linear-gradient(145deg,#0d263b,#164e6b);box-shadow:inset 0 0 10px rgba(71,192,241,.24)}
+.building-roof{position:absolute;left:19px;top:25px;width:130px;height:65px;background:linear-gradient(145deg,#4c9ec4,#174e70);clip-path:polygon(50% 0,100% 52%,100% 67%,50% 18%,0 67%,0 52%);filter:drop-shadow(0 0 12px rgba(66,194,246,.35))}
+.building-side{position:absolute;left:140px;top:77px;width:28px;height:86px;background:linear-gradient(90deg,#0b2a43,#071b2c);transform:skewY(-34deg);border-right:1px solid #3c88ad}
+.building-base{position:absolute;left:12px;top:161px;width:160px;height:15px;background:#123d5b;transform:skewX(-40deg);border:1px solid #347da2}
+.alba-visual-label{position:absolute;left:3%;bottom:10%;font-size:9px;letter-spacing:1.4px;color:#9cc8df;display:flex;align-items:center;gap:8px}
+.alba-visual-label span{width:7px;height:7px;border-radius:50%;background:#4bd5a0;box-shadow:0 0 0 5px rgba(75,213,160,.12)}
+.alba-visual-coordinate{position:absolute;right:2%;top:8%;font-size:8px;line-height:1.8;letter-spacing:1.2px;text-align:right;color:#668aa5}
+.alba-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 clamp(18px,3vw,34px) 25px}
+.alba-action-grid>a{position:relative;min-height:130px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:17px 15px;text-decoration:none;color:#edf8ff;border:1px solid rgba(102,178,218,.17);border-radius:15px;background:linear-gradient(145deg,rgba(18,53,78,.75),rgba(8,29,47,.88));transition:transform .2s,border-color .2s,background .2s}
+.alba-action-grid>a:hover{transform:translateY(-3px);border-color:#4cbce9;background:linear-gradient(145deg,#16476a,#0b2b45)}
+.action-number{position:absolute;right:14px;top:13px;font-size:9px;letter-spacing:1px;color:#668ba5}
+.action-symbol{font-size:22px;color:#70d7ff;margin-bottom:4px}
+.alba-action-grid b{font-size:13px;font-weight:800}
+.alba-action-grid small{font-size:10px;line-height:1.45;color:#9bb8cd}
+.action-arrow{position:absolute;right:14px;bottom:13px;color:#68cffa;font-size:14px}
+.alba-home-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px clamp(18px,3vw,34px);border-top:1px solid rgba(105,178,217,.13);color:#7899b2;font-size:9px;letter-spacing:.7px}
+.alba-home-foot b{color:#8edfff}
+#espaces.card{background:linear-gradient(145deg,#0b2338,#071a2b);border-color:rgba(101,183,224,.18)}
+@media(max-width:720px){.alba-home-layout{grid-template-columns:1fr;min-height:0;padding:27px 22px 8px;gap:0}.alba-home-copy h2{font-size:clamp(38px,11vw,54px);letter-spacing:-1.8px}.alba-home-copy .hero-copy{font-size:13px;max-width:340px}.alba-home-visual{height:215px;margin-top:3px}.alba-building{transform:scale(.78) translateY(-4px)}.alba-orbit{transform:rotate(-25deg) scale(.8)}.alba-visual-label{left:2%;bottom:7%}.alba-visual-coordinate{right:1%;top:2%}.alba-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 15px 18px;gap:8px}.alba-action-grid>a{min-height:118px;padding:14px 12px}.alba-home-foot{padding:13px 18px;flex-direction:column;gap:6px}.hero-mark{display:none}}
+@media(max-width:380px){.alba-home-layout{padding-left:17px;padding-right:17px}.alba-action-grid{grid-template-columns:1fr 1fr}.alba-home-copy .primary{width:100%}.alba-home-copy .hero-actions{gap:12px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -396,11 +441,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
-<div class="hero-top"><div><div class="hero-kicker"><span class="live-dot"></span> VOTRE ENVIRONNEMENT DE TRAVAIL</div><h2>Bienvenue dans <em>ALBA</em></h2><p class="hero-copy">Votre activité, vos chantiers et vos outils réunis dans un espace conçu pour le terrain.</p></div><div class="hero-mark">✳</div></div>
-<div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><button class="secondary" onclick="document.getElementById('alba-visit3d').scrollIntoView({behavior:'smooth'});setTimeout(()=>albaCreerTestNumero1(),350)">＋ CRÉER TEST NUMÉRO 1</button><a href="#chantiers" class="hero-link">Retrouver un dossier <span>↗</span></a></div>
-<div class="cockpit-shortcuts" aria-label="Accès rapides"><a href="#chantiers"><span>▦</span><b>Dossiers</b><small>Retrouver un chantier</small></a><a href="#alba-plan"><span>⌗</span><b>Conception</b><small>Ouvrir ALBA PLAN</small></a><a href="#alba-visit3d"><span>◇</span><b>Relevés</b><small>Préparer une visite 3D</small></a></div>
+<div class="alba-home-layout"><div class="alba-home-copy"><div class="hero-kicker"><span class="live-dot"></span> POSTE DE PILOTAGE · BÂTIMENT</div><p class="alba-eyebrow">L’INTELLIGENCE AU SERVICE DU TERRAIN</p><h2>Le chantier,<br><em>sous contrôle.</em></h2><p class="hero-copy">De la première visite à la livraison, retrouvez vos projets, vos relevés et vos décisions dans un seul environnement.</p><div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><a class="hero-link" href="#chantiers">ACCÉDER À MES CHANTIERS <span>↗</span></a></div></div><div class="alba-home-visual" aria-hidden="true"><div class="alba-orbit alba-orbit-one"></div><div class="alba-orbit alba-orbit-two"></div><div class="alba-building"><span class="building-roof"></span><span class="building-front"><i></i><i></i><i></i><i></i></span><span class="building-side"></span><span class="building-base"></span></div><div class="alba-visual-label"><span></span> ENVIRONNEMENT PROJET</div><div class="alba-visual-coordinate">ALBA / CORE<br>TECHNICAL WORKSPACE</div></div></div>
+
+<div class="alba-action-grid" aria-label="Actions principales"><a href="#chantiers"><span class="action-number">01</span><span class="action-symbol">▦</span><b>Mes chantiers</b><small>Clients, dossiers et avancement</small><span class="action-arrow">↗</span></a><a href="#alba-visit3d"><span class="action-number">02</span><span class="action-symbol">◇</span><b>Nouvelle visite</b><small>Relevés et données terrain</small><span class="action-arrow">↗</span></a><a href="#alba-plan"><span class="action-number">03</span><span class="action-symbol">⌗</span><b>Conception</b><small>Plans et implantation</small><span class="action-arrow">↗</span></a><a href="#alba-cost"><span class="action-number">04</span><span class="action-symbol">€</span><b>Chiffrage</b><small>Métrés et estimation</small><span class="action-arrow">↗</span></a></div>
 <div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
-<div class="hero-foot"><span>✦ <b>Un espace, plusieurs métiers.</b></span><span>La maîtrise reste humaine.</span></div>
+<div class="alba-home-foot"><span><b>ALBA CORE</b> · INTELLIGENCE MULTI-MÉTIERS</span><span>Décisions techniques : validation humaine</span></div>
 </section>
 <section id="veille" class="card">
 <div class="section-heading"><div><div class="hero-kicker">ASSISTANCE PROACTIVE</div><h2>ALBA SMART</h2></div><span class="section-count">NOTIFICATIONS</span></div>
