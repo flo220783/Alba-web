@@ -665,6 +665,17 @@ main{max-width:1260px}
 <div><label>Catalogue de fixations</label><select id="albaPVFixingCatalog"><option value="">Choisir un système enregistré…</option></select></div>
 <div style="display:flex;align-items:end;gap:6px;flex-wrap:wrap"><button type="button" class="secondary" onclick="albaPVFixingCatalogApply()">CHARGER</button><button type="button" class="secondary" onclick="albaPVFixingCatalogAdd()">AJOUTER AU CATALOGUE</button></div>
 </div>
+<strong style="display:block;margin:12px 0 6px">RELEVÉ DE CHARPENTE · SUPPORT DES ANCRAGES</strong>
+<div class="form-grid">
+<div><label>Structure porteuse observée</label><select id="albaPVSupportType"><option value="bois_chevrons">Bois · chevrons</option><option value="bois_pannes">Bois · pannes</option><option value="metal">Structure métallique</option><option value="beton">Béton</option><option value="autre">Autre</option><option value="inconnu">Inconnue / non accessible</option></select></div>
+<div><label>Source du relevé</label><select id="albaPVSupportSource"><option value="to_confirm">À confirmer</option><option value="measured">Mesure directe</option><option value="plan">Plan</option><option value="estimated">Estimation</option></select></div>
+<div><label>Entraxe des chevrons (mm)</label><input id="albaPVRafterSpacing" type="number" min="100" max="2000" step="1" placeholder="Mesuré sur place"></div>
+<div><label>Largeur du chevron (mm)</label><input id="albaPVRafterWidth" type="number" min="20" max="500" step="1" placeholder="À mesurer"></div>
+<div><label>Hauteur du chevron (mm)</label><input id="albaPVRafterHeight" type="number" min="20" max="600" step="1" placeholder="À mesurer"></div>
+<div><label>État apparent du support</label><select id="albaPVSupportCondition"><option value="unknown">Non vérifié</option><option value="good">Bon état apparent</option><option value="degraded">Dégradations visibles</option><option value="reinforcement">Renfort à étudier</option><option value="inaccessible">Non accessible</option></select></div>
+</div>
+<label>Repérage des supports / renforts</label><textarea id="albaPVSupportNotes" rows="2" placeholder="Ex. : chevrons repérés depuis combles, zones doublées, bois abîmé, entraxes irréguliers…"></textarea>
+<div id="albaPVSupportSummary" class="muted" style="font-size:12px;margin:6px 0">Charpente non documentée : aucun entraxe ni section supposés.</div>
 <label>Notes de compatibilité / documents fabricant</label><textarea id="albaPVFixingNotes" rows="2" placeholder="Type de tuile, chevron/panne, entraxes autorisés, référence notice, limites à vérifier…"></textarea>
 <button type="button" class="secondary" onclick="albaPVMountingSave()">ENREGISTRER LE SYSTÈME SUR CE CHANTIER</button>
 <div id="albaPVMountingSummary" class="muted" style="font-size:12px;margin:8px 0">Aucun système de fixation confirmé.</div>
@@ -1635,19 +1646,19 @@ function albaPVFixingCatalogRender(){
 function albaPVFixingCatalogAdd(){
  const v=id=>document.getElementById(id)?.value||"",brand=v("albaPVFixingBrand").trim(),model=v("albaPVFixingModel").trim();
  if(!brand||!model){alert("Renseigne le fabricant et la référence exacte du système.");return;}
- const cover=v("albaPVRoofCover"),type=v("albaPVFixingType"),item={id:(brand+"|"+model+"|"+cover).toLowerCase(),brand,model,cover,coverLabel:document.getElementById("albaPVRoofCover")?.selectedOptions?.[0]?.textContent||cover,type,anchorsPerRail:Number(v("albaPVAnchorsPerRail"))||null,railStockLength:Number(v("albaPVRailStockLength"))||3,notes:v("albaPVFixingNotes").trim(),source:"saisie manuelle — compatibilité fabricant à vérifier",updatedAt:new Date().toISOString()};
+ const cover=v("albaPVRoofCover"),type=v("albaPVFixingType"),item={id:(brand+"|"+model+"|"+cover).toLowerCase(),brand,model,cover,coverLabel:document.getElementById("albaPVRoofCover")?.selectedOptions?.[0]?.textContent||cover,type,anchorsPerRail:Number(v("albaPVAnchorsPerRail"))||null,railStockLength:Number(v("albaPVRailStockLength"))||3,notes:v("albaPVFixingNotes").trim(),supportType:v("albaPVSupportType"),supportSource:v("albaPVSupportSource"),rafterSpacingMm:Number(v("albaPVRafterSpacing"))||null,rafterWidthMm:Number(v("albaPVRafterWidth"))||null,rafterHeightMm:Number(v("albaPVRafterHeight"))||null,supportCondition:v("albaPVSupportCondition"),supportNotes:v("albaPVSupportNotes").trim(),source:"saisie manuelle — compatibilité fabricant à vérifier",updatedAt:new Date().toISOString()};
  const items=albaPVFixingCatalogRead(),idx=items.findIndex(x=>x.id===item.id);if(idx>=0){if(!confirm("Cette référence existe déjà pour cette couverture. Remplacer ses données ?"))return;items[idx]=item;}else items.push(item);
  try{localStorage.setItem(ALBA_PV_FIXING_CATALOG_KEY,JSON.stringify(items));albaPVFixingCatalogRender();const el=document.getElementById("albaPVFixingCatalog");if(el)el.value=item.id;alert("Système ajouté au catalogue local de cet appareil.");}catch(e){alert("Impossible d'enregistrer le catalogue de fixations sur cet appareil.");}
 }
 function albaPVFixingCatalogApply(){
  const id=document.getElementById("albaPVFixingCatalog")?.value,item=albaPVFixingCatalogRead().find(x=>x.id===id);if(!item){alert("Choisis un système du catalogue.");return;}
- const values={albaPVRoofCover:item.cover,albaPVFixingType:item.type,albaPVFixingBrand:item.brand,albaPVFixingModel:item.model,albaPVAnchorsPerRail:item.anchorsPerRail??"",albaPVRailStockLength:item.railStockLength||3,albaPVFixingNotes:item.notes||""};
+ const values={albaPVRoofCover:item.cover,albaPVFixingType:item.type,albaPVFixingBrand:item.brand,albaPVFixingModel:item.model,albaPVAnchorsPerRail:item.anchorsPerRail??"",albaPVRailStockLength:item.railStockLength||3,albaPVFixingNotes:item.notes||"",albaPVSupportType:item.supportType||"inconnu",albaPVSupportSource:item.supportSource||"to_confirm",albaPVRafterSpacing:item.rafterSpacingMm??"",albaPVRafterWidth:item.rafterWidthMm??"",albaPVRafterHeight:item.rafterHeightMm??"",albaPVSupportCondition:item.supportCondition||"unknown",albaPVSupportNotes:item.supportNotes||""};
  Object.entries(values).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=String(v);});albaPVMountingSave();
 }
 function albaPVMountingRender(){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),cfg=p?.pvDemo?.mountingConfig;if(!p?.pvDemo)return;
  albaPVFixingCatalogRender();
- if(cfg){const values={albaPVRoofCover:cfg.cover,albaPVFixingType:cfg.type,albaPVFixingBrand:cfg.brand,albaPVFixingModel:cfg.model,albaPVAnchorsPerRail:cfg.anchorsPerRail??"",albaPVRailStockLength:cfg.railStockLength||3,albaPVFixingNotes:cfg.notes||""};Object.entries(values).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=String(v);});}
+ if(cfg){const values={albaPVRoofCover:cfg.cover,albaPVFixingType:cfg.type,albaPVFixingBrand:cfg.brand,albaPVFixingModel:cfg.model,albaPVAnchorsPerRail:cfg.anchorsPerRail??"",albaPVRailStockLength:cfg.railStockLength||3,albaPVFixingNotes:cfg.notes||"",albaPVSupportType:cfg.supportType||"inconnu",albaPVSupportSource:cfg.supportSource||"to_confirm",albaPVRafterSpacing:cfg.rafterSpacingMm??"",albaPVRafterWidth:cfg.rafterWidthMm??"",albaPVRafterHeight:cfg.rafterHeightMm??"",albaPVSupportCondition:cfg.supportCondition||"unknown",albaPVSupportNotes:cfg.supportNotes||""};Object.entries(values).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=String(v);});}
  albaPVMountingEstimate();
 }
 function albaPVMountingSave(){
@@ -1655,7 +1666,9 @@ function albaPVMountingSave(){
  const v=id=>document.getElementById(id)?.value||"",anchors=v("albaPVAnchorsPerRail")===""?null:Number(v("albaPVAnchorsPerRail")),railStockLength=Number(v("albaPVRailStockLength"));
  if(anchors!==null&&(!Number.isInteger(anchors)||anchors<0||anchors>30)){alert("Le nombre de points d'ancrage doit être compris entre 0 et 30, ou laissé vide.");return;}
  if(!Number.isFinite(railStockLength)||railStockLength<1||railStockLength>8){alert("Vérifie la longueur commerciale des rails.");return;}
- p.pvDemo.mountingConfig={cover:v("albaPVRoofCover"),type:v("albaPVFixingType"),brand:v("albaPVFixingBrand").trim(),model:v("albaPVFixingModel").trim(),anchorsPerRail:anchors,railStockLength,notes:v("albaPVFixingNotes").trim(),source:"saisie chantier — compatibilité et dimensionnement à valider",updatedAt:new Date().toISOString()};
+ const spacing=v("albaPVRafterSpacing")===""?null:Number(v("albaPVRafterSpacing")),rafterWidth=v("albaPVRafterWidth")===""?null:Number(v("albaPVRafterWidth")),rafterHeight=v("albaPVRafterHeight")===""?null:Number(v("albaPVRafterHeight"));
+ if(spacing!==null&&(!Number.isInteger(spacing)||spacing<100||spacing>2000)||rafterWidth!==null&&(!Number.isInteger(rafterWidth)||rafterWidth<20||rafterWidth>500)||rafterHeight!==null&&(!Number.isInteger(rafterHeight)||rafterHeight<20||rafterHeight>600)){alert("Vérifie les dimensions de la charpente saisies en millimètres.");return;}
+ p.pvDemo.mountingConfig={cover:v("albaPVRoofCover"),type:v("albaPVFixingType"),brand:v("albaPVFixingBrand").trim(),model:v("albaPVFixingModel").trim(),anchorsPerRail:anchors,railStockLength,notes:v("albaPVFixingNotes").trim(),supportType:v("albaPVSupportType"),supportSource:v("albaPVSupportSource"),rafterSpacingMm:spacing,rafterWidthMm:rafterWidth,rafterHeightMm:rafterHeight,supportCondition:v("albaPVSupportCondition"),supportNotes:v("albaPVSupportNotes").trim(),source:"saisie chantier — compatibilité et dimensionnement à valider",updatedAt:new Date().toISOString()};
  if(!sauvegarder())return;albaPVMountingEstimate();alert("Système de fixation enregistré sur le chantier. Les compatibilités et ancrages restent à confirmer.");
 }
 function albaPVMountingEstimate(){
