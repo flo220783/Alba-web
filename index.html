@@ -552,7 +552,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <label for="visit3dNetworkStatus">État du réseau</label><select id="visit3dNetworkStatus"><option value="projet">Projeté</option><option value="existant">Existant</option><option value="verifie">Vérifié sur chantier</option></select>
 <div class="form-grid"><div><label for="visit3dNetX1">Départ X (m)</label><input id="visit3dNetX1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetZ1">Départ Y (m)</label><input id="visit3dNetZ1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetX2">Arrivée X (m)</label><input id="visit3dNetX2" type="number" min="0" step="0.1" placeholder="Ex. 3"></div><div><label for="visit3dNetZ2">Arrivée Y (m)</label><input id="visit3dNetZ2" type="number" min="0" step="0.1" placeholder="Ex. 2"></div><div><label for="visit3dNetHeight">Hauteur (m)</label><input id="visit3dNetHeight" type="number" min="0" step="0.1" placeholder="Ex. 2.4"></div></div>
 <label for="visit3dNetworkNote">Détail / support / réserve</label><input id="visit3dNetworkNote" maxlength="180" placeholder="Ex. : goulotte apparente, passage plafond à confirmer">
-<div class="plan-actions"><button type="button" class="secondary" id="visit3dNetworkAdd">AJOUTER CE SEGMENT</button></div><div id="visit3dNetworkDraftList" class="visit"></div><p class="muted">Ajoute plusieurs segments pour décrire un cheminement avec des changements de direction. Les points restent à l'intérieur de cette pièce.</p>
+<div class="plan-actions"><button type="button" class="secondary" id="visit3dNetworkAdd">AJOUTER CE SEGMENT</button></div><div id="visit3dNetworkDraftList" class="visit"></div>
+<div class="notice"><strong>RELIER DEUX PIÈCES</strong><p class="muted">Prépare un lien de réseau entre deux zones déjà enregistrées. Les coordonnées sont locales à chaque pièce.</p>
+<label for="visit3dLinkFrom">Pièce de départ</label><select id="visit3dLinkFrom"></select>
+<label for="visit3dLinkTo">Pièce d'arrivée</label><select id="visit3dLinkTo"></select>
+<div class="form-grid"><div><label for="visit3dLinkX1">Départ X (m)</label><input id="visit3dLinkX1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ1">Départ Y (m)</label><input id="visit3dLinkZ1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkX2">Arrivée X (m)</label><input id="visit3dLinkX2" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ2">Arrivée Y (m)</label><input id="visit3dLinkZ2" type="number" min="0" step=".1" value="0"></div></div>
+<button type="button" class="secondary" id="visit3dLinkAdd">ENREGISTRER LA LIAISON ENTRE PIÈCES</button><div id="visit3dLinkList" class="visit"></div></div><p class="muted">Ajoute plusieurs segments pour décrire un cheminement avec des changements de direction. Les points restent à l'intérieur de cette pièce.</p>
 </div>
 <label for="visit3dNotes">Observations / points à vérifier</label><textarea id="visit3dNotes" rows="2" placeholder="Obstacles, accès, dimensions manquantes, réserves..."></textarea>
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
@@ -1113,6 +1118,7 @@ function albaVisit3DRefresh(){
  const old=sel.value;sel.innerHTML=projets.length?projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join(""):'<option value="">Créer un chantier pour commencer</option>';
  if(projets.some(p=>String(p.id)===String(old)))sel.value=old;
  albaVisit3DLocalisation();
+ albaVisit3DLinkRefresh();
  albaVisit3DLiaisons();
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
@@ -1217,6 +1223,14 @@ function alba3DConstruire(host,items){
     const dot=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color}));dot.position.copy(points[0]);networkGroup.add(dot);
    });
   });
+  valid.forEach(v=>(v.liaisonsReseaux||[]).forEach(link=>{
+   const target=valid.find(z=>String(z.id)===String(link.destinationId));if(!target)return;
+   const sx=(Number(v.position?.x)||0)+Math.max(0,Math.min(Number(v.longueur),Number(link.x1)||0))-cx,sz=(Number(v.position?.y)||0)+Math.max(0,Math.min(Number(v.largeur),Number(link.z1)||0))-cz;
+   const tx=(Number(target.position?.x)||0)+Math.max(0,Math.min(Number(target.longueur),Number(link.x2)||0))-cx,tz=(Number(target.position?.y)||0)+Math.max(0,Math.min(Number(target.largeur),Number(link.z2)||0))-cz;
+   const y=Math.max(.1,Math.min(Number(v.hauteur),Number(link.hauteur)||1.2)),color=networkColors[link.type]||0xffffff;
+   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(sx,y,sz),new THREE.Vector3(tx,y,tz)]),new THREE.LineBasicMaterial({color}));networkGroup.add(line);
+   [new THREE.Vector3(sx,y,sz),new THREE.Vector3(tx,y,tz)].forEach(p=>{const dot=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color}));dot.position.copy(p);networkGroup.add(dot);});
+  }));
   const span=Math.max(maxX-minX,maxZ-minZ,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)+(Number(v.surelevation)||0)),0),8);
   const grid=new THREE.GridHelper(Math.max(20,Math.ceil(span+8)),Math.max(20,Math.ceil(span+8)),0x49627a,0x263c50);grid.position.y=-.08;scene.add(grid);
   controls.minDistance=2;controls.maxDistance=span*12;const fitBuilding=()=>{const targetY=Math.max(...valid.map(v=>Number(v.hauteur)+(Number(v.surelevation)||0)))/2;controls.target.set(0,targetY,0);const radius=Math.max(2,Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxZ-minZ,2)+Math.pow(targetY*2,2))/2);const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)))*1.28;const direction=new THREE.Vector3(1,.78,1).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);camera.near=Math.max(.1,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();controls.update();};fitBuilding();
@@ -1287,6 +1301,27 @@ function albaVisit3DOpeningAdd(){
 function albaVisit3DOpeningRemove(index){albaVisit3DOpeningsDraft.splice(index,1);albaVisit3DOpeningsRender();}
 document.getElementById("visit3dOpeningAdd")?.addEventListener("click",albaVisit3DOpeningAdd);
 albaVisit3DOpeningsRender();
+function albaVisit3DLinkRefresh(){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ const a=document.getElementById("visit3dLinkFrom"),b=document.getElementById("visit3dLinkTo"),list=document.getElementById("visit3dLinkList");if(!a||!b)return;
+ const zones=items.filter(z=>z.id&&Number(z.longueur)>0&&Number(z.largeur)>0);
+ const opts=zones.map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone)+'</option>').join("");
+ a.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';b.innerHTML=opts||'<option value="">Aucune pièce enregistrée</option>';
+ const links=items.flatMap(z=>(z.liaisonsReseaux||[]).map(l=>({...l,sourceZone:z.zone})));
+ list.innerHTML=links.length?links.map(l=>'<p>'+echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)+'</p>').join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
+}
+function albaVisit3DLinkAdd(){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ const from=items.find(z=>String(z.id)===document.getElementById("visit3dLinkFrom").value),to=items.find(z=>String(z.id)===document.getElementById("visit3dLinkTo").value);
+ if(!from||!to||from.id===to.id){alert("Choisis deux pièces différentes déjà enregistrées.");return;}
+ const n=id=>Number(document.getElementById(id).value);
+ const coords=["visit3dLinkX1","visit3dLinkZ1","visit3dLinkX2","visit3dLinkZ2"].map(n);
+ if(coords.some(v=>!Number.isFinite(v)||v<0)||coords[0]>Number(from.longueur)||coords[1]>Number(from.largeur)||coords[2]>Number(to.longueur)||coords[3]>Number(to.largeur)){alert("Vérifie les coordonnées : elles doivent rester dans les dimensions des pièces.");return;}
+ from.liaisonsReseaux=Array.isArray(from.liaisonsReseaux)?from.liaisonsReseaux:[];
+ from.liaisonsReseaux.push({id:"link-"+Date.now(),destinationId:to.id,destinationNom:to.zone,type:document.getElementById("visit3dNetworkType").value,statut:document.getElementById("visit3dNetworkStatus").value,x1:coords[0],z1:coords[1],x2:coords[2],z2:coords[3],hauteur:Number(document.getElementById("visit3dNetHeight").value)||1.2,note:document.getElementById("visit3dNetworkNote").value.trim()});
+ albaVisit3DSaveAll(all);albaVisit3DLinkRefresh();albaVisit3DRefresh();alert("Liaison enregistrée. Vérifie le passage réel entre les deux pièces.");
+}
+document.getElementById("visit3dLinkAdd")?.addEventListener("click",albaVisit3DLinkAdd);
 let albaVisit3DNetworkDraft=[];
 function albaVisit3DNetworkRenderDraft(){
  const host=document.getElementById("visit3dNetworkDraftList");if(!host)return;
