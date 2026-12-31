@@ -2554,7 +2554,7 @@ function alba3DConstruire(host,items){
   const walkSet=(key,value)=>{if(key in walkKeys)walkKeys[key]=value;};
   const walkLook=()=>{camera.rotation.order="YXZ";camera.rotation.set(walkPitch,walkYaw,0);};
   const walkStart=()=>{
-   interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.12;wallMat.needsUpdate=true;
+   interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.12;wallMat.needsUpdate=true;wallPickMeshes.forEach(mesh=>{mesh.material.opacity=.12;mesh.material.needsUpdate=true;});
    cameraPreset("inside");const direction=new THREE.Vector3();camera.getWorldDirection(direction);
    walkYaw=Math.atan2(direction.x,-direction.z);walkPitch=Math.asin(Math.max(-.8,Math.min(.8,direction.y)));
    walkMode=true;controls.enabled=false;renderer.domElement.style.touchAction="none";walkPad.classList.add("active");walkHint.classList.add("active");walkButton.textContent="QUITTER LA VISITE";
@@ -2592,7 +2592,7 @@ function alba3DConstruire(host,items){
   const finishEditor=host.querySelector("#alba3DFinishEditor"),finishTitle=host.querySelector("#alba3DFinishTitle"),finishStatus=host.querySelector("#alba3DFinishStatus"),wallEditor=host.querySelector("#alba3DWallEditor"),wallTitle=host.querySelector("#alba3DWallTitle"),wallStatus=host.querySelector("#alba3DWallStatus"),raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();let selectedFloorGroup=null,selectedWallMesh=null;
   const finishLabels={tile:"Carrelage",wood:"Parquet",concrete:"Béton",stone:"Pierre"};
   renderer.domElement.addEventListener("click",event=>{
-   if(walkMode||!floorGroup.visible)return;
+   if(walkMode)return;
    const rect=renderer.domElement.getBoundingClientRect();pointerNdc.x=((event.clientX-rect.left)/rect.width)*2-1;pointerNdc.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointerNdc,camera);
    const wallHit=wallGroup.visible?raycaster.intersectObjects(wallPickMeshes,false).find(item=>item.object.visible&&item.object.userData.albaWallSurface):null;
    if(wallHit){selectedWallMesh=wallHit.object;wallEditor.style.display="block";finishEditor.style.display="none";wallTitle.textContent="Mur · "+(selectedWallMesh.userData.zoneName||"Pièce");wallStatus.textContent="Rendu actuel : "+selectedWallMesh.userData.finishKind+". Choisis une finition ci-dessous.";return;}
@@ -2623,11 +2623,11 @@ function alba3DConstruire(host,items){
   let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true,labelsOn=true,networksOn=true;
   const immersiveButton=host.querySelector("#alba3DImmersive");
   immersiveButton.onclick=()=>{const active=host.classList.toggle("alba3d-immersive");document.body.classList.toggle("alba3d-lock-scroll",active);immersiveButton.textContent=active?"✕ QUITTER LE MODE IMMERSIF":"⛶ MODE IMMERSIF";requestAnimationFrame(()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});};
-  host.querySelector("#alba3DExterior").onclick=()=>{if(walkMode)walkStop();if(interiorView){interiorView=false;roofOn=true;roofGroup.visible=true;wallMat.opacity=.32;wallMat.needsUpdate=true;}cameraPreset("exterior");};
+  host.querySelector("#alba3DExterior").onclick=()=>{if(walkMode)walkStop();if(interiorView){interiorView=false;roofOn=true;roofGroup.visible=true;wallMat.opacity=.32;wallMat.needsUpdate=true;wallPickMeshes.forEach(mesh=>{mesh.material.opacity=.32;mesh.material.needsUpdate=true;});}cameraPreset("exterior");};
   host.querySelector("#alba3DInteriorCamera").onclick=()=>{if(walkMode)walkStop();interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.10;wallMat.needsUpdate=true;cameraPreset("inside");};
   host.querySelector("#alba3DTop").onclick=()=>{if(walkMode)walkStop();cameraPreset("top");}
   host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
-  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
+  host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallPickMeshes.forEach(mesh=>{mesh.material.opacity=wallMat.opacity;mesh.material.needsUpdate=true;});wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
   host.querySelector("#alba3DNetworks").onclick=e=>{networksOn=!networksOn;networkGroup.visible=networksOn;e.currentTarget.textContent=networksOn?"MASQUER LES RÉSEAUX":"AFFICHER LES RÉSEAUX";};
   let pvOn=true;host.querySelector("#alba3DPV").onclick=e=>{pvOn=!pvOn;pvGroup.visible=pvOn;e.currentTarget.textContent=pvOn?"MASQUER LES ÉQUIPEMENTS PV":"AFFICHER LES ÉQUIPEMENTS PV";};
