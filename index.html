@@ -2857,8 +2857,10 @@ function albaInlineId(id){
  return "'"+String(id??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
 }
 function voir(id){
-const p=projets.find(x=>x.id===id);if(!p)return;
-const visites=p.visites||[];
+const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
+// Toujours basculer vers l'écran Chantiers avant d'afficher le dossier.
+albaNaviguer("#chantiers");
+const visites=Array.isArray(p.visites)?p.visites:[];
 const alertesDossier=analyserSMART().filter(a=>String(a.chantier.id)===String(p.id));
 p.anomalies=Array.isArray(p.anomalies)?p.anomalies:[];
 p.journal=Array.isArray(p.journal)?p.journal:[];
@@ -2940,12 +2942,12 @@ ${visites.length?visites.map(v=>`
 <button class="danger" onclick="supprimer(${albaInlineId(p.id)})">SUPPRIMER</button>
 </div>
 <button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>`;
-z.classList.remove("hidden");
+z.classList.remove("hidden","screen-hidden");
 document.getElementById("formulaire").classList.add("hidden");
-afficherDocuments(id);
-albaChargerPiecesObservation(id);
-albaChargerPhotosObservation(id);
-z.scrollIntoView({behavior:"smooth"});
+afficherDocuments(p.id);
+albaChargerPiecesObservation(p.id);
+albaChargerPhotosObservation(p.id);
+requestAnimationFrame(()=>z.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function albaPhotoTimelineData(p){
  const rows=[];
