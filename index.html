@@ -2010,13 +2010,36 @@ function alba3DZoneSurfaceVersChiffrage(type){
  albaNaviguer("#alba-cost");const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(pid);albaCostRender();}
  alert("Surface ajoutée au chiffrage. Contrôle le métré et complète le prix.");
 }
+function alba3DElectricalToCost(){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),index=Number(document.getElementById("alba3dZoneSelect")?.value);
+ if(!p){alert("Sélectionne le chantier concerné.");return;}
+ const metric=alba3DMetresCalculer(pid)[index];if(!metric){alert("Sélectionne une zone dimensionnée.");return;}
+ const all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[],zone=zones.find(z=>String(z.zone)===String(metric.zone));
+ if(!zone){alert("La zone sélectionnée n'a pas été retrouvée dans le relevé.");return;}
+ const projected=(Array.isArray(zone.equipementsElectriques)?zone.equipementsElectriques:[]).filter(e=>e.statut==="projet");
+ if(!projected.length){alert("Aucun appareillage au statut Projeté dans cette zone. Les équipements existants et à vérifier ne sont pas chiffrés automatiquement.");return;}
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ const added=[];
+ projected.forEach((e,i)=>{
+  const sourceRef="ALBA-VISIT3D-ELEC:"+String(zone.id)+":"+String(e.id||i);
+  if(p.chiffrage.some(line=>line.sourceRef===sourceRef))return;
+  const name=albaElecNames[e.type]||e.type||"Équipement électrique";
+  const details=[e.fabricant,e.reference?"Réf. "+e.reference:""].filter(Boolean).join(" · ");
+  p.chiffrage.push({id:Date.now()+i,type:"material",lot:"Électricité",designation:name+(details?" — "+details:""),quantite:1,unite:"u",prix:e.prixUnitaireHT==null?0:Number(e.prixUnitaireHT),tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),sourceRef,fiabilite:"Appareillage au statut projeté. Prix fournisseur indicatif s'il est renseigné; pose, accessoires, protections, câblage et dimensionnement des circuits non inclus. Quantité et TVA à vérifier par le professionnel."});
+  added.push({name,sourceRef});
+ });
+ if(!added.length){alert("Ces appareillages ont déjà été transférés. Aucun doublon créé.");return;}
+ if(!sauvegarder()){const refs=new Set(added.map(x=>x.sourceRef));p.chiffrage=p.chiffrage.filter(line=>!refs.has(line.sourceRef));return;}
+ albaNaviguer("#alba-cost");const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(pid);albaCostRender();}
+ alert(added.length+" ligne(s) d'appareillage ajoutée(s) au chiffrage. La pose, les accessoires et les protections restent à chiffrer séparément.");
+}
 function alba3DMetresAfficher(){
  const host=document.getElementById("alba3dCostBridge"),pid=document.getElementById("visit3dProject")?.value;
  if(!host)return;if(!pid){host.innerHTML="<strong>LIEN AVEC LE CHIFFRAGE</strong><p>Sélectionne un chantier pour calculer les métrés.</p>";return;}
  const zones=alba3DMetresCalculer(pid),surface=zones.reduce((n,z)=>n+z.surface,0),volume=zones.reduce((n,z)=>n+z.volume,0),vertical=alba3DZoneSurfaces(pid);
  const options=zones.map((z,i)=>'<option value="'+i+'">'+echapper(z.zone)+' — '+z.longueur+' × '+z.largeur+' m</option>').join("");
  const verticalInfo=vertical.length?vertical.map(z=>'<li>'+echapper(z.zone)+' : '+(z.mursBruts===null?"hauteur manquante":'murs bruts '+z.mursBruts.toFixed(2)+' m², ouverture déduite '+z.ouverture.toFixed(2)+' m², murs nets '+z.mursNets.toFixed(2)+' m², plafond '+z.plafond.toFixed(2)+' m²')+'</li>').join(""):"Aucune zone dimensionnée.";
- host.innerHTML='<strong>MÉTRÉS INDICATIFS · '+zones.length+' zone(s) dimensionnée(s)</strong><label>Zone à transférer</label><select id="alba3dZoneSelect">'+options+'</select><div class="plan-actions"><button type="button" class="secondary" onclick="alba3DZoneVersChiffrage(\'surface\')">AJOUTER SURFACE AU SOL</button><button type="button" class="secondary" onclick="alba3DZoneVersChiffrage(\'volume\')">AJOUTER VOLUME</button><button type="button" class="secondary" onclick="alba3DZoneSurfaceVersChiffrage(\'walls\')">AJOUTER MURS NETS</button><button type="button" class="secondary" onclick="alba3DZoneSurfaceVersChiffrage(\'ceiling\')">AJOUTER PLAFOND</button></div><p class="muted">Surface au sol cumulée : '+surface.toLocaleString("fr-FR",{maximumFractionDigits:2})+' m² · Volume calculable : '+volume.toLocaleString("fr-FR",{maximumFractionDigits:2})+' m³</p><strong>Surfaces verticales par zone</strong><ul>'+verticalInfo+'</ul><p class="muted">Hypothèse actuelle : quatre murs rectangulaires de même hauteur. Une ouverture renseignée au maximum par zone est déduite. Les autres portes/fenêtres, retours, pignons, rampants, doublages et épaisseurs ne sont pas encore pris en compte. Vérification humaine indispensable.</p><div class="plan-actions"><button type="button" class="secondary" onclick="alba3DVersChiffrage(\'surface\')" '+(surface>0?"":"disabled")+'>AJOUTER TOTAL SURFACE AU SOL</button><button type="button" class="secondary" onclick="alba3DVersChiffrage(\'volume\')" '+(volume>0?"":"disabled")+'>AJOUTER TOTAL VOLUME</button></div>';
+ host.innerHTML='<strong>MÉTRÉS INDICATIFS · '+zones.length+' zone(s) dimensionnée(s)</strong><label>Zone à transférer</label><select id="alba3dZoneSelect">'+options+'</select><div class="plan-actions"><button type="button" class="secondary" onclick="alba3DZoneVersChiffrage(\'surface\')">AJOUTER SURFACE AU SOL</button><button type="button" class="secondary" onclick="alba3DZoneVersChiffrage(\'volume\')">AJOUTER VOLUME</button><button type="button" class="secondary" onclick="alba3DZoneSurfaceVersChiffrage(\'walls\')">AJOUTER MURS NETS</button><button type="button" class="secondary" onclick="alba3DZoneSurfaceVersChiffrage(\'ceiling\')">AJOUTER PLAFOND</button><button type="button" class="secondary" onclick="alba3DElectricalToCost()">AJOUTER APPAREILLAGES PROJETÉS AU CHIFFRAGE</button></div><p class="muted">Surface au sol cumulée : '+surface.toLocaleString("fr-FR",{maximumFractionDigits:2})+' m² · Volume calculable : '+volume.toLocaleString("fr-FR",{maximumFractionDigits:2})+' m³</p><strong>Surfaces verticales par zone</strong><ul>'+verticalInfo+'</ul><p class="muted">Hypothèse actuelle : quatre murs rectangulaires de même hauteur. Une ouverture renseignée au maximum par zone est déduite. Les autres portes/fenêtres, retours, pignons, rampants, doublages et épaisseurs ne sont pas encore pris en compte. Vérification humaine indispensable.</p><div class="plan-actions"><button type="button" class="secondary" onclick="alba3DVersChiffrage(\'surface\')" '+(surface>0?"":"disabled")+'>AJOUTER TOTAL SURFACE AU SOL</button><button type="button" class="secondary" onclick="alba3DVersChiffrage(\'volume\')" '+(volume>0?"":"disabled")+'>AJOUTER TOTAL VOLUME</button></div>';
 }
 function albaVisit3DPreview(){
  const host=document.getElementById("visit3dPreview");if(!host)return;
