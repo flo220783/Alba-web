@@ -1579,7 +1579,7 @@ function albaPVImplantationRender(){
  const c=document.getElementById("albaPVObstacleOn");if(c)c.checked=!!ob.enabled;
  set("albaPVObstacleSide",ob.side||"front");set("albaPVObstacleX",ob.x??3);set("albaPVObstacleD",ob.distance??.8);set("albaPVObstacleW",ob.width??.9);set("albaPVObstacleH",ob.depth??.9);
  ["albaPVColumns","albaPVRows","albaPVMargin","albaPVGap","albaPVObstacleOn","albaPVObstacleSide","albaPVObstacleX","albaPVObstacleD","albaPVObstacleW","albaPVObstacleH"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.dataset.albaBound){el.addEventListener("input",albaPVImplantationEstimate);el.addEventListener("change",albaPVImplantationEstimate);el.dataset.albaBound="1";}});
- albaPVImplantationEstimate();
+ albaPVModuleRender();albaPVImplantationEstimate();
 }
 function albaPVModuleGet(p){
  const spec=p?.pvDemo?.moduleSpec||{},length=Number(spec.lengthMm)||1250,width=Number(spec.widthMm)||1050,orientation=spec.orientation||"landscape";
