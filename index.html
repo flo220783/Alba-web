@@ -2817,7 +2817,7 @@ function albaRendrePhotosTimelineResultats(pid,recherche=""){
  filtres.forEach(x=>{if(!groupes.has(cle(x)))groupes.set(cle(x),[]);groupes.get(cle(x)).push(x);});
  const cartes=items=>items.map(x=>`<article class="alba-timeline-photo">
   <img src="${echapper(x.src)}" alt="Photo de ${echapper(x.zone)}">
-  <div class="alba-timeline-meta"><span>${echapper(x.phase)}</span><strong>${echapper(x.date||"Date non renseignée")}</strong><small>${echapper(x.technicien||"Technicien non renseigné")}</small>${x.description?`<p>${echapper(x.description)}</p>`:""}<button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${x.visiteId},${x.index})">＋ CRÉER UNE OBSERVATION</button></div>
+  <div class="alba-timeline-meta"><span>${echapper(x.phase)}</span><strong>${echapper(x.date||"Date non renseignée")}</strong><small>${echapper(x.technicien||"Technicien non renseigné")}</small>${x.description?`<p>${echapper(x.description)}</p>`:""}<button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${albaInlineId(pid)},${x.visiteId},${x.index})">＋ CRÉER UNE OBSERVATION</button></div>
  </article>`).join("");
  return Array.from(groupes.entries()).map(([key,items])=>{
   const avant=items.filter(x=>x.phase==="Avant"),apres=items.filter(x=>x.phase==="Après");
@@ -3191,12 +3191,12 @@ z.innerHTML=`
 <p class="muted">Chantier : ${echapper(p.nom)}</p>
 ${Object.entries(labels).map(([k,l])=>`<p class="muted"><strong>${l} :</strong><br>${echapper(v[k]||"Non renseigné").replace(/\n/g,"<br>")}</p>`).join("")}
 <div class="section-title">PHOTOGRAPHIES DE LA VISITE (${(v.photos||[]).length})</div>
-<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<div class="alba-photo-view"><a class="alba-photo-open" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a><button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${pid},${vid},${i})">＋ CRÉER UNE OBSERVATION</button></div>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
+<div class="alba-photo-gallery">${(v.photos||[]).map((src,i)=>{const m=(v.photoMeta||[])[i]||{};return `<div class="alba-photo-view"><a class="alba-photo-open" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Photo ${i+1}"><span>PHOTO ${i+1}</span>${m.zone?`<strong>${echapper(m.zone)}</strong>`:""}${m.lot?`<small>Métier : ${echapper(m.lot)}</small>`:""}${m.phase?`<small>Étape : ${echapper(m.phase)}</small>`:""}${m.description?`<small>${echapper(m.description)}</small>`:""}</a><button type="button" class="alba-photo-link-action" onclick="albaPreparerObservationDepuisPhoto(${albaInlineId(pid)},${vid},${i})">＋ CRÉER UNE OBSERVATION</button></div>`;}).join("")||'<p class="muted">Aucune photo jointe.</p>'}</div>
 <div class="actions">
 <button class="secondary" onclick="editerVisite(${pid},${vid})">MODIFIER</button>
-<button class="danger" onclick="supprimerVisite(${pid},${vid})">SUPPRIMER</button>
+<button class="danger" onclick="supprimerVisite(${albaInlineId(pid)},${vid})">SUPPRIMER</button>
 </div>
-<button class="secondary" style="width:100%;margin-top:10px" onclick="voir(${pid})">RETOUR AU CHANTIER</button>`;
+<button class="secondary" style="width:100%;margin-top:10px" onclick="voir(${albaInlineId(pid)})">RETOUR AU CHANTIER</button>`;
 z.classList.remove("hidden");z.scrollIntoView({behavior:"smooth"});
 }
 function supprimerVisite(pid,vid){
@@ -3324,7 +3324,7 @@ function formulaireDocument(pid){
   <label>Fichier (PDF ou image, 15 Mo maximum)</label><input id="docFichier" type="file" accept="application/pdf,image/*" required>
   <div class="notice">Les documents sont conservés dans le stockage de ce navigateur, sur cet appareil. Ils ne sont pas encore synchronisés avec d'autres appareils ou utilisateurs.</div>
   <button class="primary" type="submit">ENREGISTRER LE DOCUMENT</button>
-  <button class="secondary" type="button" onclick="voir(${pid})" style="width:100%;margin-top:9px">ANNULER</button>
+  <button class="secondary" type="button" onclick="voir(${albaInlineId(pid)})" style="width:100%;margin-top:9px">ANNULER</button>
  </form>`;
  z.classList.remove("hidden");
  document.getElementById("documentForm").addEventListener("submit",e=>enregistrerDocument(e,pid));
