@@ -1577,6 +1577,42 @@ function albaInteriorWallDecomposeCost(id){
  const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
  alert("Décomposition indicative ajoutée à ALBA COST. Contrôle les quantités, le système fabricant et les prix avant tout devis.");
 }
+function albaInteriorLiningDecomposeCost(id){
+ const pid=document.getElementById("visit3dProject")?.value;
+ const p=projets.find(x=>String(x.id)===String(pid));
+ const zid=document.getElementById("albaInteriorZone")?.value;
+ const all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ const wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
+ if(!p||!zone||!wall||wall.type!=="lining"){alert("Sélectionne un doublage enregistré.");return;}
+ const metric=window.ALBA_VISIT3D_INTERIOR.calculateWall(wall);
+ const length=Number(wall.length),height=Number(wall.height),area=metric.netArea;
+ if(!(area>0&&length>0&&height>0)){alert("Métré insuffisant : vérifie les dimensions et les ouvertures.");return;}
+ const spacingRaw=prompt("Entraxe indicatif des montants en mètres, à confirmer selon le système fabricant.","0.60");
+ if(spacingRaw===null)return;
+ const spacing=Number(spacingRaw);
+ if(!(spacing>=.30&&spacing<=.90)){alert("Entraxe invalide.");return;}
+ const count=Math.ceil(length/spacing)+1,rails=2*length,studs=count*height;
+ const base="visit3d-lining:"+pid+":"+zid+":"+wall.id;
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Ce doublage possède déjà une décomposition ALBA COST.");return;}
+ const note="Quantités estimées depuis la surface nette de la paroi, ouvertures déduites. Ossature métallique indicative à entraxe "+spacing.toLocaleString("fr-FR")+" m. Vérifier support, humidité, risque hygrothermique, continuité isolante, retours, tableaux, sections, accessoires, pertes et prescriptions fabricant. Membrane éventuelle uniquement selon étude et système retenu. Validation humaine obligatoire.";
+ const specs=[
+ ["Isolant thermique/acoustique — épaisseur et performance à définir","material",area,"m²","insulation"],
+ ["Plaques de parement — type à définir","material",area,"m²","boards"],
+ ["Rails haut et bas","material",rails,"ml","rails"],
+ ["Montants verticaux — entraxe indicatif","material",studs,"ml","studs"],
+ ["Main-d’œuvre — préparation et pose du système","labor",area,"m²","labor-system"],
+ ["Main-d’œuvre — joints et finitions","labor",area,"m²","labor-finish"]
+ ];
+ const idBase=Date.now()+p.chiffrage.length;
+ const added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Plâtrerie / isolation",designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[4]}));
+ if(!confirm("Ajouter "+added.length+" lignes ? Surface nette : "+area.toFixed(2)+" m² ; rails : "+rails.toFixed(2)+" ml ; montants : "+studs.toFixed(2)+" ml. Prix nuls et quantités indicatives."))return;
+ p.chiffrage.push(...added);
+ if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);
+ albaNaviguer("#alba-cost");albaCostRender();
+ alert("Décomposition du doublage ajoutée. Vérifie le support, le système, les consommations fabricant et les prix.");
+}
 function albaInteriorWallToCost(id){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
  if(!p||!zone){alert("Sélectionne un chantier et une pièce.");return;}
