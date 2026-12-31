@@ -1293,6 +1293,11 @@ function albaValiderIntervention(id,pointId){
  sauvegarder();voir(id);
 }
 
+
+function albaInterfacesProjet(p){
+ return albaPointsCoordinationProjet(p).map(point=>({titre:point.titre,question:point.question}));
+}
+
 function albaRendreCoordination(p){
  const points=albaPointsCoordinationProjet(p),suivis=Array.isArray(p.coordination)?p.coordination:[];
  if(!points.length)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
