@@ -93,15 +93,19 @@
     const grossArea = w.length * w.height;
     const openingRows = w.openings.map((opening) => {
       const area = opening.width * opening.height;
-      const fitsWidth = opening.position == null ||
+      const hasPosition = opening.position != null;
+      const fitsWidth = hasPosition &&
         opening.position + opening.width <= w.length + 1e-9;
       const fitsHeight = opening.sill + opening.height <= w.height + 1e-9;
+      const warning = !hasPosition
+        ? "Position de l'ouverture non renseignée."
+        : (!fitsWidth || !fitsHeight
+          ? "Ouverture hors des dimensions de la paroi."
+          : null);
       return {
         id: opening.id, name: opening.name, type: opening.type, area,
-        valid: fitsWidth && fitsHeight,
-        warning: !fitsWidth || !fitsHeight
-          ? "Ouverture hors des dimensions de la paroi."
-          : null
+        valid: !warning,
+        warning
       };
     });
 
@@ -120,12 +124,15 @@
       }
     }
 
-    const openingsArea = openingRows.reduce((sum, item) => sum + item.area, 0);
+    const valid = warnings.length === 0;
+    // Une géométrie incohérente ne doit jamais produire un métré net exploitable.
+    const openingsArea = valid
+      ? openingRows.reduce((sum, item) => sum + item.area, 0)
+      : 0;
     if (openingsArea > grossArea + 1e-9) {
       warnings.push("La surface cumulée des ouvertures dépasse la surface brute de la paroi.");
     }
     const netArea = Math.max(0, grossArea - openingsArea);
-    const valid = warnings.length === 0;
     return {
       wallId: w.id, type: w.type, grossArea, openingsArea, netArea,
       volume: w.length * w.height * w.thickness,
