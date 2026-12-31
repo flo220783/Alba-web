@@ -1246,6 +1246,52 @@ function albaSlabSave(){
  }
  all[pid]=items;try{albaVisit3DSaveAll(all);["albaSlabOpeningName","albaSlabOpeningX","albaSlabOpeningY","albaSlabOpeningLength","albaSlabOpeningWidth"].forEach(id=>document.getElementById(id).value="");albaVisit3DRefresh();alert("Dalle et données enregistrées. Vérifie les dimensions sur place.");}catch(e){alert("Enregistrement impossible : "+e.message);}
 }
+function albaPaintDecomposeCost(kind,id){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll();
+ if(!p){alert("Sélectionne un chantier.");return;}
+ let zone,area=0,sourceLabel="",faces=1;
+ if(kind==="wall"){
+  const zid=document.getElementById("albaInteriorZone")?.value;zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+  const wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
+  if(!wall){alert("Paroi introuvable.");return;}
+  const metric=window.ALBA_VISIT3D_INTERIOR.calculateWall(wall);area=metric.netArea;sourceLabel="paroi "+(wall.name||"sans nom");
+  if(!(area>0)){alert("Surface nette de paroi invalide.");return;}
+  const facesRaw=prompt("Nombre de faces à peindre : 1 ou 2. Vérifie que les deux faces sont accessibles et prévues.","1");if(facesRaw===null)return;
+  faces=Number(facesRaw);if(![1,2].includes(faces)){alert("Indique 1 ou 2 faces.");return;}
+ }else if(kind==="ceiling"){
+  zone=(all[pid]||[]).find(z=>String(z.id)===String(id));
+  if(!zone){alert("Zone introuvable.");return;}
+  const gross=Math.max(0,Number(zone.longueur)||0)*Math.max(0,Number(zone.largeur)||0),voidArea=(zone.dalle?.ouvertures||[]).reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0);
+  area=Math.max(0,gross-voidArea);sourceLabel="plafond de "+(zone.zone||"zone");
+  if(!(area>0)){alert("Surface nette de plafond invalide.");return;}
+ }else{return;}
+ area=Number((area*faces).toFixed(2));
+ const prepRaw=prompt("Préparation : 0 = aucune définie ; 1 = préparation légère ; 2 = reprises / enduit à prévoir.","1");if(prepRaw===null)return;
+ if(!["0","1","2"].includes(prepRaw.trim())){alert("Choisis 0, 1 ou 2.");return;}
+ const primerRaw=prompt("Prévoir une couche d'impression ? 1 = oui ; 2 = non / à confirmer.","1");if(primerRaw===null)return;
+ if(!["1","2"].includes(primerRaw.trim())){alert("Choisis 1 ou 2.");return;}
+ const coatsRaw=prompt("Nombre de couches de finition peinture.","2");if(coatsRaw===null)return;
+ const coats=Number(coatsRaw);if(!Number.isInteger(coats)||coats<1||coats>4){alert("Indique de 1 à 4 couches.");return;}
+ const coverageRaw=prompt("Rendement du produit en m² par litre et par couche (valeur fabricant).","10");if(coverageRaw===null)return;
+ const coverage=Number(coverageRaw);if(!(coverage>=2&&coverage<=20)){alert("Rendement invalide : indique 2 à 20 m²/L.");return;}
+ const base="visit3d-paint:"+pid+":"+kind+":"+id;
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Cette surface possède déjà un lot peinture issu de ce relevé.");return;}
+ const prepNames={"0":"aucune définie","1":"préparation légère","2":"reprises / enduit à quantifier"},note="Surface issue de VISIT 3D : "+sourceLabel+". "+(kind==="wall"?"Nombre de faces retenu : "+faces+". ":"")+"Préparation : "+prepNames[prepRaw.trim()]+". Impression : "+(primerRaw.trim()==="1"?"prévue":"non intégrée / à confirmer")+". Finition : "+coats+" couche(s), rendement saisi "+coverage+" m²/L/couche. Rendement réel, état du support, humidité, lessivage, ponçage, rebouchage, protections, teinte, compatibilité et pertes à vérifier sur place et selon fiche fabricant. Validation humaine obligatoire.";
+ const specs=[];
+ if(prepRaw.trim()!=="0"){
+  specs.push(["Préparation du support — "+prepNames[prepRaw.trim()],"material",area,"m²","prep-material"]);
+  specs.push(["Main-d’œuvre — préparation du support","labor",area,"m²","prep-labor"]);
+ }
+ if(primerRaw.trim()==="1")specs.push(["Impression / primaire — rendement fabricant à confirmer","material",Number((area/coverage).toFixed(2)),"L","primer"]);
+ specs.push(["Peinture de finition — "+coats+" couche(s), rendement saisi "+coverage+" m²/L","material",Number((area*coats/coverage).toFixed(2)),"L","paint"]);
+ specs.push(["Main-d’œuvre — application peinture ("+coats+" couche(s))","labor",area,"m²","paint-labor"]);
+ const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Peinture / finitions",designation:x[0]+" — "+sourceLabel,quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4]}));
+ if(!confirm("Ajouter "+added.length+" lignes peinture ? Surface traitée : "+area.toFixed(2)+" m² ; impression : "+(primerRaw.trim()==="1"?"oui":"non")+" ; finition : "+coats+" couche(s), soit "+(area*coats/coverage).toFixed(2)+" L estimés. Prix nuls, rendement à confirmer."))return;
+ p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
+ alert("Lot peinture ajouté à ALBA COST. Vérifie le support, le rendement fabricant, les quantités et les prix avant devis.");
+}
 function albaCeilingDecomposeCost(zoneId){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zoneId));
  if(!p||!zone){alert("Sélectionne un chantier et une zone.");return;}
@@ -1303,7 +1349,7 @@ function albaSlabsRender(items){
  if((items||[]).some(z=>String(z.id)===String(old)))select.value=old;
  host.innerHTML=(items||[]).filter(z=>z.dalle).map(z=>{
   const openings=z.dalle.ouvertures||[],gross=Math.max(0,Number(z.longueur)||0)*Math.max(0,Number(z.largeur)||0),voidArea=openings.reduce((sum,o)=>sum+Math.max(0,Number(o.length)||0)*Math.max(0,Number(o.width)||0),0),net=Math.max(0,gross-voidArea);
-  return '<div class="visit"><strong>'+echapper(z.zone||"Zone")+'</strong> · '+({concrete:"Dalle béton",timber:"Plancher bois",steel:"Bac acier / métallique",other:"Autre"}[z.dalle.type]||"Plancher")+' · '+Number(z.dalle.thickness||0).toFixed(2)+' m'+(z.dalle.material?' · '+echapper(z.dalle.material):"")+'<p class="muted">Source : '+echapper(z.dalle.source||"à confirmer")+' · '+openings.length+' réservation(s) · Surface brute '+gross.toFixed(2)+' m² · réservations '+voidArea.toFixed(2)+' m² · nette '+net.toFixed(2)+' m²</p><button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'floor\')">TRANSFÉRER PLANCHER NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'ceiling\')">TRANSFÉRER PLAFOND VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaCeilingDecomposeCost(\''+String(z.id)+'\')">DÉCOMPOSER LE PLAFOND DANS ALBA COST</button>'+(openings.map(o=>'<p>Réservation : '+echapper(o.name)+' · X '+o.x+' / Y '+o.y+' · '+o.length+' × '+o.width+' m <button type="button" class="secondary" onclick="albaSlabRemove(\''+String(z.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></p>').join(""))+'</div>';
+  return '<div class="visit"><strong>'+echapper(z.zone||"Zone")+'</strong> · '+({concrete:"Dalle béton",timber:"Plancher bois",steel:"Bac acier / métallique",other:"Autre"}[z.dalle.type]||"Plancher")+' · '+Number(z.dalle.thickness||0).toFixed(2)+' m'+(z.dalle.material?' · '+echapper(z.dalle.material):"")+'<p class="muted">Source : '+echapper(z.dalle.source||"à confirmer")+' · '+openings.length+' réservation(s) · Surface brute '+gross.toFixed(2)+' m² · réservations '+voidArea.toFixed(2)+' m² · nette '+net.toFixed(2)+' m²</p><button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'floor\')">TRANSFÉRER PLANCHER NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaSlabToCost(\''+String(z.id)+'\',\'ceiling\')">TRANSFÉRER PLAFOND VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaCeilingDecomposeCost(\''+String(z.id)+'\')">DÉCOMPOSER LE PLAFOND DANS ALBA COST</button>+' <button type="button" class="secondary" onclick="albaPaintDecomposeCost(\'ceiling\',\''+String(z.id)+'\')">CHIFFRER PEINTURE DU PLAFOND</button>'+'+(openings.map(o=>'<p>Réservation : '+echapper(o.name)+' · X '+o.x+' / Y '+o.y+' · '+o.length+' × '+o.width+' m <button type="button" class="secondary" onclick="albaSlabRemove(\''+String(z.id)+'\',\''+String(o.id)+'\')">SUPPRIMER</button></p>').join(""))+'</div>';
  }).join("")||'<p class="muted">Aucune dalle renseignée pour le moment.</p>';
 }
 function albaVisit3DRefresh(){
@@ -1545,7 +1591,7 @@ function albaInteriorWallsRender(){
  if(!api){host.textContent="Module de parois indisponible.";return;}
  const report=api.summarizeZone(zone),names={load_bearing:"Mur porteur",partition:"Cloison",lining:"Doublage",technical:"Contre-cloison technique"};
  host.innerHTML='<strong>'+report.totals.count+' paroi(s) · Surface nette '+report.totals.netArea.toFixed(2)+' m²</strong><p class="muted">Surface brute : '+report.totals.grossArea.toFixed(2)+' m² · Ouvertures : '+report.totals.openingsArea.toFixed(2)+' m² · Volume : '+report.totals.volume.toFixed(3)+' m³</p>'+
- (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m · '+m.openingCount+' ouverture(s)</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallEdit(\''+String(w.id)+'\')">MODIFIER LA PAROI / OUVERTURES</button> <button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaInteriorWallDecomposeCost(\''+String(w.id)+'\')">DÉCOMPOSER LA CLOISON DANS ALBA COST</button>'+(w.type==="lining"?'<button type="button" class="secondary" onclick="albaInteriorLiningDecomposeCost(\''+String(w.id)+'\')">DÉCOMPOSER LE DOUBLAGE DANS ALBA COST</button>':'')+' <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+ (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m · '+m.openingCount+' ouverture(s)</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallEdit(\''+String(w.id)+'\')">MODIFIER LA PAROI / OUVERTURES</button> <button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaInteriorWallDecomposeCost(\''+String(w.id)+'\')">DÉCOMPOSER LA CLOISON DANS ALBA COST</button>'+(w.type==="lining"?'<button type="button" class="secondary" onclick="albaInteriorLiningDecomposeCost(\''+String(w.id)+'\')">DÉCOMPOSER LE DOUBLAGE DANS ALBA COST</button>':'')+'+(w.type==="lining"||w.type==="partition"||w.type==="load_bearing"||w.type==="technical"?'<button type="button" class="secondary" onclick="albaPaintDecomposeCost(\'wall\',\''+String(w.id)+'\')">CHIFFRER PEINTURE DE CETTE PAROI</button>':'')+ <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
 }
 function albaInteriorWallEdit(id){
  const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
