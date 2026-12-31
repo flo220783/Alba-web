@@ -1367,7 +1367,7 @@ function albaInteriorWallSaveEdit(id){
  try{
   const limit=input.placement.axis==="x"?Number(zone.longueur):Number(zone.largeur),cross=input.placement.axis==="x"?Number(zone.largeur):Number(zone.longueur);
   if(!(input.length>0&&input.height>0&&input.thickness>0&&input.placement.start>=0&&input.placement.offset>=0&&input.placement.baseHeight>=0)||input.placement.start+input.length>limit+.001||input.placement.offset>cross+.001||input.placement.baseHeight+input.height>Number(zone.hauteur)+.001)throw new Error("La paroi dépasse les dimensions connues de la pièce.");
-  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,input);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dEditHost"),all[pid]);alert("Paroi modifiée et enregistrée.");
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,input);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);alert("Paroi modifiée et enregistrée.");
  }catch(e){alert("Modification refusée : "+e.message);}
 }
 function albaInteriorOpeningRender(wall){
@@ -1382,12 +1382,12 @@ function albaInteriorOpeningAdd(id){
   const updated={...wall,openings:[...(wall.openings||[]),created]};const metrics=api.calculateWall(updated);
   if(!metrics.openings.find(x=>x.id===created.id)?.valid)throw new Error("L'ouverture dépasse la paroi.");
   if(metrics.warnings.some(x=>x.includes("chevauchent")))throw new Error("Cette ouverture chevauche une autre ouverture.");
-  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,updated);albaVisit3DSaveAll(all);albaInteriorOpeningRender((zone.parois||[]).find(w=>String(w.id)===String(id)));albaInteriorWallsRender();alert("Ouverture ajoutée. Le métré net a été recalculé.");
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,id,updated);albaVisit3DSaveAll(all);albaInteriorWallsRender();albaInteriorWallEdit(id);alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);alert("Ouverture ajoutée. Le métré net a été recalculé.");
  }catch(e){alert("Ouverture refusée : "+e.message);}
 }
 function albaInteriorOpeningRemove(wallId,openingId){
  const pid=document.getElementById("visit3dProject").value,zid=document.getElementById("albaInteriorZone").value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));if(!wall)return;
- try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,wallId,{...wall,openings:(wall.openings||[]).filter(o=>String(o.id)!==String(openingId))});albaVisit3DSaveAll(all);albaInteriorWallEdit(wallId);albaInteriorWallsRender();}catch(e){alert("Suppression impossible : "+e.message);}
+ try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,wallId,{...wall,openings:(wall.openings||[]).filter(o=>String(o.id)!==String(openingId))});albaVisit3DSaveAll(all);albaInteriorWallsRender();albaInteriorWallEdit(wallId);alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);}catch(e){alert("Suppression impossible : "+e.message);}
 }
 function albaInteriorWallToCost(id){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
