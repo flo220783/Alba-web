@@ -2896,7 +2896,13 @@ z.classList.remove("hidden");
 z.scrollIntoView({behavior:"smooth"});
 const cameraInput=document.getElementById("v_photos_camera");
 const galleryInput=document.getElementById("v_photos_gallery");
-const actualiserApercu=()=>previsualiserPhotos([...cameraInput.files,...galleryInput.files],v.photos||[],v.photoMeta||[]);
+const actualiserApercu=()=>{
+ const meta=Array.from({length:(v.photos||[]).length+cameraInput.files.length+galleryInput.files.length},(_,i)=>({
+  zone:document.querySelector('.photo-meta-zone[data-index="'+i+'"]')?.value.trim()||"",
+  description:document.querySelector('.photo-meta-description[data-index="'+i+'"]')?.value.trim()||""
+ }));
+ previsualiserPhotos([...cameraInput.files,...galleryInput.files],v.photos||[],meta);
+};
 cameraInput.addEventListener("change",actualiserApercu);
 galleryInput.addEventListener("change",actualiserApercu);
 previsualiserPhotos([],v.photos||[],v.photoMeta||[]);
