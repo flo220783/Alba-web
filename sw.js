@@ -1,4 +1,4 @@
-const CACHE_NAME = "alba-mobile-v37";
+const CACHE_NAME = "alba-mobile-v38";
 
 const FILES_TO_CACHE = [
   "./",
