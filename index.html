@@ -2526,7 +2526,7 @@ function albaValiderCoordination(id,pointId){
  albaJournaliser(p,"Point de coordination examiné : "+point.titre+" — "+responsable.trim());
  if(sauvegarder())voir(id);
 }
-async function albaChargerPiecesObservation(pid){
+async async function albaChargerPiecesObservation(pid){
  const select=document.getElementById("albaAnomalieDocument");
  const info=document.getElementById("albaAnomalieDocumentInfo");
  if(!select)return;
