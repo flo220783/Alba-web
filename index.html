@@ -2591,11 +2591,12 @@ function alba3DConstruire(host,items){
   const finishEditor=host.querySelector("#alba3DFinishEditor"),finishTitle=host.querySelector("#alba3DFinishTitle"),finishStatus=host.querySelector("#alba3DFinishStatus"),raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();let selectedFloorGroup=null;
   const finishLabels={tile:"Carrelage",wood:"Parquet",concrete:"Béton",stone:"Pierre"};
   renderer.domElement.addEventListener("click",event=>{
-   if(walkMode)return;
+   if(walkMode||!floorGroup.visible)return;
    const rect=renderer.domElement.getBoundingClientRect();pointerNdc.x=((event.clientX-rect.left)/rect.width)*2-1;pointerNdc.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointerNdc,camera);
    const hit=raycaster.intersectObjects(floorFinishPickMeshes,false).find(item=>item.object.visible&&item.object.userData.albaFloorFinish);
    if(!hit){if(!event.target.closest("#alba3DFinishEditor"))finishEditor.style.display="none";return;}
-   selectedFloorGroup=hit.object.parent;finishEditor.style.display="block";finishTitle.textContent="Sol · "+(selectedFloorGroup.userData.zoneName||"Pièce");finishStatus.textContent="Rendu actuel : "+(finishLabels[selectedFloorGroup.userData.finishKind]||"Non défini")+". Choisis une finition ci-dessous.";
+   if(selectedFloorGroup&&selectedFloorGroup!==hit.object.parent)selectedFloorGroup.children.forEach(child=>{if(child.isMesh&&child.userData.albaFloorFinish&&child.material.emissive)child.material.emissive.setHex(0x000000);});
+   selectedFloorGroup=hit.object.parent;selectedFloorGroup.children.forEach(child=>{if(child.isMesh&&child.userData.albaFloorFinish&&child.material.emissive)child.material.emissive.setHex(0x263b4d);});finishEditor.style.display="block";finishTitle.textContent="Sol · "+(selectedFloorGroup.userData.zoneName||"Pièce");finishStatus.textContent="Rendu actuel : "+(finishLabels[selectedFloorGroup.userData.finishKind]||"Non défini")+". Choisis une finition ci-dessous.";
   });
   finishEditor.querySelectorAll("button[data-floor-finish]").forEach(button=>button.addEventListener("click",()=>{
    if(!selectedFloorGroup)return;const kind=button.dataset.floorFinish,materials=selectedFloorGroup.userData.materials;if(!materials||!materials[kind])return;
