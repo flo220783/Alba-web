@@ -1168,13 +1168,35 @@ function alba3DConstruire(host,items){
    const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));sprite.scale.set(Math.min(l,6),.55,1);sprite.position.set(x+l/2,h+rise+.65,z+w/2);scene.add(sprite);
   });
+  const interiorGroup=new THREE.Group();scene.add(interiorGroup);
+  const relationMaterials={
+   wall:new THREE.MeshPhongMaterial({color:0x9bb7c8,transparent:true,opacity:.88}),
+   partition:new THREE.MeshPhongMaterial({color:0xd9c7a2,transparent:true,opacity:.9})
+  };
+  const relationEdges=new THREE.LineBasicMaterial({color:0x263b4b});
+  const rects=valid.map(v=>({v,id:String(v.id),x:Number(v.position?.x)||0,y:Number(v.position?.y)||0,l:Number(v.longueur),w:Number(v.largeur),h:Number(v.hauteur)}));
+  for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
+   const A=rects[i],B=rects[j],kind=A.v.relations?.[B.id]||B.v.relations?.[A.id]||"unknown";
+   if(kind!=="wall"&&kind!=="partition")continue;
+   const overlapX=Math.min(A.x+A.l,B.x+B.l)-Math.max(A.x,B.x),overlapY=Math.min(A.y+A.w,B.y+B.w)-Math.max(A.y,B.y),height=Math.min(A.h,B.h);
+   if(height<=0)continue;
+   let px,pz,length,alongX;
+   if(overlapY>.15&&(Math.abs(A.x+A.l-B.x)<=.15||Math.abs(B.x+B.l-A.x)<=.15)){
+    length=overlapY;alongX=false;px=(Math.abs(A.x+A.l-B.x)<=.15?A.x+A.l:B.x+B.l)-cx;pz=(Math.max(A.y,B.y)+Math.min(A.y+A.w,B.y+B.w))/2-cz;
+   }else if(overlapX>.15&&(Math.abs(A.y+A.w-B.y)<=.15||Math.abs(B.y+B.w-A.y)<=.15)){
+    length=overlapX;alongX=true;px=(Math.max(A.x,B.x)+Math.min(A.x+A.l,B.x+B.l))/2-cx;pz=(Math.abs(A.y+A.w-B.y)<=.15?A.y+A.w:B.y+B.w)-cz;
+   }else continue;
+   const geometry=new THREE.BoxGeometry(alongX?length:.12,height,alongX?.12:length),mesh=new THREE.Mesh(geometry,relationMaterials[kind]);
+   mesh.position.set(px,height/2,pz);interiorGroup.add(mesh);
+   const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);interiorGroup.add(edges);
+  }
   const span=Math.max(maxX-minX,maxZ-minZ,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)+(Number(v.surelevation)||0)),0),8);
   const grid=new THREE.GridHelper(Math.max(20,Math.ceil(span+8)),Math.max(20,Math.ceil(span+8)),0x49627a,0x263c50);grid.position.y=-.08;scene.add(grid);
   controls.minDistance=2;controls.maxDistance=span*12;const fitBuilding=()=>{const targetY=Math.max(...valid.map(v=>Number(v.hauteur)+(Number(v.surelevation)||0)))/2;controls.target.set(0,targetY,0);const radius=Math.max(2,Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxZ-minZ,2)+Math.pow(targetY*2,2))/2);const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)))*1.28;const direction=new THREE.Vector3(1,.78,1).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);camera.near=Math.max(.1,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();controls.update();};fitBuilding();
   const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
   let frame=0;const render=()=>{if(!renderer.domElement.isConnected){cancelAnimationFrame(frame);observer.disconnect();return;}frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera);};render();
   let walls=true,roofOn=true,exploded=false;host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
-  host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
+  host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
   host.querySelector("#alba3DRoof").onclick=e=>{roofOn=!roofOn;roofGroup.visible=roofOn;e.currentTarget.textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   alba3DState={renderer,controls,scene,camera,observer,frame};
  }catch(e){console.error("ALBA 3D",e);host.innerHTML='<div class="muted">Impossible de construire le bâtiment 3D : '+echapper(e.message||"erreur WebGL")+'</div>';}
