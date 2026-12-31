@@ -561,7 +561,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </div>
 <label for="visit3dNotes">Observations / points à vérifier</label><textarea id="visit3dNotes" rows="2" placeholder="Obstacles, accès, dimensions manquantes, réserves..."></textarea>
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
-<div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div><div id="visit3dEditHost"></div><div id="alba3dCostBridge" class="notice"></div>
+<div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
+<div class="notice" id="albaInteriorWallsPanel"><strong>PAROIS & CLOISONS · MÉTRÉS DÉTAILLÉS</strong>
+<p class="muted">Ajoute les murs, cloisons et doublages à une pièce déjà enregistrée. Les quantités sont calculées à partir des dimensions saisies et restent à vérifier.</p>
+<label for="albaInteriorZone">Pièce concernée</label><select id="albaInteriorZone"><option value="">Enregistre d'abord une pièce</option></select>
+<div class="form-grid">
+<div><label for="albaInteriorWallType">Type de paroi</label><select id="albaInteriorWallType"><option value="load_bearing">Mur porteur</option><option value="partition">Cloison</option><option value="lining">Doublage</option><option value="technical">Contre-cloison technique</option></select></div>
+<div><label for="albaInteriorWallName">Désignation</label><input id="albaInteriorWallName" maxlength="80" placeholder="Ex. : mur extérieur nord"></div>
+<div><label for="albaInteriorWallLength">Longueur (m)</label><input id="albaInteriorWallLength" type="number" min="0.01" step="0.01" placeholder="Mesure"></div>
+<div><label for="albaInteriorWallHeight">Hauteur (m)</label><input id="albaInteriorWallHeight" type="number" min="0.01" step="0.01" placeholder="Mesure"></div>
+<div><label for="albaInteriorWallThickness">Épaisseur (m)</label><input id="albaInteriorWallThickness" type="number" min="0.01" step="0.01" placeholder="Ex. : 0.10"></div>
+<div><label for="albaInteriorWallMaterial">Matériau (si connu)</label><input id="albaInteriorWallMaterial" maxlength="80" placeholder="Ex. : brique, placo, pierre"></div>
+</div>
+<label for="albaInteriorWallSource">Origine des dimensions</label><select id="albaInteriorWallSource"><option value="measured">Mesuré sur place</option><option value="plan">Issu d'un plan</option><option value="estimated">Estimé</option><option value="to_confirm">À confirmer</option></select>
+<button type="button" class="primary" id="albaInteriorWallAdd">AJOUTER LA PAROI</button>
+<div id="albaInteriorWallSummary" class="visit" style="margin-top:12px">Sélectionne une pièce pour afficher ses parois et ses métrés.</div>
+</div><div id="visit3dEditHost"></div><div id="alba3dCostBridge" class="notice"></div>
 <div class="notice">Cette première brique conserve les relevés structurés. Elle ne reconstruit pas encore automatiquement les volumes 3D et ne stocke pas encore les vidéos. Ces fonctions seront ajoutées ensuite, sans confondre estimation visuelle et mesure réelle.</div>
 </section>
 <section id="alba-cost" class="card">
@@ -1285,6 +1300,45 @@ function albaVisit3DUpdate(id){
  v.zone=zone;v.longueur=val("v3eL");v.largeur=val("v3eW");v.hauteur=val("v3eH");v.position={x:Number(document.getElementById("v3eX").value)||0,y:Number(document.getElementById("v3eY").value)||0};v.toiture=document.getElementById("v3eRoof").value;v.surelevation=val("v3eRise");v.modifieLe=new Date().toISOString();
  try{all[pid]=items;albaVisit3DSaveAll(all);document.getElementById("visit3dEditHost").innerHTML="";albaVisit3DRefresh();alert("Zone mise à jour sur cet appareil.");}catch(e){alert("Modification impossible à enregistrer. Exporte une sauvegarde et réessaie.");}
 }
+/* ALBA VISIT 3D — interface des parois v0.1 */
+function albaInteriorWallsRefresh(){
+ const sel=document.getElementById("albaInteriorZone"),pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ if(!sel)return;
+ const old=sel.value;sel.innerHTML=items.length?items.map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone)+'</option>').join(""):'<option value="">Aucune pièce enregistrée</option>';
+ if(items.some(z=>String(z.id)===String(old)))sel.value=old;
+ albaInteriorWallsRender();
+}
+function albaInteriorWallsRender(){
+ const host=document.getElementById("albaInteriorWallSummary"),pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value;
+ if(!host)return;
+ const all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ if(!zone){host.innerHTML='<span class="muted">Sélectionne une pièce enregistrée.</span>';return;}
+ const api=window.ALBA_VISIT3D_INTERIOR_ADAPTER;
+ if(!api){host.textContent="Module de parois indisponible.";return;}
+ const report=api.summarizeZone(zone),names={load_bearing:"Mur porteur",partition:"Cloison",lining:"Doublage",technical:"Contre-cloison technique"};
+ host.innerHTML='<strong>'+report.totals.count+' paroi(s) · Surface nette '+report.totals.netArea.toFixed(2)+' m²</strong><p class="muted">Surface brute : '+report.totals.grossArea.toFixed(2)+' m² · Ouvertures : '+report.totals.openingsArea.toFixed(2)+' m² · Volume : '+report.totals.volume.toFixed(3)+' m³</p>'+
+ (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+}
+function albaInteriorWallAdd(){
+ const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ if(!zone){alert("Sélectionne une pièce déjà enregistrée.");return;}
+ const value=id=>document.getElementById(id).value.trim(),length=Number(value("albaInteriorWallLength")),height=Number(value("albaInteriorWallHeight")),thickness=Number(value("albaInteriorWallThickness"));
+ if(!(length>0&&height>0&&thickness>0)){alert("Renseigne une longueur, une hauteur et une épaisseur supérieures à zéro.");return;}
+ try{
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.addWall(zone,{type:value("albaInteriorWallType"),name:value("albaInteriorWallName"),length,height,thickness,material:value("albaInteriorWallMaterial"),source:value("albaInteriorWallSource")});
+  all[pid]=all[pid];albaVisit3DSaveAll(all);["albaInteriorWallName","albaInteriorWallLength","albaInteriorWallHeight","albaInteriorWallThickness","albaInteriorWallMaterial"].forEach(id=>document.getElementById(id).value="");
+  albaInteriorWallsRender();alert("Paroi ajoutée et enregistrée sur cet appareil.");
+ }catch(e){alert("Paroi non enregistrée : "+(e.message||"erreur de validation"));}
+}
+function albaInteriorWallRemove(id){
+ if(!confirm("Supprimer cette paroi du relevé ?"))return;
+ const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ if(!zone)return;
+ try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.removeWall(zone,id);albaVisit3DSaveAll(all);albaInteriorWallsRender();}catch(e){alert("Suppression impossible : "+(e.message||"erreur"));}
+}
+document.getElementById("albaInteriorWallAdd")?.addEventListener("click",albaInteriorWallAdd);
+document.getElementById("albaInteriorZone")?.addEventListener("change",albaInteriorWallsRender);
+
 let albaVisit3DOpeningsDraft=[];
 function albaVisit3DOpeningsRender(){
  const host=document.getElementById("visit3dOpeningList");if(!host)return;
