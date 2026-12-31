@@ -544,6 +544,73 @@ html[data-theme="light"] .danger{background:#8c4350!important;color:#fff!importa
 html[data-theme="light"] .primary{background:linear-gradient(100deg,#36a9d5,#167da8)!important;color:#fff!important}
 @media(max-width:520px){.header-tools{gap:6px}.theme-switch{padding:8px 9px!important}.theme-switch #albaThemeLabel{font-size:9px}.header-tag{display:none}}
 
+
+/* ALBA HOME DASHBOARD REFINEMENT v1 */
+.alba-home-section-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:17px 22px 8px;padding-bottom:8px;border-bottom:1px solid rgba(125,177,204,.16)}
+.alba-home-section-label span{font-size:9px;font-weight:850;letter-spacing:1.7px;color:#8dcce5}
+.alba-home-section-label small{font-size:8px;letter-spacing:1px;color:#7894a8}
+.alba-home-tools-label{margin-top:8px}
+#accueil .dashboard-grid{gap:10px;margin:0 20px 15px}
+#accueil .metric{min-height:94px;padding:15px 16px;border-radius:15px;background:linear-gradient(145deg,rgba(13,39,59,.92),rgba(7,25,42,.96));border:1px solid rgba(120,184,212,.18);box-shadow:inset 0 1px rgba(255,255,255,.035),0 8px 20px rgba(0,0,0,.09)}
+#accueil .metric-label{font-size:9px;letter-spacing:1.2px;color:#9bb8ca}
+#accueil .metric-value{font-size:clamp(25px,3vw,32px);line-height:1.1;margin:7px 0 3px;color:#e8f7ff}
+#accueil .metric small{font-size:10px;color:#88a7ba}
+.alba-action-grid>a{border-radius:15px;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.alba-action-grid>a:hover{transform:translateY(-2px);border-color:rgba(105,202,237,.45);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+.alba-action-grid .action-symbol{display:grid;place-items:center}
+.alba-command-center{border-radius:19px}
+.alba-tool-card{min-height:150px;border-radius:15px}
+.alba-tool-card:focus-visible,.alba-action-grid>a:focus-visible{outline:2px solid #78dfff;outline-offset:3px}
+.alba-workflow{border-radius:14px}
+.alba-principle-row{border-radius:13px}
+@media(max-width:680px){
+ .alba-home-section-label{margin:14px 13px 8px}
+ .alba-home-section-label small{font-size:7px}
+ #accueil .dashboard-grid{margin:0 12px 13px;gap:7px}
+ #accueil .metric{min-height:86px;padding:12px 10px;border-radius:13px}
+ #accueil .metric-label{font-size:8px;letter-spacing:.7px}
+ #accueil .metric-value{font-size:25px}
+ #accueil .metric small{font-size:9px}
+ .alba-tool-card{min-height:138px}
+}
+@media(max-width:360px){
+ .alba-home-section-label small{display:none}
+ #accueil .metric{padding:10px 8px}
+ #accueil .metric-value{font-size:22px}
+}
+/* Light theme — dashboard surfaces and text hierarchy */
+html[data-theme="light"] .alba-home-section-label{border-color:#dbe5ea}
+html[data-theme="light"] .alba-home-section-label span{color:#176e91}
+html[data-theme="light"] .alba-home-section-label small{color:#7b8f9b}
+html[data-theme="light"] #accueil .metric{background:linear-gradient(145deg,#fff,#f2f7f9);border-color:#d5e1e7;box-shadow:0 8px 22px rgba(31,61,79,.06)}
+html[data-theme="light"] #accueil .metric-label{color:#637b89}
+html[data-theme="light"] #accueil .metric-value{color:#1b5874}
+html[data-theme="light"] #accueil .metric small{color:#738996}
+html[data-theme="light"] .alba-command-center{background:linear-gradient(145deg,#fff,#f2f7f9)!important;border-color:#d4e1e7;box-shadow:0 12px 28px rgba(31,61,79,.07);color:#203b4d}
+html[data-theme="light"] .alba-command-heading h3{color:#1d4054}
+html[data-theme="light"] .alba-command-heading p{color:#647b89}
+html[data-theme="light"] .alba-command-kicker{color:#19799f}
+html[data-theme="light"] .alba-command-stamp{border-color:#c8dfe8;color:#28647e;background:#f4fafc}
+html[data-theme="light"] .alba-command-stamp b{color:#174c68}
+html[data-theme="light"] .alba-command-stamp small{color:#718b99}
+html[data-theme="light"] .alba-tool-card{background:linear-gradient(145deg,#fff,#f2f7f9)!important;border-color:#d5e2e8;color:#244457!important;box-shadow:0 5px 15px rgba(30,60,78,.045)}
+html[data-theme="light"] .alba-tool-card:hover{border-color:#9fcbdc;box-shadow:0 10px 22px rgba(30,60,78,.08)}
+html[data-theme="light"] .alba-tool-card b{color:#24485c}
+html[data-theme="light"] .alba-tool-card small{color:#6b808d}
+html[data-theme="light"] .alba-tool-index{color:#7893a1}
+html[data-theme="light"] .alba-tool-icon{background:#e8f4f8;border-color:#cce2eb;color:#18789e}
+html[data-theme="light"] .alba-tool-link{color:#16799e}
+html[data-theme="light"] .alba-workflow{background:#f4f8fa;border-color:#d9e5ea}
+html[data-theme="light"] .alba-workflow-title{color:#35647b}
+html[data-theme="light"] .alba-workflow-title small{color:#8296a1}
+html[data-theme="light"] .alba-workflow-steps i{color:#197ca1;border-color:#a9d2e0}
+html[data-theme="light"] .alba-workflow-steps b{color:#29485a}
+html[data-theme="light"] .alba-workflow-steps small{color:#738894}
+html[data-theme="light"] .alba-workflow-steps>span{color:#8aa7b5}
+html[data-theme="light"] .alba-principle-row{background:#edf6f9;border-color:#d4e7ed}
+html[data-theme="light"] .alba-principle-row b{color:#24536a}
+html[data-theme="light"] .alba-principle-row small{color:#607b89}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -557,8 +624,8 @@ html[data-theme="light"] .primary{background:linear-gradient(100deg,#36a9d5,#167
 <div class="alba-home-layout"><div class="alba-home-copy"><div class="hero-kicker"><span class="live-dot"></span> POSTE DE PILOTAGE · BÂTIMENT</div><p class="alba-eyebrow">L’INTELLIGENCE AU SERVICE DU TERRAIN</p><h2>Le chantier,<br><em>sous contrôle.</em></h2><p class="hero-copy">De la première visite à la livraison, retrouvez vos projets, vos relevés et vos décisions dans un seul environnement.</p><div class="hero-actions"><button class="primary" onclick="nouveauProjet()">＋ NOUVEAU CHANTIER</button><a class="hero-link" href="#chantiers">ACCÉDER À MES CHANTIERS <span>↗</span></a></div></div><div class="alba-home-visual" aria-hidden="true"><div class="alba-orbit alba-orbit-one"></div><div class="alba-orbit alba-orbit-two"></div><div class="alba-building"><span class="building-roof"></span><span class="building-front"><i></i><i></i><i></i><i></i></span><span class="building-side"></span><span class="building-base"></span></div><div class="alba-visual-label"><span></span> ENVIRONNEMENT PROJET</div><div class="alba-visual-coordinate">ALBA / CORE<br>TECHNICAL WORKSPACE</div></div></div>
 
 <div class="alba-action-grid" aria-label="Actions principales"><a href="#chantiers"><span class="action-number">01</span><span class="action-symbol">▦</span><b>Mes chantiers</b><small>Clients, dossiers et avancement</small><span class="action-arrow">↗</span></a><a href="#alba-visit3d"><span class="action-number">02</span><span class="action-symbol">◇</span><b>Nouvelle visite</b><small>Relevés et données terrain</small><span class="action-arrow">↗</span></a><a href="#alba-plan"><span class="action-number">03</span><span class="action-symbol">⌗</span><b>Conception</b><small>Plans et implantation</small><span class="action-arrow">↗</span></a><a href="#alba-cost"><span class="action-number">04</span><span class="action-symbol">€</span><b>Chiffrage</b><small>Métrés et estimation</small><span class="action-arrow">↗</span></a></div>
-<div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
-<div class="alba-command-center">
+<div class="alba-home-section-label"><span>VUE D’ENSEMBLE</span><small>INDICATEURS DE VOTRE ESPACE</small></div><div class="dashboard-grid"><div class="metric"><div class="metric-label">MES CHANTIERS</div><div class="metric-value" id="metricTotal">0</div><small>Dans votre espace</small></div><div class="metric"><div class="metric-label">EN ACTIVITÉ</div><div class="metric-value" id="metricCours">0</div><small>À suivre actuellement</small></div><div class="metric"><div class="metric-label">VISITES</div><div class="metric-value" id="metricVisites">0</div><small>Enregistrées</small></div></div>
+<div class="alba-home-section-label alba-home-tools-label"><span>VOS OUTILS</span><small>UN ENVIRONNEMENT MULTI-MÉTIERS</small></div><div class="alba-command-center">
 <div class="alba-command-heading"><div><span class="alba-command-kicker">VOTRE ENVIRONNEMENT DE TRAVAIL</span><h3>Tout le chantier, au même endroit.</h3><p>De la préparation à la réception, chaque outil garde sa place dans le dossier.</p></div><span class="alba-command-stamp">ALBA <b>CORE</b><small>PLATEFORME MULTI-MÉTIERS</small></span></div>
 <div class="alba-tool-matrix">
 <a href="#chantiers" class="alba-tool-card"><span class="alba-tool-icon">▦</span><span class="alba-tool-index">01 / PILOTAGE</span><b>Dossiers chantiers</b><small>Clients · sites · équipes · historique</small><span class="alba-tool-link">OUVRIR <i>↗</i></span></a>
