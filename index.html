@@ -946,6 +946,9 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-material-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .alba-material-actions button{min-height:42px;font-size:10px!important;white-space:normal}
 @media(max-width:420px){.alba-material-actions{grid-template-columns:1fr}}
+
+/* ALBA VISIT 3D · fiche menuiserie des ouvertures */
+#visit3dOpeningFrame,#visit3dOpeningBrand,#visit3dOpeningReference,#visit3dOpeningPrice{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1117,7 +1120,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div><label for="visit3dOpeningWall">Support concerné</label><select id="visit3dOpeningWall"><option value="front">Façade avant</option><option value="side">Façade latérale droite</option><option value="roof">Toiture</option></select></div>
 <div><label for="visit3dOpeningWidth">Largeur ouverture (m)</label><input id="visit3dOpeningWidth" type="number" min="0.1" step="0.05" value="0.9"></div>
 <div><label for="visit3dOpeningHeight">Hauteur ouverture (m)</label><input id="visit3dOpeningHeight" type="number" min="0.1" step="0.05" value="2.1"></div>
-<div><label for="visit3dOpeningOffset">Position depuis l'angle (m)</label><input id="visit3dOpeningOffset" type="number" min="0" step="0.05" value="1"></div>
+<div><label for="visit3dOpeningOffset">Position depuis l'angle (m)</label><input id="visit3dOpeningOffset" type="number" min="0" step="0.05" value="1"></div><div><label for="visit3dOpeningFrame">Matériau / type de menuiserie</label><select id="visit3dOpeningFrame"><option value="">À préciser</option><option value="PVC">PVC</option><option value="Aluminium">Aluminium</option><option value="Bois">Bois</option><option value="Bois-aluminium">Bois / aluminium</option><option value="Acier">Acier</option><option value="Autre">Autre</option></select></div><div><label for="visit3dOpeningBrand">Fabricant / gamme</label><input id="visit3dOpeningBrand" type="text" maxlength="100" placeholder="Facultatif"></div><div><label for="visit3dOpeningReference">Référence produit</label><input id="visit3dOpeningReference" type="text" maxlength="100" placeholder="Facultatif"></div><div><label for="visit3dOpeningPrice">Prix unitaire HT (€)</label><input id="visit3dOpeningPrice" type="number" min="0" step="0.01" placeholder="À renseigner"></div>
 </div>
 <p class="muted">Une ouverture indicative est dessinée sur le mur choisi. Sa position et ses dimensions doivent être relevées sur place.</p><div class="plan-actions"><button type="button" class="secondary" id="visit3dOpeningAdd">AJOUTER CETTE OUVERTURE À LA LISTE</button></div><div id="visit3dOpeningList" class="visit"></div><p class="muted">Les ouvertures ajoutées sont conservées dans le relevé. Leur représentation complète dans le modèle 3D sera affinée ensuite.</p>
 <div class="notice" style="margin-top:14px"><strong>APERÇU VOLUMÉTRIQUE — PREMIÈRE ÉTAPE 3D</strong><p class="muted" style="margin:6px 0 0">Le volume ci-dessous est calculé uniquement à partir des dimensions saisies. Il représente une pièce rectangulaire simplifiée, pas la géométrie réelle du bâtiment.</p></div>
@@ -3055,7 +3058,7 @@ let albaVisit3DOpeningsDraft=[];
 function albaVisit3DOpeningsRender(){
  const host=document.getElementById("visit3dOpeningList");if(!host)return;
  const names={door:"Porte",window:"Fenêtre",velux:"Fenêtre de toit / Velux"};
- host.innerHTML=albaVisit3DOpeningsDraft.length?'<strong>Ouvertures ajoutées · '+albaVisit3DOpeningsDraft.length+'</strong>'+albaVisit3DOpeningsDraft.map((o,i)=>'<div class="section-heading"><span>'+names[o.type]+' · '+o.mur+' · '+o.largeur+' × '+o.hauteur+' m · position '+o.position+' m</span><button type="button" class="secondary" onclick="albaVisit3DOpeningRemove('+i+')">RETIRER</button></div>').join(""):'<span class="muted">Aucune ouverture ajoutée à la liste.</span>';
+ host.innerHTML=albaVisit3DOpeningsDraft.length?'<strong>Ouvertures ajoutées · '+albaVisit3DOpeningsDraft.length+'</strong>'+albaVisit3DOpeningsDraft.map((o,i)=>'<div class="section-heading"><span>'+names[o.type]+' · '+o.mur+' · '+o.largeur+' × '+o.hauteur+' m · position '+o.position+' m'+(o.menuiserie?' · '+echapper(o.menuiserie):'')+(o.fabricant?' · '+echapper(o.fabricant):'')+(o.reference?' · Réf. '+echapper(o.reference):'')+(o.prixUnitaireHT!=null?' · '+o.prixUnitaireHT.toFixed(2)+' € HT/u':'')+'</span><button type="button" class="secondary" onclick="albaVisit3DOpeningRemove('+i+')">RETIRER</button></div>').join(""):'<span class="muted">Aucune ouverture ajoutée à la liste.</span>';
 }
 function albaVisit3DOpeningAdd(){
  const type=document.getElementById("visit3dOpeningType").value;
@@ -3063,7 +3066,7 @@ function albaVisit3DOpeningAdd(){
  const n=id=>Number(document.getElementById(id).value);
  const width=n("visit3dOpeningWidth"),height=n("visit3dOpeningHeight"),position=n("visit3dOpeningOffset");
  if(!(width>0&&height>0&&position>=0)){alert("Renseigne des dimensions et une position valides.");return;}
- albaVisit3DOpeningsDraft.push({id:"opening-"+Date.now(),type,mur:document.getElementById("visit3dOpeningWall").value,largeur:width,hauteur:height,position});
+ const priceRaw=document.getElementById("visit3dOpeningPrice").value.trim(),price=priceRaw===""?null:Number(priceRaw);if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Le prix unitaire doit être positif ou nul.");return;}albaVisit3DOpeningsDraft.push({id:"opening-"+Date.now(),type,mur:document.getElementById("visit3dOpeningWall").value,largeur:width,hauteur:height,position,menuiserie:document.getElementById("visit3dOpeningFrame").value,fabricant:document.getElementById("visit3dOpeningBrand").value.trim().slice(0,100),reference:document.getElementById("visit3dOpeningReference").value.trim().slice(0,100),prixUnitaireHT:price});
  albaVisit3DOpeningsRender();
 }
 function albaVisit3DOpeningRemove(index){albaVisit3DOpeningsDraft.splice(index,1);albaVisit3DOpeningsRender();}
