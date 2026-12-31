@@ -2425,7 +2425,7 @@ ${alertesDossier.length?`<details><summary style="cursor:pointer;color:#75d8ff;f
 <div class="visit"><div class="section-heading"><strong>Nouvelle observation terrain</strong><span class="status">ALBA KNOWLEDGE</span></div><label for="albaAnomalieAuteur">Observée par</label><input id="albaAnomalieAuteur" placeholder="Nom du technicien / responsable"><label for="albaAnomalieLot">Métier / lot concerné</label><select id="albaAnomalieLot"><option value="Général">Général / multi-métiers</option><option>Photovoltaïque</option><option>Électricité</option><option>Couverture / étanchéité</option><option>Charpente / structure</option><option>Maçonnerie</option><option>Plomberie</option><option>Menuiserie</option><option>Isolation / plaquisterie</option><option>Peinture / finitions</option><option>Terrassement / VRD</option><option>Paysagisme</option><option>Autre</option></select><label for="albaAnomalieLieu">Emplacement précis</label><input id="albaAnomalieLieu" placeholder="Ex. : pan sud, garage, tableau électrique..."><label for="albaAnomalieSource">Origine de l'information</label><select id="albaAnomalieSource"><option value="constate">Constaté sur place</option><option value="mesure">Mesuré</option><option value="photo">Visible sur photo / vidéo</option><option value="plan">Indiqué sur un plan</option><option value="declaration">Déclaré par le client / tiers</option><option value="deduction">Déduction à confirmer</option></select><label for="albaAnomalieTexte"><strong>Constat / information recueillie</strong></label><textarea id="albaAnomalieTexte" rows="3" placeholder="Décrire ce qui est observé, mesuré ou déclaré. Ajouter les valeurs et unités si connues..."></textarea><label for="albaAnomalieDocument">Pièce justificative associée (facultatif)</label><select id="albaAnomalieDocument"><option value="">Aucune pièce associée</option></select><p class="muted" id="albaAnomalieDocumentInfo">Les documents déjà enregistrés pour ce chantier seront proposés ici.</p><label for="albaAnomaliePriorite">Niveau de suivi</label><select id="albaAnomaliePriorite"><option value="À suivre">À suivre</option><option value="Important">Important</option><option value="Prioritaire">Prioritaire</option></select><div class="notice">ALBA conserve l'origine déclarée de l'information. Une photo, une déclaration ou une déduction ne devient pas automatiquement une mesure vérifiée.</div><button class="primary" style="width:100%;margin-top:8px" onclick="albaAjouterAnomalie(${p.id})">+ ENREGISTRER L'OBSERVATION</button></div>
 ${p.anomalies.length?p.anomalies.slice().reverse().map(a=>`<div class="visit"><div class="section-heading"><strong>${echapper(a.niveau)}</strong><span class="status">${echapper(a.statut)}</span></div><p class="muted">${echapper(a.texte)}</p><small class="muted">Créée le ${echapper(a.date)} · Observée par : ${echapper(a.auteur||"Non renseigné")}</small><div class="muted">${a.lot?"Lot : "+echapper(a.lot)+" · ":""}${a.emplacement?"Emplacement : "+echapper(a.emplacement)+" · ":""}Origine : ${echapper(({constate:"Constaté sur place",mesure:"Mesuré",photo:"Photo / vidéo",plan:"Plan",declaration:"Déclaré par un tiers",deduction:"Déduction à confirmer"})[a.source]||"Non précisée")}</div>${a.documentTitre?`<div class="muted">Pièce associée : ${echapper(a.documentTitre)}</div>`:""}${a.statut==="À traiter"?`<button class="secondary" style="width:100%;margin-top:8px" onclick="albaCloreAnomalie(${p.id},${a.id})">DÉCLARER LE TRAITEMENT</button>`:a.statut==="Traitée — à valider"?`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · ${echapper(a.dateTraitement||"")}</p><button class="primary" style="width:100%;margin-top:8px" onclick="albaValiderAnomalie(${p.id},${a.id})">VALIDER LE TRAITEMENT</button>`:`<p class="muted">Traitée par ${echapper(a.traiteePar||"Non renseigné")} · Validée par ${echapper(a.valideePar||"Non renseigné")} · ${echapper(a.dateValidation||"")}</p>`}</div>`).join(""):'<div class="empty">Aucune anomalie ou réserve enregistrée.</div>'}
 <div class="section-title" id="albaDossierHistory">HISTORIQUE DU DOSSIER</div>
-${p.journal.length?p.journal.slice().reverse().map(e=>`<div class="visit"><strong>${echapper(e.action)}</strong><small class="muted">${echapper(e.date)}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
+${p.journal.length?p.journal.slice().sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0)).map(e=>`<div class="visit"><div class="section-heading"><strong>${echapper(e.action||e.texte||"Événement")}</strong><span class="status">${echapper(e.type||"Historique")}</span></div><small class="muted">${echapper(e.date||"Date non renseignée")}${e.acteur&&e.acteur!=="Non renseigné"?" · "+echapper(e.acteur):""}</small></div>`).join(""):'<div class="empty">Aucun événement enregistré pour le moment.</div>'}
 <div class="section-title" id="albaDossierVisits">SUIVI DES VISITES</div>
 <button class="primary" onclick="nouvelleVisite(${p.id})">+ AJOUTER UNE VISITE TECHNIQUE</button>
 <div class="section-title" id="albaDossierDocuments">DOCUMENTS DU CHANTIER</div>
@@ -2509,9 +2509,10 @@ function albaPreparerProjet(id,module){
  const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":module==="cost"?"#alba-cost":"#espace-visites";if(module==="cost"){albaNaviguer(hash);const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(id);albaCostRender();}return;}
  albaNaviguer(hash);
 }
-function albaJournaliser(p,action){
+function albaJournaliser(p,action,type="activité",acteur="Non renseigné"){
  if(!Array.isArray(p.journal))p.journal=[];
- p.journal.push({id:Date.now(),date:new Date().toLocaleString("fr-FR"),action});
+ const maintenant=Date.now();
+ p.journal.push({id:maintenant+"-"+Math.random().toString(36).slice(2,7),timestamp:maintenant,date:new Date(maintenant).toLocaleString("fr-FR"),type,acteur,action});
 }
 function albaValiderCoordination(id,pointId){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
@@ -2526,7 +2527,7 @@ function albaValiderCoordination(id,pointId){
  albaJournaliser(p,"Point de coordination examiné : "+point.titre+" — "+responsable.trim());
  if(sauvegarder())voir(id);
 }
-async async function albaChargerPiecesObservation(pid){
+async function albaChargerPiecesObservation(pid){
  const select=document.getElementById("albaAnomalieDocument");
  const info=document.getElementById("albaAnomalieDocumentInfo");
  if(!select)return;
@@ -2892,6 +2893,7 @@ async function enregistrerDocument(e,pid){
  try{
   const db=await ouvrirBaseDocuments();
   await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+  const projet=projets.find(x=>String(x.id)===String(pid));if(projet){albaJournaliser(projet,"Document ajouté : "+doc.titre+" ("+doc.categorie+")","document");sauvegarder();}
   voir(pid);
  }catch(err){alert("Impossible d'enregistrer ce document. Vérifie l'espace disponible dans le navigateur.");b.disabled=false;b.textContent="ENREGISTRER LE DOCUMENT";}
 }
