@@ -260,6 +260,12 @@ footer{color:#7897ad}
 }
 
 
+/* ALBA MOBILE NAV v1.1 — parcours professionnel simplifié */
+.main-nav a:first-child:not(.active){color:#a8c2d7;border-color:transparent;background:transparent}
+.main-nav a.active{color:#8ce0ff;border-color:#34749a;background:linear-gradient(135deg,#123d5c,#10304b);box-shadow:inset 0 0 0 1px #54c9fa22,0 5px 16px #020b1640}
+.main-nav a .nav-icon{font-size:20px}
+@media(max-width:520px){.main-nav a{min-height:55px;gap:3px}.main-nav a .nav-icon{font-size:19px}.main-nav a span:last-child{font-size:9px;font-weight:850;letter-spacing:.1px}}
+
 /* ALBA v51 — affichage réel des écrans indépendants */
 main>section.screen-hidden{display:none!important}
 @media(min-width:900px){main.screen-workspace{display:block;max-width:1240px}}
@@ -386,7 +392,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Projets</span></a><a href="#alba-plan"><span class="nav-icon">◇</span><span>Conception</span></a><a href="#alba-cost"><span class="nav-icon">€</span><span>Chiffrage</span></a><a href="#espace-visites"><span class="nav-icon">☷</span><span>Suivi</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon">▦</span><span>Chantiers</span></a><a href="#alba-visit3d"><span class="nav-icon">◇</span><span>Terrain</span></a><a href="#alba-plan"><span class="nav-icon">⌗</span><span>Conception</span></a><a href="#espaces"><span class="nav-icon">＋</span><span>Plus</span></a></nav>
 <main>
 <section id="accueil" class="card hero">
 <div class="hero-atmosphere" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -2578,8 +2584,9 @@ document.getElementById("albaCostAdd")?.addEventListener("click",albaCostAdd);
 
 /* Navigation par espaces : les ancres existantes restent compatibles. */
 const ALBA_ROUTES={
- accueil:{sections:["accueil","espaces"],nav:"#accueil"},
- smart:{sections:["veille"],nav:"#veille"},
+ accueil:{sections:["accueil"],nav:"#accueil"},
+ plus:{sections:["espaces"],nav:"#espaces"},
+ smart:{sections:["veille"],nav:"#espaces"},
  sauvegarde:{sections:["sauvegarde"],nav:"#accueil"},
  chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
  plan:{sections:["alba-plan"],nav:"#alba-plan"},
@@ -2589,6 +2596,7 @@ const ALBA_ROUTES={
  documents:{sections:["espace-documents"],nav:"#espace-documents"}
 };
 function albaRouteForHash(hash){
+ if(hash==="#espaces")return "plus";
  if(hash==="#chantiers"||hash==="#formulaire"||hash==="#details")return "chantiers";
  if(hash==="#alba-plan")return "plan";
  if(hash==="#alba-cost")return "cost";
