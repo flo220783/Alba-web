@@ -2344,10 +2344,20 @@ function alba3DConstruire(host,items){
    slabOps.forEach(o=>{const ox=Number(o.x),oy=Number(o.y),ow=Number(o.length),od=Number(o.width),beam=.12,parts=[[ox-beam/2,oy-beam/2,ow+beam,beam],[ox-beam/2,oy+od-beam/2,ow+beam,beam],[ox-beam/2,oy,beam,od],[ox+ow-beam/2,oy,beam,od]];parts.forEach(p=>{const b=new THREE.Mesh(new THREE.BoxGeometry(p[2],Math.max(.06,slabThickness),p[3]),trimMat);b.position.set(x+p[0]+p[2]/2-cx,slabBottom+slabThickness/2,z+p[1]+p[3]/2-cz);floorGroup.add(b);});});
    const openings=Array.isArray(v.ouvertures)&&v.ouvertures.length?v.ouvertures:(v.ouverture?[v.ouverture]:[]),frontOps=openings.filter(o=>o.mur==="front"),sideOps=openings.filter(o=>o.mur==="side");
    addWall([x,z],[x+l,z],h,frontOps,levelBase);addWall([x+l,z],[x+l,z+w],h,sideOps,levelBase);addWall([x+l,z+w],[x,z+w],h,[],levelBase);addWall([x,z+w],[x,z],h,[],levelBase);
-   const mat=new THREE.MeshPhongMaterial({color:0x397da8,side:THREE.DoubleSide,transparent:true,opacity:.78});
+   const mat=new THREE.MeshPhongMaterial({color:0x986047,specular:0x49332b,shininess:18,side:THREE.DoubleSide,transparent:true,opacity:.96});
    const V=(a,b,c)=>new THREE.Vector3(a,b+levelBase,c),face=pts=>{const g=new THREE.BufferGeometry();g.setFromPoints(pts);g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();roofGroup.add(new THREE.Mesh(g,mat));};
-   if(roof==="gable"){const ridge=z+w/2,peak=h+rise;face([V(x,h,z),V(x+l,h,z),V(x+l,peak,ridge),V(x,peak,ridge)]);face([V(x,peak,ridge),V(x+l,peak,ridge),V(x+l,h,z+w),V(x,h,z+w)]);}
-   else if(roof==="mono")face([V(x,h,z),V(x+l,h,z),V(x+l,h+rise,z+w),V(x,h+rise,z+w)]);
+   if(roof==="gable"){const ridge=z+w/2,peak=h+rise;face([V(x,h,z),V(x+l,h,z),V(x+l,peak,ridge),V(x,peak,ridge)]);face([V(x,peak,ridge),V(x+l,peak,ridge),V(x+l,h,z+w),V(x,h,z+w)]);
+    const tileLineMat=new THREE.LineBasicMaterial({color:0x59382d,transparent:true,opacity:.58});
+    [z,z+w].forEach(eave=>{for(let row=1;row<=7;row++){const t=row/8,zz=eave+(ridge-eave)*t,yy=h+rise*t+.012;const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,levelBase+yy,zz),new THREE.Vector3(x+l,levelBase+yy,zz)]);roofGroup.add(new THREE.Line(g,tileLineMat));}
+     for(let col=.35;col<l;col+=.42){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x+col,levelBase+h+.012,eave),new THREE.Vector3(x+col,levelBase+peak+.012,ridge)]);roofGroup.add(new THREE.Line(g,tileLineMat));}
+    });
+    const ridgeLine=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,levelBase+peak+.025,ridge),new THREE.Vector3(x+l,levelBase+peak+.025,ridge)]);roofGroup.add(new THREE.Line(ridgeLine,new THREE.LineBasicMaterial({color:0x49332b})));
+   }
+   else if(roof==="mono"){face([V(x,h,z),V(x+l,h,z),V(x+l,h+rise,z+w),V(x,h+rise,z+w)]);
+    const tileLineMat=new THREE.LineBasicMaterial({color:0x59382d,transparent:true,opacity:.58});
+    for(let row=1;row<=7;row++){const t=row/8,yy=h+rise*t+.012,zz=z+w*t;const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,levelBase+yy,zz),new THREE.Vector3(x+l,levelBase+yy,zz)]);roofGroup.add(new THREE.Line(g,tileLineMat));}
+    for(let col=.35;col<l;col+=.42){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x+col,levelBase+h+.012,z),new THREE.Vector3(x+col,levelBase+h+rise+.012,z+w)]);roofGroup.add(new THREE.Line(g,tileLineMat));}
+   }
    else face([V(x,h,z),V(x+l,h,z),V(x+l,h,z+w),V(x,h,z+w)]);
    openings.filter(o=>o.type==="velux"&&o.mur==="roof").forEach(op=>{const ww=Math.min(l-.1,Math.max(.2,Number(op.largeur)||.9)),dd=Math.min(w-.1,Math.max(.2,Number(op.hauteur)||.9)),px=x+Math.min(l-ww-.05,Math.max(.05,Number(op.position)||0))+ww/2,pz=z+w*.5;const pane=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),new THREE.MeshPhongMaterial({color:0x9be2ff,transparent:true,opacity:.95,side:THREE.DoubleSide,emissive:0x17415a}));pane.rotation.x=-Math.PI/2;pane.position.set(px,levelBase+h+rise+.025,pz);roofGroup.add(pane);});
    const cv=document.createElement("canvas");cv.width=512;cv.height=64;const ctx=cv.getContext("2d");ctx.fillStyle="#eaf5ff";ctx.font="28px sans-serif";ctx.fillText(v.zone||("Zone "+(i+1)),8,42);
@@ -2540,7 +2550,7 @@ function alba3DConstruire(host,items){
    if(walkMode){
     const forward=(walkKeys.forward?1:0)-(walkKeys.back?1:0),side=(walkKeys.right?1:0)-(walkKeys.left?1:0);
     if(forward||side){const fx=Math.sin(walkYaw),fz=-Math.cos(walkYaw),rx=Math.cos(walkYaw),rz=Math.sin(walkYaw),len=Math.hypot(forward,side),speed=2.15*dt/len;
-     camera.position.x+=((fx*forward)+(rx*side))*speed;camera.position.z+=((fz*forward)+(rz*side))*speed;
+     const nextX=camera.position.x+((fx*forward)+(rx*side))*speed,nextZ=camera.position.z+((fz*forward)+(rz*side))*speed;const worldX=nextX+cx,worldZ=nextZ+cz,insideFootprint=rects.some(r=>worldX>=r.x+.18&&worldX<=r.x+r.l-.18&&worldZ>=r.y+.18&&worldZ<=r.y+r.w-.18);if(insideFootprint){camera.position.x=nextX;camera.position.z=nextZ;}
      camera.position.x=Math.max(minX-cx+.18,Math.min(maxX-cx-.18,camera.position.x));
      camera.position.z=Math.max(minZ-cz+.18,Math.min(maxZ-cz-.18,camera.position.z));
     }
