@@ -1274,6 +1274,7 @@ function albaPaintDecomposeCost(kind,id){
  const coats=Number(coatsRaw);if(!Number.isInteger(coats)||coats<1||coats>4){alert("Indique de 1 à 4 couches.");return;}
  const coverageRaw=prompt("Rendement du produit en m² par litre et par couche (valeur fabricant).","10");if(coverageRaw===null)return;
  const coverage=Number(coverageRaw);if(!(coverage>=2&&coverage<=20)){alert("Rendement invalide : indique 2 à 20 m²/L.");return;}
+ let primerLitres=0;if(primerRaw.trim()==="1"){const primerCoverageRaw=prompt("Rendement de l’impression en m² par litre (fiche fabricant).","10");if(primerCoverageRaw===null)return;const primerCoverage=Number(primerCoverageRaw);if(!(primerCoverage>=2&&primerCoverage<=20)){alert("Rendement d’impression invalide : indique 2 à 20 m²/L.");return;}primerLitres=area/primerCoverage;}
  const base="visit3d-paint:"+pid+":"+kind+":"+id;
  p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
  if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Cette surface possède déjà un lot peinture issu de ce relevé.");return;}
@@ -1283,7 +1284,7 @@ function albaPaintDecomposeCost(kind,id){
   specs.push(["Préparation du support — "+prepNames[prepRaw.trim()],"material",area,"m²","prep-material"]);
   specs.push(["Main-d’œuvre — préparation du support","labor",area,"m²","prep-labor"]);
  }
- if(primerRaw.trim()==="1")specs.push(["Impression / primaire — rendement fabricant à confirmer","material",Number((area/coverage).toFixed(2)),"L","primer"]);
+ if(primerRaw.trim()==="1")specs.push(["Impression / primaire — rendement fabricant saisi","material",Number(primerLitres.toFixed(2)),"L","primer"]);
  specs.push(["Peinture de finition — "+coats+" couche(s), rendement saisi "+coverage+" m²/L","material",Number((area*coats/coverage).toFixed(2)),"L","paint"]);
  specs.push(["Main-d’œuvre — application peinture ("+coats+" couche(s))","labor",area,"m²","paint-labor"]);
  const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Peinture / finitions",designation:x[0]+" — "+sourceLabel,quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4]}));
