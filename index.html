@@ -776,6 +776,26 @@ html[data-theme="light"] .alba-timeline-photo{background:#fff;border-color:#d6e4
 html[data-theme="light"] .alba-timeline-group-title span,html[data-theme="light"] .alba-timeline-meta small{color:#607b8b}
 html[data-theme="light"] .alba-phase-tag{background:#e5f3f8;color:#176f93}
 @media(max-width:390px){.alba-photo-comparison{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.alba-timeline-photo>img{height:94px}.alba-timeline-meta{padding:6px}.alba-timeline-meta strong{font-size:9px}.alba-timeline-meta .alba-photo-link-action{font-size:7px;letter-spacing:0}}
+
+/* ALBA ARCHITECTURAL WORKSPACE · mobile-first refinement */
+.alba-quick-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 18px}
+.alba-quick-workspace a{display:flex;flex-direction:column;gap:6px;min-height:100px;padding:13px;border:1px solid var(--border);border-radius:15px;background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--accent) 7%,var(--surface)));color:var(--text);text-decoration:none;transition:transform .18s ease,border-color .18s ease}
+.alba-quick-workspace a:active{transform:scale(.98);border-color:var(--accent)}
+.alba-quick-workspace .quick-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:17px}
+.alba-quick-workspace strong{font-size:13px;letter-spacing:.01em}
+.alba-quick-workspace small{font-size:10px;line-height:1.35;color:var(--muted)}
+@media(min-width:700px){.alba-quick-workspace{grid-template-columns:repeat(3,minmax(0,1fr))}.alba-quick-workspace a{min-height:112px;padding:16px}}
+#visit3dBuilding3D #alba3DCanvas{height:clamp(430px,62vh,760px)!important;min-height:430px;border:1px solid rgba(123,181,214,.28);box-shadow:inset 0 0 40px rgba(30,91,130,.14)}
+#visit3dBuilding3D #alba3DCanvas canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.alba3d-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:9px}
+.alba3d-toolbar button{min-height:39px;padding:8px 11px!important;font-size:10px!important;white-space:nowrap}
+.alba3d-toolbar .alba3d-primary-view{border-color:var(--accent)!important;color:var(--accent)!important}
+#visit3dBuilding3D.alba3d-immersive{position:fixed!important;inset:0!important;z-index:10000!important;display:flex;flex-direction:column;gap:8px;margin:0!important;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px)!important;background:#071421!important;border:0!important;border-radius:0!important;overflow:auto!important;box-sizing:border-box}
+#visit3dBuilding3D.alba3d-immersive #alba3DCanvas{height:auto!important;min-height:0!important;flex:1 1 auto;border-radius:14px}
+#visit3dBuilding3D.alba3d-immersive #alba3DCanvas canvas{touch-action:none}
+#visit3dBuilding3D.alba3d-immersive>p{color:#a9c5d8!important;margin:0 0 3px!important}
+body.alba3d-lock-scroll{overflow:hidden!important}
+@media(max-width:520px){#visit3dBuilding3D #alba3DCanvas{height:56vh!important;min-height:390px}.alba3d-toolbar{gap:6px}.alba3d-toolbar button{flex:1 1 calc(50% - 6px);font-size:9px!important;padding:9px 6px!important}.alba-quick-workspace a{min-height:96px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -2276,7 +2296,7 @@ function alba3DConstruire(host,items){
  const valid=(items||[]).filter(v=>Number(v.longueur)>0&&Number(v.largeur)>0&&Number(v.hauteur)>0);
  if(!valid.length){host.innerHTML='<div class="muted">Renseigne longueur, largeur et hauteur pour chaque zone afin de construire le bâtiment.</div>';return;}
  if(!window.THREE||!THREE.OrbitControls){host.innerHTML='<div class="muted">Le moteur 3D ou ses commandes de rotation sont indisponibles.</div>';return;}
- host.innerHTML='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="secondary" id="alba3DReset">AJUSTER À TOUT LE BÂTIMENT</button><button type="button" class="secondary" id="alba3DWalls">MASQUER LES MURS</button><button type="button" class="secondary" id="alba3DRoof">MASQUER LA TOITURE</button><button type="button" class="secondary" id="alba3DExplode">VUE ÉCLATÉE</button><button type="button" class="secondary" id="alba3DInterior">VUE INTÉRIEURE</button><button type="button" class="secondary" id="alba3DFloors">MASQUER LES SOLS</button><button type="button" class="secondary" id="alba3DPartitions">MASQUER LES PAROIS INTÉRIEURES</button><button type="button" class="secondary" id="alba3DLabels">MASQUER LES NOMS</button><button type="button" class="secondary" id="alba3DNetworks">MASQUER LES RÉSEAUX</button><button type="button" class="secondary" id="alba3DPV">MASQUER LES ÉQUIPEMENTS PV</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer</span></div><div id="alba3DCanvas" style="height:380px;min-height:300px;width:100%;overflow:hidden;border-radius:10px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Bâtiment indicatif assemblé depuis les zones enregistrées. Les équipements PV sont des volumes de démonstration ; le cheminement jaune est symbolique, sans définition de câbles ni de raccordements.</p>';
+ host.innerHTML='<div class="alba3d-toolbar"><button type="button" class="secondary alba3d-primary-view" id="alba3DImmersive">⛶ MODE IMMERSIF</button><button type="button" class="secondary" id="alba3DExterior">VUE EXTÉRIEURE</button><button type="button" class="secondary" id="alba3DInteriorCamera">ENTRER DANS LE BÂTIMENT</button><button type="button" class="secondary" id="alba3DTop">VUE DU DESSUS</button><button type="button" class="secondary" id="alba3DReset">AJUSTER AU BÂTIMENT</button><button type="button" class="secondary" id="alba3DWalls">MASQUER LES MURS</button><button type="button" class="secondary" id="alba3DRoof">MASQUER LA TOITURE</button><button type="button" class="secondary" id="alba3DExplode">VUE ÉCLATÉE</button><button type="button" class="secondary" id="alba3DInterior">VUE INTÉRIEURE</button><button type="button" class="secondary" id="alba3DFloors">MASQUER LES SOLS</button><button type="button" class="secondary" id="alba3DPartitions">MASQUER LES PAROIS INTÉRIEURES</button><button type="button" class="secondary" id="alba3DLabels">MASQUER LES NOMS</button><button type="button" class="secondary" id="alba3DNetworks">MASQUER LES RÉSEAUX</button><button type="button" class="secondary" id="alba3DPV">MASQUER LES ÉQUIPEMENTS PV</button><span class="muted" style="align-self:center;font-size:12px">Glisse pour tourner · pince pour zoomer</span></div><div id="alba3DCanvas" style="height:56vh;min-height:390px;width:100%;overflow:hidden;border-radius:14px;background:#0b1726"></div><p class="muted" style="font-size:12px;margin-top:8px">Bâtiment indicatif assemblé depuis les zones enregistrées. Les équipements PV sont des volumes de démonstration ; le cheminement jaune est symbolique, sans définition de câbles ni de raccordements.</p>';
  const canvasHost=host.querySelector("#alba3DCanvas");
  let scene,camera,renderer,controls;
  try{
@@ -2460,10 +2480,23 @@ function alba3DConstruire(host,items){
 
   const minLevel=Math.min(...valid.map(v=>Number(v.elevationNiveau)||0)),maxLevel=Math.max(...valid.map(v=>(Number(v.elevationNiveau)||0)+Number(v.hauteur)+(Number(v.surelevation)||0))),verticalSpan=maxLevel-minLevel,span=Math.max(maxX-minX,maxZ-minZ,verticalSpan,8);
   const grid=new THREE.GridHelper(Math.max(20,Math.ceil(span+8)),Math.max(20,Math.ceil(span+8)),0x49627a,0x263c50);grid.position.y=minLevel-.08;scene.add(grid);
-  controls.minDistance=2;controls.maxDistance=span*12;const fitBuilding=()=>{const targetY=(minLevel+maxLevel)/2;controls.target.set(0,targetY,0);const radius=Math.max(2,Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxZ-minZ,2)+Math.pow(verticalSpan,2))/2);const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)))*1.28;const direction=new THREE.Vector3(1,.78,1).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);camera.near=Math.max(.1,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();controls.update();};fitBuilding();
+  controls.minDistance=2;controls.maxDistance=span*12;const fitBuilding=()=>{const targetY=(minLevel+maxLevel)/2;controls.target.set(0,targetY,0);const radius=Math.max(2,Math.sqrt(Math.pow(maxX-minX,2)+Math.pow(maxZ-minZ,2)+Math.pow(verticalSpan,2))/2);const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2)))*1.28;const direction=new THREE.Vector3(1,.78,1).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);camera.up.set(0,1,0);camera.near=Math.max(.1,distance/1000);camera.far=distance*100;camera.updateProjectionMatrix();controls.update();};
+  const cameraPreset=mode=>{
+   if(mode==="top"){controls.target.set(0,minLevel,0);camera.up.set(0,0,-1);camera.position.set(0,minLevel+span*1.65,.01);}
+   else if(mode==="inside"){controls.target.set(0,minLevel+Math.min(verticalSpan*.55,1.5),0);camera.up.set(0,1,0);camera.position.set(0,minLevel+1.65,Math.max(1.8,span*.34));}
+   else{fitBuilding();return;}
+   camera.near=.05;camera.far=span*20;camera.updateProjectionMatrix();controls.update();
+  };
+  fitBuilding();
   const resize=()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};resize();const observer=new ResizeObserver(resize);observer.observe(canvasHost);
   let frame=0;const render=()=>{if(!renderer.domElement.isConnected){cancelAnimationFrame(frame);observer.disconnect();return;}frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera);};render();
-  let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true,labelsOn=true,networksOn=true;host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
+  let walls=true,roofOn=true,exploded=false,interiorView=false,floorsOn=true,partitionsOn=true,labelsOn=true,networksOn=true;
+  const immersiveButton=host.querySelector("#alba3DImmersive");
+  immersiveButton.onclick=()=>{const active=host.classList.toggle("alba3d-immersive");document.body.classList.toggle("alba3d-lock-scroll",active);immersiveButton.textContent=active?"✕ QUITTER LE MODE IMMERSIF":"⛶ MODE IMMERSIF";requestAnimationFrame(()=>{const w=Math.max(1,canvasHost.clientWidth),h=Math.max(1,canvasHost.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);});};
+  host.querySelector("#alba3DExterior").onclick=()=>{if(interiorView){interiorView=false;roofOn=true;roofGroup.visible=true;wallMat.opacity=.32;wallMat.needsUpdate=true;}cameraPreset("exterior");};
+  host.querySelector("#alba3DInteriorCamera").onclick=()=>{interiorView=true;roofOn=false;roofGroup.visible=false;wallMat.opacity=.10;wallMat.needsUpdate=true;cameraPreset("inside");};
+  host.querySelector("#alba3DTop").onclick=()=>cameraPreset("top");
+  host.querySelector("#alba3DReset").onclick=fitBuilding;host.querySelector("#alba3DExplode").onclick=e=>{exploded=!exploded;roofGroup.position.y=exploded?1.6:0;wallGroup.position.y=exploded?-.35:0;floorGroup.position.y=exploded?-.12:0;e.currentTarget.textContent=exploded?"VUE ASSEMBLÉE":"VUE ÉCLATÉE";};
   host.querySelector("#alba3DInterior").onclick=e=>{interiorView=!interiorView;roofOn=!interiorView;roofGroup.visible=roofOn;wallMat.opacity=interiorView?.10:.32;wallMat.needsUpdate=true;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=interiorView?"VUE EXTÉRIEURE":"VUE INTÉRIEURE";host.querySelector("#alba3DRoof").textContent=roofOn?"MASQUER LA TOITURE":"AFFICHER LA TOITURE";};
   host.querySelector("#alba3DWalls").onclick=e=>{walls=!walls;wallGroup.visible=walls;interiorGroup.visible=walls;partitionGroup.visible=partitionsOn&&walls;measuredWallGroup.visible=partitionsOn&&walls;e.currentTarget.textContent=walls?"MASQUER LES MURS":"AFFICHER LES MURS";};
   host.querySelector("#alba3DNetworks").onclick=e=>{networksOn=!networksOn;networkGroup.visible=networksOn;e.currentTarget.textContent=networksOn?"MASQUER LES RÉSEAUX":"AFFICHER LES RÉSEAUX";};
@@ -2834,6 +2867,14 @@ z.innerHTML=`
 <div class="alba-dossier-hero"><div class="alba-dossier-overline"><span>ALBA PROJECT HUB</span><span class="status">${echapper(p.statut)}</span></div><h2>${echapper(p.nom)}</h2><p>${echapper(p.client||"Client à renseigner")} · ${echapper(p.adresse||"Adresse à renseigner")}</p><div class="alba-dossier-actions"><button class="primary" onclick="nouvelleVisite(${albaInlineId(p.id)})">＋ NOUVELLE VISITE</button><button class="secondary" onclick="modifier(${albaInlineId(p.id)})">MODIFIER LE DOSSIER</button></div></div>
 <nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils métier</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
 <div class="project-overview" id="albaDossierOverview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
+<div class="alba-quick-workspace" aria-label="Accès direct aux espaces du chantier">
+<a href="#espace-visites" onclick="albaPreparerProjet(${albaInlineId(p.id)},'visites')"><span class="quick-icon">⌖</span><strong>Terrain & visites</strong><small>Photos, relevés et observations</small></a>
+<a href="#alba-visit3d" onclick="albaPreparerProjet(${albaInlineId(p.id)},'3d')"><span class="quick-icon">◇</span><strong>Maquette 3D</strong><small>Explorer le bâtiment et ses volumes</small></a>
+<a href="#albaPVMountingPanel" onclick="albaPreparerProjet(${albaInlineId(p.id)},'pv')"><span class="quick-icon">▦</span><strong>Photovoltaïque</strong><small>Implantation, modules et fixations</small></a>
+<a href="#alba-plan" onclick="albaPreparerProjet(${albaInlineId(p.id)},'plan')"><span class="quick-icon">⌗</span><strong>Plans 2D</strong><small>Concevoir et positionner</small></a>
+<a href="#alba-cost" onclick="albaPreparerProjet(${albaInlineId(p.id)},'cost')"><span class="quick-icon">€</span><strong>Chiffrage</strong><small>Quantités et estimation</small></a>
+<a href="#espace-documents" onclick="albaPreparerProjet(${albaInlineId(p.id)},'documents')"><span class="quick-icon">▤</span><strong>Documents</strong><small>Dossier et pièces techniques</small></a>
+</div>
 ${albaRendreDashboardDossier(p,alertesDossier)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
@@ -3002,9 +3043,11 @@ function albaRendreParcours(p){
 function albaParcoursBasculer(id,step){const p=projets.find(x=>String(x.id)===String(id));if(!p)return;if(!Array.isArray(p.parcoursALBA))p.parcoursALBA=[];p.parcoursALBA=p.parcoursALBA.includes(step)?p.parcoursALBA.filter(x=>x!==step):[...p.parcoursALBA,step];if(sauvegarder())voir(p.id);}
 function albaPreparerProjet(id,module){
  const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
- const assoc=[["planProjet","plan"],["visit3dProject","3d"]];
+ const assoc=[["planProjet","plan"],["visit3dProject","3d"],["visit3dProject","pv"]];
  assoc.forEach(([champ,cle])=>{const el=document.getElementById(champ);if(el){const option=[...el.options].find(o=>String(o.value)===String(id));if(option)el.value=String(id);}});
- const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="documents"?"#espace-documents":module==="cost"?"#alba-cost":"#espace-visites";if(module==="cost"){albaNaviguer(hash);const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(id);albaCostRender();}return;}
+ const hash=module==="plan"?"#alba-plan":module==="3d"?"#alba-visit3d":module==="pv"?"#albaPVMountingPanel":module==="documents"?"#espace-documents":module==="cost"?"#alba-cost":"#espace-visites";
+ if(module==="cost"){albaNaviguer(hash);const sel=document.getElementById("albaCostProject");if(sel){sel.value=String(id);albaCostRender();}return;}
+ if(module==="pv")albaVisit3DRefresh();
  albaNaviguer(hash);
 }
 function albaJournaliser(p,action,type="activité",acteur="Non renseigné"){
