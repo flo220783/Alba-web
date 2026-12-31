@@ -650,7 +650,7 @@ main{max-width:1260px}
 <div><label for="visit3dLevelElevation">Altitude du niveau (m)</label><input id="visit3dLevelElevation" type="number" step="0.01" value="0"></div>
 </div>
 <div class="notice"><strong>PLAN D'ENSEMBLE DES ZONES ENREGISTRÉES</strong><p class="muted" style="margin:5px 0">Vue 2D indicative construite à partir des dimensions et positions renseignées. Elle ne représente pas encore des murs communicants en 3D.</p></div>
-<div class="notice"><strong>PLAN D’ENSEMBLE DES ZONES ENREGISTRÉES</strong><p class="muted">Plan 2D indicatif des pièces positionnées.</p></div><div id="visit3dBuildingPlan" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:130px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs pièces avec leurs positions pour composer le plan.</div></div><div class="notice"><strong>VOLUME 3D · APERÇU COMPOSÉ</strong><p class="muted">Volumes indicatifs construits à partir des dimensions et positions enregistrées. Les hauteurs non renseignées restent inconnues.</p></div><div id="visit3dBuilding3D" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:150px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs zones pour composer une vue 3D.</div></div><div class="notice"><strong>RELATIONS SPATIALES ENTRE ZONES</strong><p class="muted">ALBA repère les pièces dont les contours se touchent sur le plan. Cela indique une proximité géométrique, pas une porte ni une communication réelle vérifiée.</p><div id="visit3dConnections" class="muted">Enregistre plusieurs zones positionnées pour analyser leurs relations.</div></div>
+<div class="notice"><strong>PLAN D’ENSEMBLE DES ZONES ENREGISTRÉES</strong><p class="muted">Plan 2D indicatif des pièces positionnées.</p></div><div id="visit3dBuildingPlan" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:130px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs pièces avec leurs positions pour composer le plan.</div></div><div class="notice"><strong>VOLUME 3D · APERÇU COMPOSÉ</strong><p class="muted">Volumes indicatifs construits à partir des dimensions et positions enregistrées. Les hauteurs non renseignées restent inconnues.</p></div><div class="notice" id="albaPVLayoutPanel"><strong>IMPLANTATION PV · CALPINAGE INDICATIF</strong><p class="muted">Règle la trame des modules. Les dimensions et obstacles doivent être relevés sur place.</p><div class="form-grid"><div><label>Modules par rangée</label><input id="albaPVColumns" type="number" min="1" max="10" value="5"></div><div><label>Rangées par pan</label><input id="albaPVRows" type="number" min="1" max="5" value="2"></div><div><label>Marge périphérique (m)</label><input id="albaPVMargin" type="number" min="0.05" max="1.5" step="0.05" value="0.25"></div><div><label>Espacement (m)</label><input id="albaPVGap" type="number" min="0" max="0.3" step="0.01" value="0.08"></div></div><label><input id="albaPVObstacleOn" type="checkbox"> Activer une zone d’exclusion</label><div class="form-grid"><div><label>Pan</label><select id="albaPVObstacleSide"><option value="front">Avant</option><option value="back">Arrière</option><option value="both">Deux pans</option></select></div><div><label>Position X (m)</label><input id="albaPVObstacleX" type="number" value="3" step="0.05"></div><div><label>Distance depuis faîtage (m)</label><input id="albaPVObstacleD" type="number" value="0.8" step="0.05"></div><div><label>Largeur (m)</label><input id="albaPVObstacleW" type="number" value="0.9" min="0.1" step="0.05"></div><div><label>Profondeur rampant (m)</label><input id="albaPVObstacleH" type="number" value="0.9" min="0.1" step="0.05"></div></div><div id="albaPVLayoutResult" class="muted">Trame de démonstration.</div><button type="button" class="primary" onclick="albaPVImplantationApply()">APPLIQUER AU MODÈLE 3D</button><p class="muted">Proposition géométrique uniquement : règles de sécurité, fixations, charges, ombrages et prescriptions fabricant non vérifiés.</p></div><div id="visit3dBuilding3D" style="background:#0b1726;border:1px solid #29415d;border-radius:14px;padding:10px;min-height:150px;display:grid;place-items:center"><div class="muted">Enregistre plusieurs zones pour composer une vue 3D.</div></div><div class="notice"><strong>RELATIONS SPATIALES ENTRE ZONES</strong><p class="muted">ALBA repère les pièces dont les contours se touchent sur le plan. Cela indique une proximité géométrique, pas une porte ni une communication réelle vérifiée.</p><div id="visit3dConnections" class="muted">Enregistre plusieurs zones positionnées pour analyser leurs relations.</div></div>
 <label for="visit3dSource">Source du relevé</label><select id="visit3dSource"><option value="Observation téléphone">Observation / vidéo téléphone</option><option value="Photo">Photographies</option><option value="Plan">Plan existant</option><option value="Croquis">Croquis</option><option value="Mesure directe">Mesure directe</option></select>
 <label for="visit3dEquipment">Équipements et emplacements observés</label><textarea id="visit3dEquipment" rows="2" placeholder="Ex. : tableau dans le garage, emplacement onduleur envisagé..."></textarea>
 <label for="visit3dRoute">Cheminement envisagé</label><textarea id="visit3dRoute" rows="2" placeholder="Ex. : garage → plafond couloir → combles → toiture. À confirmer sur place."></textarea>
@@ -1550,6 +1550,7 @@ function albaVisit3DRefresh(){
  albaVisit3DLiaisons();
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  albaVisit3DLevelsRender(items);
+ albaPVImplantationRender();
  albaStairsRender(items);
  albaSlabsRender(items);
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+'<p><strong>Niveau :</strong> '+echapper(v.niveau||"Rez-de-chaussée")+' · altitude '+(Number(v.elevationNiveau)||0)+' m</p>'+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
@@ -1570,6 +1571,33 @@ function albaVisit3DRefresh(){
  albaInteriorWallsRefresh();
 }
 let alba3DState=null;
+function albaPVImplantationRender(){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),cfg=p?.pvDemo;if(!cfg)return;
+ const layout=cfg.layout||{columns:5,rows:2,margin:.25,gap:.08},ob=cfg.obstacle||{};
+ const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.value=String(v);};
+ set("albaPVColumns",layout.columns);set("albaPVRows",layout.rows);set("albaPVMargin",layout.margin);set("albaPVGap",layout.gap);
+ const c=document.getElementById("albaPVObstacleOn");if(c)c.checked=!!ob.enabled;
+ set("albaPVObstacleSide",ob.side||"front");set("albaPVObstacleX",ob.x??3);set("albaPVObstacleD",ob.distance??.8);set("albaPVObstacleW",ob.width??.9);set("albaPVObstacleH",ob.depth??.9);
+ albaPVImplantationEstimate();
+}
+function albaPVImplantationEstimate(){
+ const host=document.getElementById("albaPVLayoutResult"),pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),p=projets.find(x=>String(x.id)===String(pid)),roof=(all[pid]||[]).find(z=>String(z.id)===String(p?.pvDemo?.roofZoneId));if(!host||!roof)return;
+ const n=id=>Number(document.getElementById(id)?.value),c=Math.floor(n("albaPVColumns")),r=Math.floor(n("albaPVRows")),m=n("albaPVMargin"),g=n("albaPVGap"),slope=Math.hypot(Number(roof.largeur)/2,Number(roof.surelevation)||0),w=1.25,d=1.05;
+ const fits=c>=1&&c<=10&&r>=1&&r<=5&&m>=.05&&m<=1.5&&g>=0&&g<=.3&&c*w+(c-1)*g<=Number(roof.longueur)-2*m+.001&&r*d+(r-1)*g<=slope-2*m+.001;
+ let count=fits?c*r*2:0;const on=document.getElementById("albaPVObstacleOn")?.checked;
+ if(on&&fits){const x=n("albaPVObstacleX"),dist=n("albaPVObstacleD"),ow=n("albaPVObstacleW"),od=n("albaPVObstacleH"),side=document.getElementById("albaPVObstacleSide")?.value;if([x,dist,ow,od].every(Number.isFinite)){for(const pan of ["front","back"]){if(side!=="both"&&side!==pan)continue;for(let row=0;row<r;row++)for(let col=0;col<c;col++){const px=m+col*(w+g),pd=m+row*(d+g);if(px<x+ow&&px+w>x&&pd<dist+od&&pd+d>dist)count--;}}}}
+ host.textContent=fits?"Capacité proposée : "+count+" modules · "+(count*.5).toFixed(2)+" kWc théoriques.":"Trame impossible : réduis les rangées, colonnes, marges ou espacements.";
+ host.style.color=fits?"#9fe0bf":"#ffbd78";
+}
+function albaPVImplantationApply(){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),all=albaVisit3DLoadAll(),roof=(all[pid]||[]).find(z=>String(z.id)===String(p?.pvDemo?.roofZoneId));if(!p||!roof){alert("Sélectionne le chantier test.");return;}
+ const n=id=>Number(document.getElementById(id)?.value),columns=n("albaPVColumns"),rows=n("albaPVRows"),margin=n("albaPVMargin"),gap=n("albaPVGap"),slope=Math.hypot(Number(roof.largeur)/2,Number(roof.surelevation)||0);
+ if(!Number.isInteger(columns)||columns<1||columns>10||!Number.isInteger(rows)||rows<1||rows>5||margin<.05||margin>1.5||gap<0||gap>.3||columns*1.25+(columns-1)*gap>Number(roof.longueur)-2*margin+.001||rows*1.05+(rows-1)*gap>slope-2*margin+.001){alert("La trame ne tient pas sur la toiture ou les valeurs sont invalides.");return;}
+ const obstacle={enabled:!!document.getElementById("albaPVObstacleOn")?.checked,side:document.getElementById("albaPVObstacleSide").value,x:n("albaPVObstacleX"),distance:n("albaPVObstacleD"),width:n("albaPVObstacleW"),depth:n("albaPVObstacleH")};
+ if(obstacle.enabled&&(!["front","back","both"].includes(obstacle.side)||![obstacle.x,obstacle.distance,obstacle.width,obstacle.depth].every(Number.isFinite)||obstacle.x<0||obstacle.distance<0||obstacle.width<=0||obstacle.depth<=0||obstacle.x+obstacle.width>Number(roof.longueur)||obstacle.distance+obstacle.depth>slope)){alert("La zone d’exclusion doit rester entièrement dans le rampant.");return;}
+ p.pvDemo.layout={columns,rows,margin,gap};p.pvDemo.obstacle=obstacle;p.pvDemo.modules=columns*rows*2;p.pvDemo.modulePowerW=500;
+ if(!sauvegarder())return;albaVisit3DRefresh();alert("Implantation indicative enregistrée. Les modules évitent la zone d’exclusion saisie ; vérification terrain obligatoire.");
+}
 function alba3DConstruire(host,items){
  if(!host)return;
  if(alba3DState){try{alba3DState.controls?.dispose();alba3DState.observer?.disconnect();alba3DState.renderer?.dispose();cancelAnimationFrame(alba3DState.frame||0);}catch(e){}alba3DState=null;}
@@ -1722,10 +1750,9 @@ function alba3DConstruire(host,items){
     const x0=(Number(roofZone.position?.x)||0)-cx,z0=(Number(roofZone.position?.y)||0)-cz,L=Number(roofZone.longueur),W=Number(roofZone.largeur),base=Number(roofZone.elevationNiveau)||0,h=Number(roofZone.hauteur),rise=Math.max(.1,Number(roofZone.surelevation)||.1),half=W/2,angle=Math.atan2(rise,half);
     const panelMat=new THREE.MeshPhongMaterial({color:0x153b68,emissive:0x07192b,specular:0x6da9d8,shininess:55});
     const frameMat=new THREE.MeshPhongMaterial({color:0x9ba9b5});
-    const moduleW=Math.min(1.25,(L-1)/5),moduleD=1.05,columns=5,rowsPerSide=2,firstX=(L-columns*moduleW)/(columns+1);
-    const makePanel=(px,pz,side)=>{
+    const layout=pvConfig.layout||{columns:5,rows:2,margin:.25,gap:.08},ob=pvConfig.obstacle||{},moduleW=1.25,moduleD=1.05,columns=Math.max(1,Math.min(10,Number(layout.columns)||5)),rowsPerSide=Math.max(1,Math.min(5,Number(layout.rows)||2)),margin=Math.max(.05,Number(layout.margin)||.25),gap=Math.max(0,Number(layout.gap)||0),firstX=margin;
+    const makePanel=(px,pz,side,roofY)=>{
      const slope=side==="front"?-angle:angle;
-     const roofY=base+h+rise*(1-Math.abs(pz-half)/half);
      const panel=new THREE.Mesh(new THREE.BoxGeometry(moduleW,.055,moduleD),panelMat);
      panel.position.set(x0+px,roofY+.055,z0+pz);panel.rotation.x=slope;pvGroup.add(panel);
      const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(moduleW,.06,moduleD)),frameMat);
@@ -1733,10 +1760,11 @@ function alba3DConstruire(host,items){
     };
     ["front","back"].forEach(side=>{
      for(let row=0;row<rowsPerSide;row++)for(let col=0;col<columns;col++){
-      const px=firstX+col*(moduleW+firstX)+moduleW/2;
-      const pz=side==="front"?half-(.65+row*1.25):half+(.65+row*1.25);
-      if(pz-moduleD/2<.08||pz+moduleD/2>W-.08)continue;
-      makePanel(px,pz,side);
+      const px=firstX+col*(moduleW+gap)+moduleW/2,distance=margin+row*(moduleD+gap)+moduleD/2,pz=side==="front"?half-distance*Math.cos(angle):half+distance*Math.cos(angle),py=base+h+rise-distance*Math.sin(angle);
+      if(px-moduleW/2<margin-.001||px+moduleW/2>L-margin+.001||distance+moduleD/2>Math.hypot(half,rise)-margin+.001)continue;
+      const blocked=ob.enabled&&(ob.side==="both"||ob.side===side)&&px+moduleW/2>Number(ob.x)&&px-moduleW/2<Number(ob.x)+Number(ob.width)&&distance+moduleD/2>Number(ob.distance)&&distance-moduleD/2<Number(ob.distance)+Number(ob.depth);
+      if(blocked)continue;
+      makePanel(px,pz,side,py);
      }
     });
     const garage=valid.find(v=>String(v.zone||"").toLowerCase().includes("garage"));
