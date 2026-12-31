@@ -1194,7 +1194,7 @@ function alba3DConstruire(host,items){
     const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),relationEdges);edges.position.copy(mesh.position);interiorGroup.add(edges);
    };
    if(openingWidth>0){
-    const left=(length-openingWidth)/2;addPart(-length/2,left,0,height);addPart(left-openingWidth/2,openingWidth,openingWidth===0?0:height-.12,height);addPart(openingWidth/2,length/2-left,0,height);
+    const sideLength=(length-openingWidth)/2;addPart(-openingWidth/2-sideLength/2,sideLength,0,height);addPart(0,openingWidth,height-.12,height);addPart(openingWidth/2+sideLength/2,sideLength,0,height);
    }else addPart(-length/2,length,0,height);
   }
   const span=Math.max(maxX-minX,maxZ-minZ,valid.reduce((m,v)=>Math.max(m,Number(v.hauteur)+(Number(v.surelevation)||0)),0),8);
