@@ -573,6 +573,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #75
 <div><label for="albaInteriorWallThickness">Épaisseur (m)</label><input id="albaInteriorWallThickness" type="number" min="0.01" step="0.01" placeholder="Ex. : 0.10"></div>
 <div><label for="albaInteriorWallMaterial">Matériau (si connu)</label><input id="albaInteriorWallMaterial" maxlength="80" placeholder="Ex. : brique, placo, pierre"></div>
 </div>
+<p class="muted">IMPLANTATION LOCALE DANS LA PIÈCE · nécessaire pour afficher la paroi en 3D. Les coordonnées partent de l'angle d'origine du relevé.</p>
+<div class="form-grid">
+<div><label for="albaInteriorWallAxis">Orientation</label><select id="albaInteriorWallAxis"><option value="x">Dans le sens X</option><option value="y">Dans le sens Y</option></select></div>
+<div><label for="albaInteriorWallStart">Départ depuis l'origine (m)</label><input id="albaInteriorWallStart" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="albaInteriorWallOffset">Décalage perpendiculaire (m)</label><input id="albaInteriorWallOffset" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="albaInteriorWallBase">Hauteur de départ (m)</label><input id="albaInteriorWallBase" type="number" min="0" step="0.01" value="0"></div>
+</div>
 <label for="albaInteriorWallSource">Origine des dimensions</label><select id="albaInteriorWallSource"><option value="measured">Mesuré sur place</option><option value="plan">Issu d'un plan</option><option value="estimated">Estimé</option><option value="to_confirm">À confirmer</option></select>
 <button type="button" class="primary" id="albaInteriorWallAdd">AJOUTER LA PAROI</button>
 <div id="albaInteriorWallSummary" class="visit" style="margin-top:12px">Sélectionne une pièce pour afficher ses parois et ses métrés.</div>
@@ -1341,7 +1348,12 @@ function albaInteriorWallAdd(){
  const value=id=>document.getElementById(id).value.trim(),length=Number(value("albaInteriorWallLength")),height=Number(value("albaInteriorWallHeight")),thickness=Number(value("albaInteriorWallThickness"));
  if(!(length>0&&height>0&&thickness>0)){alert("Renseigne une longueur, une hauteur et une épaisseur supérieures à zéro.");return;}
  try{
-  window.ALBA_VISIT3D_INTERIOR_ADAPTER.addWall(zone,{type:value("albaInteriorWallType"),name:value("albaInteriorWallName"),length,height,thickness,material:value("albaInteriorWallMaterial"),source:value("albaInteriorWallSource")});
+  const axis=value("albaInteriorWallAxis"),start=Number(value("albaInteriorWallStart")),offset=Number(value("albaInteriorWallOffset")),baseHeight=Number(value("albaInteriorWallBase")),roomLength=Number(zone.longueur),roomWidth=Number(zone.largeur),roomHeight=Number(zone.hauteur);
+  if(!Number.isFinite(start)||!Number.isFinite(offset)||!Number.isFinite(baseHeight)||start<0||offset<0||baseHeight<0){alert("Vérifie les coordonnées de la paroi.");return;}
+  if(!(roomLength>0&&roomWidth>0&&roomHeight>0)){alert("La pièce doit avoir longueur, largeur et hauteur renseignées pour positionner une paroi.");return;}
+  const limit=axis==="x"?roomLength:roomWidth,cross=axis==="x"?roomWidth:roomLength;
+  if(start+length>limit+.001||offset>cross+.001||baseHeight+height>roomHeight+.001){alert("La paroi dépasse les dimensions connues de la pièce. Corrige sa longueur, son décalage ou sa hauteur.");return;}
+  window.ALBA_VISIT3D_INTERIOR_ADAPTER.addWall(zone,{type:value("albaInteriorWallType"),name:value("albaInteriorWallName"),length,height,thickness,material:value("albaInteriorWallMaterial"),source:value("albaInteriorWallSource"),placement:{axis,start,offset,baseHeight}});
   all[pid]=all[pid];albaVisit3DSaveAll(all);["albaInteriorWallName","albaInteriorWallLength","albaInteriorWallHeight","albaInteriorWallThickness","albaInteriorWallMaterial"].forEach(id=>document.getElementById(id).value="");
   albaInteriorWallsRender();alert("Paroi ajoutée et enregistrée sur cet appareil.");
  }catch(e){alert("Paroi non enregistrée : "+(e.message||"erreur de validation"));}
