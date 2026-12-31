@@ -1117,7 +1117,7 @@ function albaDocsBibliothequeRender(){
  const host=document.getElementById("albaLibraryCards");if(!host)return;
  const q=(document.getElementById("rechercheBibliotheque")?.value||"").trim().toLocaleLowerCase("fr");
  const categories=[...new Set(albaDocsBibliotheque.map(d=>d.categorie||"Autre"))].sort((a,b)=>a.localeCompare(b,"fr"));
- const docs=albaDocsBibliotheque.filter(d=>(!albaDocsFiltreGlobal||d.categorie===albaDocsFiltreGlobal)&&[d.titre,d.nomFichier,d.description,d.categorie].join(" ").toLocaleLowerCase("fr").includes(q));
+ const docs=albaDocsBibliotheque.filter(d=>(!albaDocsFiltreGlobal||d.categorie===albaDocsFiltreGlobal)&&[d.titre,d.nomFichier,d.description,d.categorie,d.reference,d.verification].join(" ").toLocaleLowerCase("fr").includes(q));
  const total=albaDocsBibliotheque.reduce((n,d)=>n+Number(d.taille||0),0);
  host.innerHTML='<div class="alba-library-summary"><div><b>'+albaDocsBibliotheque.length+'</b><small>PIÈCES ENREGISTRÉES</small></div><div><b>'+categories.length+'</b><small>CATÉGORIES</small></div><div><b>'+(total/1024/1024).toFixed(1)+' Mo</b><small>ESPACE UTILISÉ</small></div></div>'+
  '<div class="alba-library-tools"><input id="rechercheBibliotheque" type="search" placeholder="Rechercher un plan, une photo, un devis…" onchange="albaDocsBibliothequeRender()" value="'+echapper(q)+'"><select aria-label="Filtrer par catégorie" onchange="albaDocsFiltreGlobal=this.value;albaDocsBibliothequeRender()"><option value="">Toutes les catégories</option>'+categories.map(c=>'<option value="'+echapper(c)+'" '+(albaDocsFiltreGlobal===c?'selected':'')+'>'+echapper(c)+'</option>').join("")+'</select></div>'+
