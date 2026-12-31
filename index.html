@@ -1060,7 +1060,7 @@ let albaDocsBibliotheque=[];
 let albaDocsFiltreGlobal="";
 
 function albaDocsBibliothequeRender(){
- const host=document.getElementById("listeTousDocuments");if(!host)return;
+ const host=document.getElementById("albaLibraryCards");if(!host)return;
  const q=(document.getElementById("rechercheBibliotheque")?.value||"").trim().toLocaleLowerCase("fr");
  const categories=[...new Set(albaDocsBibliotheque.map(d=>d.categorie||"Autre"))].sort((a,b)=>a.localeCompare(b,"fr"));
  const docs=albaDocsBibliotheque.filter(d=>(!albaDocsFiltreGlobal||d.categorie===albaDocsFiltreGlobal)&&[d.titre,d.nomFichier,d.description,d.categorie].join(" ").toLocaleLowerCase("fr").includes(q));
@@ -1081,7 +1081,7 @@ async function afficherEspacesTravail(){
   albaDocsBibliotheque.sort((a,b)=>(b.date||0)-(a.date||0));
   document.getElementById("documentCount").textContent=albaDocsBibliotheque.length+" DOCUMENT"+(albaDocsBibliotheque.length>1?"S":"");
   zoneD.innerHTML='<div class="alba-library-intro"><span>ALBA DOCUMENTS · BIBLIOTHÈQUE CENTRALE</span><p>Retrouve les pièces de tous tes chantiers, puis ouvre le dossier associé pour les consulter et les gérer.</p></div><div id="albaLibraryCards"></div>';
-  const cards=document.getElementById("albaLibraryCards");if(cards){cards.id="listeTousDocuments";albaDocsBibliothequeRender();}
+  albaDocsBibliothequeRender();
  }catch(e){document.getElementById("documentCount").textContent="—";zoneD.innerHTML='<div class="empty">Bibliothèque indisponible sur cet appareil.</div>';}
 }
 
