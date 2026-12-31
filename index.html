@@ -461,6 +461,14 @@ main{max-width:1260px}
 .alba-live-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)}.alba-live-foot>span{display:flex;flex-direction:column;gap:4px;min-width:0}.alba-live-foot>span b{font-size:8px;letter-spacing:1px;color:var(--accent)}.alba-live-foot>span small{font-size:10px;overflow-wrap:anywhere;color:var(--muted)}.alba-live-foot button{width:auto!important;flex:0 0 auto;font-size:9px!important;padding:8px!important}.alba-live-note{font-size:9px;line-height:1.45;color:var(--muted);margin:10px 0 0}
 @media(max-width:620px){.alba-live-dashboard{padding:13px 10px}.alba-live-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-live-stage{padding:9px 7px}.alba-live-metrics{gap:6px}.alba-live-metrics>div{padding:8px 7px}.alba-live-metrics b{font-size:16px}.alba-live-metrics small{font-size:8px}.alba-live-foot{align-items:flex-start}.alba-live-foot button{max-width:116px;white-space:normal}}
 
+
+/* ALBA DOCUMENTS — bibliothèque visuelle multi-chantiers */
+.alba-library-intro{padding:13px 15px;margin:10px 0;border-radius:13px;background:linear-gradient(120deg,rgba(24,118,163,.13),rgba(70,174,190,.05));border:1px solid var(--border)}
+.alba-library-intro span{font-size:9px;font-weight:850;letter-spacing:1.2px;color:var(--accent)}.alba-library-intro p{font-size:11px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+.alba-library-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.alba-library-summary>div{padding:11px 9px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}.alba-library-summary b{display:block;font-size:17px}.alba-library-summary small{display:block;margin-top:3px;font-size:8px;letter-spacing:.55px;color:var(--muted)}
+.alba-library-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,.45fr);gap:8px;margin:10px 0}.alba-library-tools input,.alba-library-tools select{min-width:0;width:100%;box-sizing:border-box}
+.alba-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.alba-library-card{display:flex;gap:10px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--surface);box-shadow:0 5px 16px rgba(0,0,0,.035)}.alba-library-file{width:44px;height:54px;flex:0 0 44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:9px;background:rgba(34,139,184,.13);color:var(--accent)}.alba-library-file.is-pdf{background:rgba(208,93,78,.12);color:#d36d5f}.alba-library-file span{font-size:12px;font-weight:900}.alba-library-file small{font-size:7px;font-weight:800}.alba-library-content{display:flex;flex-direction:column;min-width:0;gap:4px}.alba-library-category{font-size:8px;letter-spacing:.5px;text-transform:uppercase;font-weight:800;color:var(--accent)}.alba-library-content strong{font-size:11px;line-height:1.35;overflow-wrap:anywhere}.alba-library-content p{font-size:9px;color:var(--muted);margin:0}.alba-library-content>small{font-size:8px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}.alba-library-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.alba-library-actions button{width:auto!important;margin:0!important;padding:7px 8px!important;font-size:8px!important}
+@media(max-width:600px){.alba-library-grid{grid-template-columns:1fr}.alba-library-card{padding:10px}.alba-library-tools{grid-template-columns:1fr}.alba-library-summary>div{padding:9px 7px}.alba-library-summary b{font-size:15px}.alba-library-summary small{font-size:7px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1048,6 +1056,20 @@ function actualiserSMART(){
  zone.innerHTML='<strong>'+alertes.length+' point(s) de suivi détecté(s)</strong><p class="muted">Priorités : '+compte.priorite+' · À vérifier : '+compte.attention+' · Suggestions : '+compte.info+'</p><p class="notice">ALBA SMART analyse uniquement les informations enregistrées. Il ne vérifie pas physiquement le chantier et ne prend aucune décision technique à la place du responsable.</p>'+alertes.map(a=>'<div class="visit"><span class="status">'+(a.niveau==="priorite"?"PRIORITÉ":a.niveau==="attention"?"À VÉRIFIER":"SUGGESTION")+'</span><strong>'+echapper(a.chantier.nom)+'</strong><p class="muted">'+echapper(a.texte)+'</p><button class="secondary" style="width:100%" onclick="voir('+a.chantier.id+')">OUVRIR LE CHANTIER</button></div>').join("");
 }
 
+let albaDocsBibliotheque=[];
+let albaDocsFiltreGlobal="";
+
+function albaDocsBibliothequeRender(){
+ const host=document.getElementById("listeTousDocuments");if(!host)return;
+ const q=(document.getElementById("rechercheBibliotheque")?.value||"").trim().toLocaleLowerCase("fr");
+ const categories=[...new Set(albaDocsBibliotheque.map(d=>d.categorie||"Autre"))].sort((a,b)=>a.localeCompare(b,"fr"));
+ const docs=albaDocsBibliotheque.filter(d=>(!albaDocsFiltreGlobal||d.categorie===albaDocsFiltreGlobal)&&[d.titre,d.nomFichier,d.description,d.categorie].join(" ").toLocaleLowerCase("fr").includes(q));
+ const total=albaDocsBibliotheque.reduce((n,d)=>n+Number(d.taille||0),0);
+ host.innerHTML='<div class="alba-library-summary"><div><b>'+albaDocsBibliotheque.length+'</b><small>PIÈCES ENREGISTRÉES</small></div><div><b>'+categories.length+'</b><small>CATÉGORIES</small></div><div><b>'+(total/1024/1024).toFixed(1)+' Mo</b><small>ESPACE UTILISÉ</small></div></div>'+
+ '<div class="alba-library-tools"><input id="rechercheBibliotheque" type="search" placeholder="Rechercher un plan, une photo, un devis…" oninput="albaDocsBibliothequeRender()" value="'+echapper(q)+'"><select aria-label="Filtrer par catégorie" onchange="albaDocsFiltreGlobal=this.value;albaDocsBibliothequeRender()"><option value="">Toutes les catégories</option>'+categories.map(c=>'<option value="'+echapper(c)+'" '+(albaDocsFiltreGlobal===c?'selected':'')+'>'+echapper(c)+'</option>').join("")+'</select></div>'+
+ (docs.length?'<div class="alba-library-grid">'+docs.map(d=>{const p=projets.find(x=>String(x.id)===String(d.projetId));const isPdf=d.type==="application/pdf";return '<article class="alba-library-card"><div class="alba-library-file '+(isPdf?'is-pdf':'is-image')+'"><span>'+(isPdf?'PDF':'IMG')+'</span><small>'+echapper((d.nomFichier||"FICHIER").split(".").pop().slice(0,6).toUpperCase())+'</small></div><div class="alba-library-content"><span class="alba-library-category">'+echapper(d.categorie||"Document")+'</span><strong>'+echapper(d.titre||d.nomFichier||"Document sans titre")+'</strong><p>'+echapper(p?.nom||"Chantier introuvable")+'</p><small>'+echapper(d.nomFichier||"Fichier")+" · "+(Number(d.taille||0)/1024/1024).toFixed(2)+' Mo · '+(d.date?new Date(d.date).toLocaleDateString("fr-FR"):"Date inconnue")+'</small><div class="alba-library-actions"><button class="secondary" onclick="voir('+Number(d.projetId)+')">OUVRIR LE DOSSIER</button><button class="secondary" onclick="telechargerDocument(\''+String(d.id).replace(/\\\\/g,"").replace(/'/g,"\\\\'")+'\')">TÉLÉCHARGER</button></div></div></article>';}).join("")+'</div>':'<div class="empty">'+(albaDocsBibliotheque.length?'Aucun document ne correspond à ce filtre.':'Aucun document enregistré pour le moment.')+'</div>');
+}
+
 async function afficherEspacesTravail(){
  const zoneV=document.getElementById("listeToutesVisites"),zoneD=document.getElementById("listeTousDocuments");
  const visites=projets.flatMap(p=>(Array.isArray(p.visites)?p.visites:[]).map(v=>({p,v}))).sort((a,b)=>String(b.v.date||"").localeCompare(String(a.v.date||"")));
@@ -1055,10 +1077,11 @@ async function afficherEspacesTravail(){
  zoneV.innerHTML=visites.length?visites.map(({p,v})=>'<div class="visit"><strong>'+echapper(v.date||"Date non renseignée")+' · '+echapper(p.nom)+'</strong><div class="muted">'+echapper(v.technicien||"Technicien non renseigné")+' · '+echapper(v.batiment||"Bâtiment non précisé")+' · '+(v.photos||[]).length+' photo(s)</div><span class="status">'+echapper(v.etat||"Visite enregistrée")+'</span><button class="secondary" style="width:100%;margin-top:10px" onclick="voirVisite('+p.id+','+v.id+')">CONSULTER LA VISITE</button></div>').join(""):'<div class="empty">Aucune visite enregistrée pour le moment.</div>';
  try{
   const db=await ouvrirBaseDocuments();
-  const docs=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-  docs.sort((a,b)=>(b.date||0)-(a.date||0));
-  document.getElementById("documentCount").textContent=docs.length+" DOCUMENT"+(docs.length>1?"S":"");
-  zoneD.innerHTML=docs.length?docs.map(d=>'<div class="visit"><strong>'+echapper(d.titre||d.nomFichier)+'</strong><div class="muted">'+echapper(d.categorie||"Document")+' · '+echapper(d.nomFichier||"Fichier")+'</div><button class="secondary" style="width:100%;margin-top:10px" onclick="voir('+Number(d.projetId)+')">OUVRIR LE DOSSIER CHANTIER</button></div>').join(""):'<div class="empty">Aucun document enregistré pour le moment.</div>';
+  albaDocsBibliotheque=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  albaDocsBibliotheque.sort((a,b)=>(b.date||0)-(a.date||0));
+  document.getElementById("documentCount").textContent=albaDocsBibliotheque.length+" DOCUMENT"+(albaDocsBibliotheque.length>1?"S":"");
+  zoneD.innerHTML='<div class="alba-library-intro"><span>ALBA DOCUMENTS · BIBLIOTHÈQUE CENTRALE</span><p>Retrouve les pièces de tous tes chantiers, puis ouvre le dossier associé pour les consulter et les gérer.</p></div><div id="albaLibraryCards"></div>';
+  const cards=document.getElementById("albaLibraryCards");if(cards){cards.id="listeTousDocuments";albaDocsBibliothequeRender();}
  }catch(e){document.getElementById("documentCount").textContent="—";zoneD.innerHTML='<div class="empty">Bibliothèque indisponible sur cet appareil.</div>';}
 }
 
