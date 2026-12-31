@@ -2631,7 +2631,7 @@ function alba3DConstruire(host,items){
   host.querySelector("#alba3DWallCost").addEventListener("click",()=>{if(!selectedWallMesh)return;const zid=selectedWallMesh.userData.zoneId,area=wallPickMeshes.filter(x=>x.userData.zoneId===zid).reduce((n,x)=>n+(Number(x.userData.areaM2)||0),0),kind=selectedWallMesh.userData.finishKind,lot=kind==="paint"?"Peinture / finitions":"Plâtrerie / isolation";alba3DMaterialToCost(document.getElementById("visit3dProject")?.value,zid,"wall",kind,area,"m²",lot,"alba3DWallPrice","alba3DWallLoss");});
   wallEditor.querySelectorAll("button[data-wall-finish]").forEach(button=>button.addEventListener("click",()=>{
    if(!selectedWallMesh)return;const kind=button.dataset.wallFinish,materials=selectedWallMesh.userData.materials;if(!materials||!materials[kind])return;
-   selectedWallMesh.material=materials[kind].clone();selectedWallMesh.material.opacity=wallMat.opacity;selectedWallMesh.userData.finishKind=kind;
+   const selectedZoneId=selectedWallMesh.userData.zoneId;wallPickMeshes.filter(mesh=>mesh.userData.zoneId===selectedZoneId).forEach(mesh=>{mesh.material=materials[kind].clone();mesh.material.opacity=wallMat.opacity;mesh.material.needsUpdate=true;mesh.userData.finishKind=kind;});
    const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),zones=all[String(pid)]||all[pid]||[],zone=zones.find(z=>String(z.id||"")===String(selectedWallMesh.userData.zoneId));
    if(zone){zone.wallFinish=kind;all[pid]=zones;albaVisit3DSaveAll(all);wallStatus.textContent="Apparence enregistrée pour les murs de cette pièce sur cet appareil : "+kind+".";}
    else wallStatus.textContent="Rendu appliqué à cette vue, mais aucun relevé correspondant n'a été retrouvé.";
