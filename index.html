@@ -1512,7 +1512,7 @@ function albaInteriorWallsRender(){
  if(!api){host.textContent="Module de parois indisponible.";return;}
  const report=api.summarizeZone(zone),names={load_bearing:"Mur porteur",partition:"Cloison",lining:"Doublage",technical:"Contre-cloison technique"};
  host.innerHTML='<strong>'+report.totals.count+' paroi(s) · Surface nette '+report.totals.netArea.toFixed(2)+' m²</strong><p class="muted">Surface brute : '+report.totals.grossArea.toFixed(2)+' m² · Ouvertures : '+report.totals.openingsArea.toFixed(2)+' m² · Volume : '+report.totals.volume.toFixed(3)+' m³</p>'+
- (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m · '+m.openingCount+' ouverture(s)</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallEdit(\''+String(w.id)+'\')">MODIFIER LA PAROI / OUVERTURES</button> <button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
+ (report.walls.length?report.walls.map(row=>{const w=row.wall,m=row.metrics;return '<div class="project"><strong>'+echapper(w.name)+'</strong><p class="muted">'+names[w.type]+' · '+w.length+' × '+w.height+' m · épaisseur '+w.thickness+' m · '+m.openingCount+' ouverture(s)</p><p>Brut : '+m.grossArea.toFixed(2)+' m² · Ouvertures : '+m.openingsArea.toFixed(2)+' m² · Net : <strong>'+m.netArea.toFixed(2)+' m²</strong></p><p class="muted">Matériau : '+echapper(w.material||"Non précisé")+' · Source : '+echapper(w.source)+'</p>'+(m.warnings.length?'<p style="color:#ffbd85">'+m.warnings.map(echapper).join(" · ")+'</p>':'')+'<button type="button" class="secondary" onclick="albaInteriorWallEdit(\''+String(w.id)+'\')">MODIFIER LA PAROI / OUVERTURES</button> <button type="button" class="secondary" onclick="albaInteriorWallToCost(\''+String(w.id)+'\')">TRANSFÉRER LE MÉTRÉ NET VERS ALBA COST</button> <button type="button" class="secondary" onclick="albaInteriorWallDecomposeCost(\''+String(w.id)+'\')">DÉCOMPOSER LA CLOISON DANS ALBA COST</button> <button type="button" class="danger" onclick="albaInteriorWallRemove(\''+String(w.id)+'\')">SUPPRIMER CETTE PAROI</button></div>';}).join(""):'<p class="muted">Aucune paroi ajoutée à cette pièce.</p>');
 }
 function albaInteriorWallEdit(id){
  const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
@@ -1549,6 +1549,33 @@ function albaInteriorOpeningAdd(id){
 function albaInteriorOpeningRemove(wallId,openingId){
  const pid=document.getElementById("visit3dProject").value,zid=document.getElementById("albaInteriorZone").value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));if(!wall)return;
  try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.updateWall(zone,wallId,{...wall,openings:(wall.openings||[]).filter(o=>String(o.id)!==String(openingId))});albaVisit3DSaveAll(all);albaInteriorWallsRender();albaInteriorWallEdit(wallId);alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);}catch(e){alert("Suppression impossible : "+e.message);}
+}
+function albaInteriorWallDecomposeCost(id){
+ const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid)),wall=(zone?.parois||[]).find(w=>String(w.id)===String(id));
+ if(!p||!zone||!wall){alert("Sélectionne un chantier, une pièce et une paroi.");return;}
+ if(wall.type!=="partition"){alert("La décomposition automatique est disponible ici pour une cloison sur ossature. Les autres systèmes nécessitent une composition technique spécifique.");return;}
+ const metric=window.ALBA_VISIT3D_INTERIOR.calculateWall(wall);if(!(metric.netArea>0&&Number(wall.length)>0)){alert("Métré insuffisant : vérifie la longueur et les ouvertures de la cloison.");return;}
+ const facesRaw=prompt("Nombre de faces à plaquer ? (1 ou 2)","2");if(facesRaw===null)return;
+ const faces=Number(facesRaw);if(![1,2].includes(faces)){alert("Indique 1 ou 2 faces.");return;}
+ const spacingRaw=prompt("Entraxe indicatif des montants en mètres. À confirmer selon le système fabricant.","0.60");if(spacingRaw===null)return;
+ const spacing=Number(spacingRaw);if(!(spacing>=0.30&&spacing<=0.90)){alert("L'entraxe doit être compris entre 0,30 et 0,90 m pour cette estimation.");return;}
+ const length=Number(wall.length),height=Number(wall.height),studCount=Math.ceil(length/spacing)+1,track=2*length,studs=studCount*height,board=metric.netArea*faces,base="visit3d-partition:"+pid+":"+zid+":"+wall.id;
+ p.chiffrage=Array.isArray(p.chiffrage)?p.chiffrage:[];
+ if(p.chiffrage.some(x=>String(x.sourceRef||"").startsWith(base+":"))){alert("Cette cloison possède déjà une décomposition ALBA COST. Modifie ses lignes existantes ou retire-les avant un nouveau transfert.");return;}
+ const note="Quantité calculée depuis le métré net de la paroi. "+faces+" face(s) plaquée(s). Entraxe indicatif des montants : "+spacing.toLocaleString("fr-FR")+" m. "+studCount+" montants estimés. Ouvertures déduites de la surface. Entraxe, sections, renforts, pertes, accessoires et système complet à confirmer selon fabricant et chantier. Validation humaine obligatoire.";
+ const specs=[
+  ["Plaques de parement — "+faces+" face(s)","Plâtrerie / isolation","material",board,"m²","board"],
+  ["Isolant de cloison — épaisseur et performance à définir","Plâtrerie / isolation","material",metric.netArea,"m²","insulation"],
+  ["Rails haut et bas","Plâtrerie / isolation","material",track,"ml","tracks"],
+  ["Montants verticaux — estimation à entraxe "+spacing.toLocaleString("fr-FR")+" m","Plâtrerie / isolation","material",studs,"ml","studs"],
+  ["Main-d’œuvre — pose ossature","Plâtrerie / isolation","labor",track+studs,"ml","labor-frame"],
+  ["Main-d’œuvre — pose des parements","Plâtrerie / isolation","labor",board,"m²","labor-boards"]
+ ];
+ const added=specs.map(x=>({id:Date.now()+p.chiffrage.length,type:x[2],lot:x[1],designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[3].toFixed(2)),unite:x[4],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[5]}));
+ if(!confirm("Ajouter "+added.length+" lignes au chiffrage ?\nParements : "+board.toFixed(2)+" m² · isolant : "+metric.netArea.toFixed(2)+" m² · rails : "+track.toFixed(2)+" ml · montants : "+studs.toFixed(2)+" ml.\nPrix nuls et quantités indicatives à vérifier."))return;
+ p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
+ const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
+ alert("Décomposition indicative ajoutée à ALBA COST. Contrôle les quantités, le système fabricant et les prix avant tout devis.");
 }
 function albaInteriorWallToCost(id){
  const pid=document.getElementById("visit3dProject")?.value,p=projets.find(x=>String(x.id)===String(pid)),zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
