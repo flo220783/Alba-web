@@ -3491,6 +3491,24 @@ function albaAnalyserDependancesMultiMetiers(p){
   return {ordre:index+1,titre:point.titre,etape:point.etape,question:point.question,etat,intervention:intervention||null,prioritaire:!valide};
  });
 }
+function albaAnalyserCoactivitePotentielle(p){
+ const interventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+ const planifiees=interventions.filter(x=>x.statut==="Planifiée"&&/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(String(x.datePrevue||"")));
+ const groupes=new Map();
+ planifiees.forEach(x=>{const k=x.datePrevue;groupes.set(k,[...(groupes.get(k)||[]),x]);});
+ return Array.from(groupes.entries()).filter(([,items])=>items.length>1).map(([date,items])=>({
+  date,
+  interventions:items.map(x=>({titre:String(x.titre||"Intervention"),responsable:String(x.responsable||"Non renseigné"),zone:String(x.zoneIntervention||""),plage:String(x.plageHoraire||"")})),
+  informationsManquantes:items.some(x=>!x.zoneIntervention||!x.plageHoraire)
+ }));
+}
+function albaRendreCoactivitePotentielleTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const groupes=albaAnalyserCoactivitePotentielle(p);
+ if(!groupes.length)return '<section class="alba-dependency"><div class="alba-dependency-kicker">ALBA CORE · COACTIVITÉ</div><h3>Aucune date commune détectée</h3><p class="alba-dependency-intro">Aucune coïncidence de date entre interventions planifiées n’est actuellement repérée. Cela ne démontre pas l’absence de coactivité : les créneaux, zones et interventions non planifiées doivent aussi être examinés.</p></section>';
+ const lignes=groupes.map(g=>'<article class="alba-dependency-item"><span class="alba-dependency-number">!</span><div><strong>Plusieurs interventions le '+echapper(g.date)+'</strong><p>'+g.interventions.map(x=>echapper(x.titre)+' · '+echapper(x.responsable)+(x.zone?' · Zone : '+echapper(x.zone):' · Zone à préciser')+(x.plage?' · '+echapper(x.plage):' · Horaires à préciser')).join('<br>')+'</p><small>'+ (g.informationsManquantes?'Informations de localisation ou de créneau incomplètes.':'Date commune repérée ; horaires et zones restent à confronter.')+'</small></div><span class="alba-dependency-state">À vérifier</span></article>').join("");
+ return '<section class="alba-dependency"><div class="alba-dependency-kicker">ALBA CORE · COACTIVITÉ POTENTIELLE</div><h3>Interventions à rapprocher</h3><p class="alba-dependency-intro">Une même date est enregistrée pour plusieurs interventions. Ce rapprochement ne prouve pas un chevauchement ni un conflit : vérifier les horaires, les zones, les accès, les moyens partagés et les mesures de prévention avec les responsables.</p><div class="alba-dependency-list">'+lignes+'</div><p class="alba-dependency-foot">Aucun risque n’est déclaré automatiquement. Les données de planning sont des éléments d’aide à la préparation, pas une analyse réglementaire de coactivité.</p></section>';
+}
 function albaRendreDependancesMultiMetiersTest(p){
  if(String(p.id)!=="ALBA-TEST-001")return "";
  const dependances=albaAnalyserDependancesMultiMetiers(p);
@@ -3547,6 +3565,7 @@ ${albaRendreLaboratoireTest(p)}
 ${albaRendreSuiviOperationnelTest(p)}
 ${albaRendreCoreOperationnelTest(p)}
 ${albaRendreDependancesMultiMetiersTest(p)}
+${albaRendreCoactivitePotentielleTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
