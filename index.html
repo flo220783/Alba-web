@@ -2447,6 +2447,18 @@ function albaSlabsRender(items){
 function albaAnalyserReservationsTechniques(items){
  const zones=Array.isArray(items)?items:[],reservations=zones.flatMap(zone=>(Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[]).map(reservation=>({zone,reservation}))),issues=[];
  const ids=new Set();let validated=0,pending=0;
+ const routeTrade={electricite:"Électricité",plomberie:"Plomberie",ventilation:"Ventilation / CVC",chauffage:"Chauffage",solaire:"Photovoltaïque"};
+ const segmentIntersectsRect=(a,b,r)=>{
+  const left=Number(r.x),right=left+Number(r.length),top=Number(r.y),bottom=top+Number(r.width);
+  const inside=p=>p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom;
+  if(inside(a)||inside(b))return true;
+  const edges=[[{x:left,z:top},{x:right,z:top}],[{x:right,z:top},{x:right,z:bottom}],[{x:right,z:bottom},{x:left,z:bottom}],[{x:left,z:bottom},{x:left,z:top}]];
+  const cross=(p,q,r)=>((q.x-p.x)*(r.z-p.z)-(q.z-p.z)*(r.x-p.x));
+  return edges.some(([c,d])=>{
+   const d1=cross(a,b,c),d2=cross(a,b,d),d3=cross(c,d,a),d4=cross(c,d,b);
+   return ((d1===0||d2===0||d1<0&&d2>0||d1>0&&d2<0)&&(d3===0||d4===0||d3<0&&d4>0||d3>0&&d4<0));
+  });
+ };
  reservations.forEach(({zone,reservation})=>{
   const id=String(reservation.id||"");
   if(!id||ids.has(id))issues.push({code:"identifiant_absent_ou_duplique",id:id||"sans identifiant",zone:zone.zone||"Zone"});
@@ -2457,7 +2469,7 @@ function albaAnalyserReservationsTechniques(items){
   if(reservation.statut==="Validé par le responsable")validated++;else pending++;
  });
  zones.forEach(zone=>{
-  const list=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[];
+  const list=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[],routes=Array.isArray(zone.reseaux)?zone.reseaux:[];
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
    const a=list[i],b=list[j],ax=Number(a.x),ay=Number(a.y),aw=Number(a.length),ah=Number(a.width),bx=Number(b.x),by=Number(b.y),bw=Number(b.length),bh=Number(b.width);
    if(![ax,ay,aw,ah,bx,by,bw,bh].every(Number.isFinite)||aw<=0||ah<=0||bw<=0||bh<=0)continue;
@@ -2465,6 +2477,19 @@ function albaAnalyserReservationsTechniques(items){
     issues.push({code:"chevauchement_potentiel",zone:zone.zone||"Zone",id:String(a.id||"")+" / "+String(b.id||""),message:"Chevauchement géométrique potentiel entre "+String(a.designation||a.metier||"réservation A")+" ("+String(a.metier||"métier non précisé")+") et "+String(b.designation||b.metier||"réservation B")+" ("+String(b.metier||"métier non précisé")+"). À examiner avec les responsables ; ce n’est pas un conflit confirmé."});
    }
   }
+  routes.forEach(route=>{
+   const trade=routeTrade[route.type];if(!trade)return;
+   const points=[{x:Number(route.x1),z:Number(route.z1)},...(Array.isArray(route.points)?route.points.map(point=>({x:Number(point.x),z:Number(point.z)})):[]),{x:Number(route.x2),z:Number(route.z2)}];
+   if(points.some(point=>!Number.isFinite(point.x)||!Number.isFinite(point.z)||point.x<0||point.z<0||point.x>Number(zone.longueur)||point.z>Number(zone.largeur)))return;
+   for(let i=0;i<list.length;i++){
+    const reservation=list[i];if(String(reservation.metier||"")===trade)continue;
+    const rx=Number(reservation.x),ry=Number(reservation.y),rw=Number(reservation.length),rh=Number(reservation.width);
+    if(![rx,ry,rw,rh].every(Number.isFinite)||rx<0||ry<0||rw<=0||rh<=0||rx+rw>Number(zone.longueur)+.001||ry+rh>Number(zone.largeur)+.001)continue;
+    if(points.slice(1).some((point,index)=>segmentIntersectsRect(points[index],point,reservation))){
+     issues.push({code:"croisement_reseau_reservation_a_examiner",zone:zone.zone||"Zone",id:String(route.id||route.type)+" / "+String(reservation.id||reservation.designation||"réservation"),message:"Le tracé "+trade+" croise en projection la réservation "+String(reservation.designation||"sans désignation")+" ("+String(reservation.metier||"métier non précisé")+"). Vérifier les altitudes, le support, les distances et l'intention de passage avec les responsables ; ce croisement en plan n'est pas un conflit confirmé."});
+    }
+   }
+  });
  });
  return {zoneCount:zones.length,reservationCount:reservations.length,validated,pending,issues};
 }
