@@ -143,14 +143,14 @@ assert.equal(savedData.p1[1].dalle.ouvertures[1].x,2.4,"undo must not revert ano
 zones[0].liaisonsReseaux.push({id:"riser-2",destinationId:"etage",parcours:"Gaine plomberie",type:"plomberie",statut:"projet",x1:3,z1:1,x2:3,z2:1,hauteur:1,passage:"réservation",passageNote:"À confirmer"});
 const selectedLinkOne=context.albaVisit3DSectionSelection(zones,1,"link",0);
 const selectedLinkTwo=context.albaVisit3DSectionSelection(zones,1,"link",1);
-assert.equal(selectedLinkOne.sourceLinkId,"riser");
+assert.equal(selectedLinkOne.sourceLinkId,"riser-1");
 assert.equal(selectedLinkTwo.sourceLinkId,"riser-2");
 savedData={p1:JSON.parse(JSON.stringify(zones))};
 Object.assign(inputValues,{albaSectionEditName:"Gaine électrique modifiée",albaSectionEditType:"electricite",albaSectionEditStatus:"existant",albaSectionEditPassage:"chemin de câble",albaSectionEditNote:"Passage confirmé sur plan",albaSectionEditHeight:"1.5"});
 context.albaVisit3DSectionEditSave(selectedLinkOne);
 assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine électrique modifiée");
 assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.5);
-assert.equal(savedData.p1[0].albaSectionHistory[0].entityId,"riser");
+assert.equal(savedData.p1[0].albaSectionHistory[0].entityId,"riser-1");
 Object.assign(inputValues,{albaSectionEditName:"Gaine plomberie modifiée",albaSectionEditType:"plomberie",albaSectionEditStatus:"projet",albaSectionEditPassage:"gaine",albaSectionEditNote:"Note modifiée",albaSectionEditHeight:"1.3"});
 context.albaVisit3DSectionEditSave(selectedLinkTwo);
 assert.equal(savedData.p1[0].liaisonsReseaux[1].parcours,"Gaine plomberie modifiée");
