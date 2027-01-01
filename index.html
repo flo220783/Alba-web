@@ -1303,7 +1303,8 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <label for="visit3dLinkName">Nom du parcours</label><input id="visit3dLinkName" maxlength="80" placeholder="Ex. : Tableau garage → toiture PV"><label for="visit3dLinkFrom">Pièce de départ</label><select id="visit3dLinkFrom"></select>
 <label for="visit3dLinkTo">Pièce d'arrivée</label><select id="visit3dLinkTo"></select>
 <div class="form-grid"><div><label for="visit3dLinkX1">Départ X (m)</label><input id="visit3dLinkX1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ1">Départ Y (m)</label><input id="visit3dLinkZ1" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkX2">Arrivée X (m)</label><input id="visit3dLinkX2" type="number" min="0" step=".1" value="0"></div><div><label for="visit3dLinkZ2">Arrivée Y (m)</label><input id="visit3dLinkZ2" type="number" min="0" step=".1" value="0"></div></div>
-<div class="form-grid"><div><label for="visit3dLinkPassage">Passage envisagé</label><select id="visit3dLinkPassage"><option value="non défini">À définir</option><option value="plafond">Plafond / faux plafond</option><option value="combles">Combles</option><option value="gaine">Gaine technique</option><option value="cloison">Traversée de cloison</option><option value="sol">Sol / chape</option><option value="extérieur">Façade / extérieur</option><option value="apparent">Apparent / goulotte</option></select></div><div><label for="visit3dLinkExtra">Longueur complémentaire estimée (m)</label><input id="visit3dLinkExtra" type="number" min="0" step=".1" value="0"></div></div><label for="visit3dLinkPassageNote">Détail du passage / obstacle à vérifier</label><input id="visit3dLinkPassageNote" maxlength="160" placeholder="Ex. : traversée à confirmer, poutre, accès combles"><button type="button" class="secondary" id="visit3dLinkAdd">ENREGISTRER LA LIAISON ENTRE PIÈCES</button><div id="visit3dLinkList" class="visit"></div></div><p class="muted">Ajoute plusieurs segments pour décrire un cheminement avec des changements de direction. Les points restent à l'intérieur de cette pièce.</p>
+<div class="form-grid"><div><label for="visit3dLinkPassage">Passage envisagé</label><select id="visit3dLinkPassage"><option value="non défini">À définir</option><option value="plafond">Plafond / faux plafond</option><option value="combles">Combles</option><option value="gaine">Gaine technique</option><option value="cloison">Traversée de cloison</option><option value="sol">Sol / chape</option><option value="extérieur">Façade / extérieur</option><option value="apparent">Apparent / goulotte</option></select></div><div><label for="visit3dLinkExtra">Longueur complémentaire estimée (m)</label><input id="visit3dLinkExtra" type="number" min="0" step=".1" value="0"></div></div><label for="visit3dLinkPassageNote">Détail du passage / obstacle à vérifier</label><input id="visit3dLinkPassageNote" maxlength="160" placeholder="Ex. : traversée à confirmer, poutre, accès combles"><button type="button" class="secondary" id="visit3dLinkAdd">ENREGISTRER LA LIAISON ENTRE PIÈCES</button><div id="visit3dLinkList" class="visit"></div>
+<div id="visit3dBuildingNetworkAudit" class="notice" aria-live="polite"><strong>CONTRÔLE DE COHÉRENCE DU BÂTIMENT</strong><p>Le contrôle apparaîtra après chargement des pièces et des liaisons.</p></div></div><p class="muted">Ajoute plusieurs segments pour décrire un cheminement avec des changements de direction. Les points restent à l'intérieur de cette pièce.</p>
 </div>
 <div class="notice alba-envelope-panel"><strong>PLAFOND & ISOLATION · FICHE MATÉRIAU</strong><p class="muted">Renseigne uniquement les données connues. Les performances thermiques doivent provenir de la fiche fabricant et être vérifiées par le professionnel.</p>
 <div class="form-grid">
@@ -3290,6 +3291,43 @@ document.getElementById("albaOpeningLibrarySave")?.addEventListener("click",alba
 document.getElementById("albaOpeningLibraryApply")?.addEventListener("click",albaOpeningLibraryApply);
 
 albaVisit3DOpeningsRender();
+function albaAnalyserReseauxBatiment(zones){
+ const rows=Array.isArray(zones)?zones:[],byId=new Map(),issues=[],groups={};
+ rows.forEach((zone,index)=>{
+  if(zone?.id!=null)byId.set(String(zone.id),zone);
+ });
+ let linkCount=0;
+ rows.forEach(zone=>{
+  (Array.isArray(zone?.liaisonsReseaux)?zone.liaisonsReseaux:[]).forEach(link=>{
+   linkCount++;
+   const sourceId=String(zone.id??""),destinationId=String(link.destinationId??""),target=byId.get(destinationId);
+   const name=String(link.parcours||"Parcours sans nom").trim()||"Parcours sans nom";
+   (groups[name]=groups[name]||[]).push({sourceId,destinationId,link});
+   const add=(code,message)=>issues.push({code,message,parcours:name,source:String(zone.zone||"Pièce sans nom")+" → "+String(link.destinationNom||"destination non nommée")});
+   if(!target)add("destination_absente","Destination introuvable dans le bâtiment.");
+   if(destinationId&&sourceId===destinationId)add("liaison_interne","La liaison pointe vers sa propre pièce.");
+   if(target&&String(link.destinationNom||"")!==String(target.zone||""))add("nom_destination","Le nom de destination ne correspond plus à la pièce enregistrée.");
+   const coords=[link.x1,link.z1,link.x2,link.z2].map(Number);
+   if(coords.some(v=>!Number.isFinite(v)||v<0))add("coordonnees_invalides","Coordonnées absentes, négatives ou non numériques.");
+   else{
+    if(coords[0]>Number(zone.longueur)||coords[1]>Number(zone.largeur))add("depart_hors_zone","Le point de départ dépasse les dimensions de la pièce source.");
+    if(target&&(coords[2]>Number(target.longueur)||coords[3]>Number(target.largeur)))add("arrivee_hors_zone","Le point d’arrivée dépasse les dimensions de la pièce destination.");
+   }
+   if(link.hauteur==null||!Number.isFinite(Number(link.hauteur))||Number(link.hauteur)<0)add("hauteur_absente","Hauteur de référence absente ou invalide.");
+   if(!link.passage||link.passage==="non défini")add("passage_a_definir","Type de passage à définir.");
+   if(!String(link.passageNote||"").trim())add("detail_passage_absent","Aucun détail de passage ou obstacle à vérifier n’est renseigné.");
+  });
+ });
+ Object.keys(groups).forEach(name=>{
+  const parts=groups[name];
+  for(let i=0;i<parts.length-1;i++){
+   if(parts[i].destinationId!==parts[i+1].sourceId){
+    issues.push({code:"continuite_a_verifier",message:"Les tronçons successifs ne se raccordent pas dans l’ordre enregistré.",parcours:name,parcoursDetail:parts[i].destinationId+" ≠ "+parts[i+1].sourceId});
+   }
+  }
+ });
+ return {zoneCount:rows.length,linkCount,issues,checkedAt:"analyse des données enregistrées uniquement"};
+}
 function albaVisit3DLinkRefresh(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
  const a=document.getElementById("visit3dLinkFrom"),b=document.getElementById("visit3dLinkTo"),list=document.getElementById("visit3dLinkList");if(!a||!b)return;
@@ -3306,7 +3344,7 @@ function albaVisit3DLinkRefresh(){
   }
   return {...l,sourceZone:z.zone,distance};
  }));
- const grouped={};links.forEach(l=>{const key=(l.parcours||"Liaison sans nom").trim();(grouped[key]=grouped[key]||[]).push(l);});
+ const audit=albaAnalyserReseauxBatiment(items),auditHost=document.getElementById("visit3dBuildingNetworkAudit");if(auditHost){const count=audit.issues.length;auditHost.innerHTML="<strong>CONTRÔLE DE COHÉRENCE DU BÂTIMENT</strong><p>"+audit.zoneCount+" pièce(s) · "+audit.linkCount+" liaison(s) · "+count+" point(s) à examiner.</p>"+(count?audit.issues.map(issue=>"<div><strong>"+echapper(issue.parcours)+"</strong> · "+echapper(issue.message)+" <small>("+echapper(issue.parcoursDetail||issue.parcours)+")</small></div>").join(""):"<span>Aucune incohérence détectée dans les champs contrôlés.</span>")+"<small>Contrôle indicatif des données saisies : il ne confirme ni le cheminement réel, ni les traversées, ni les niveaux, ni la conformité. Les éléments non renseignés restent à vérifier par les responsables.</small>";} const grouped={};links.forEach(l=>{const key=(l.parcours||"Liaison sans nom").trim();(grouped[key]=grouped[key]||[]).push(l);});
  list.innerHTML=links.length?Object.entries(grouped).map(([name,parts])=>{
   const total=parts.reduce((sum,l)=>sum+(Number.isFinite(l.distance)?l.distance:0),0);
   return '<div class="notice"><strong>'+echapper(name)+'</strong><p>'+parts.map(l=>echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)+' · passage : '+echapper(l.passage||"à définir")+(l.passageNote?' · '+echapper(l.passageNote):"")+' · '+(Number.isFinite(l.distance)?l.distance.toFixed(2)+' m indicatifs':'distance indisponible')).join('<br>')+'</p><small>'+parts.length+' liaison(s) · '+total.toFixed(2)+' m en projection horizontale directe. Longueur réelle à relever et majorer selon le cheminement, les montées, descentes et réserves.</small></div>';
