@@ -148,6 +148,7 @@ assert.equal(savedData.p1[1].dalle.ouvertures[1].x,2.4,"undo must not revert ano
 
 // Network edits are versioned and undo targets the exact link, not merely its trade.
 zones[0].liaisonsReseaux.push({id:"riser-2",destinationId:"etage",parcours:"Gaine plomberie",type:"plomberie",statut:"projet",x1:3,z1:1,x2:3,z2:1,hauteur:1,passage:"réservation",passageNote:"À confirmer"});
+const beforeAdditionalLinks=JSON.stringify(zones);
 const selectedLinkOne=context.albaVisit3DSectionSelection(zones,1,"link",0);
 const selectedLinkTwo=context.albaVisit3DSectionSelection(zones,1,"link",1);
 assert.equal(selectedLinkOne.sourceLinkId,"riser-1");
@@ -187,7 +188,7 @@ assert.equal(savedData.p1[1].longueur,5,"zone resize must be rejected when it wo
 assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected zone resize must not create history");
 
 
-assert.equal(JSON.stringify(zones),before,"section generation must not mutate project data");
+assert.equal(JSON.stringify(zones),beforeAdditionalLinks,"section generation must not mutate project data");
 const empty=context.albaVisit3DSectionData(zones,99);
 assert.equal(empty.zones.length,0);
 assert.equal(empty.openings.length,0);
