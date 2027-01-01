@@ -2765,6 +2765,22 @@ function albaVisit3DSectionEditFormRender(selected){
  document.getElementById("albaSectionEditSave")?.addEventListener("click",()=>albaVisit3DSectionEditSave(selected));
  document.getElementById("albaSectionEditUndo")?.addEventListener("click",()=>albaVisit3DSectionEditUndo(selected));
 }
+function albaVisit3DZoneResizeConflicts(items,zone,newLength,newWidth){
+ const issues=[],inside=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<=newLength+.001&&y<=newWidth+.001;
+ (Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).forEach((opening,index)=>{
+  const x=Number(opening.x),y=Number(opening.y),length=Number(opening.length),width=Number(opening.width);
+  if(![x,y,length,width].every(Number.isFinite)||length<=0||width<=0||!inside(x,y)||!inside(x+length,y+width))issues.push("Réservation "+(opening.name||index+1)+" : position ou dimensions non vérifiables dans la nouvelle zone.");
+ });
+ (Array.isArray(zone?.liaisonsReseaux)?zone.liaisonsReseaux:[]).forEach((link,index)=>{
+  if(!inside(Number(link.x1),Number(link.z1)))issues.push("Départ du réseau "+(link.parcours||index+1)+" : point non vérifiable ou hors zone.");
+ });
+ (Array.isArray(items)?items:[]).forEach(source=>{
+  (Array.isArray(source.liaisonsReseaux)?source.liaisonsReseaux:[]).filter(link=>String(link.destinationId)===String(zone.id)).forEach((link,index)=>{
+   if(!inside(Number(link.x2),Number(link.z2)))issues.push("Arrivée du réseau "+(link.parcours||index+1)+" : point non vérifiable ou hors zone.");
+  });
+ });
+ return issues;
+}
 function albaVisit3DSectionEditSave(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid],val=id=>document.getElementById(id)?.value??"";
  if(!Array.isArray(items)){alert("Chantier introuvable.");return;}
@@ -2773,9 +2789,10 @@ function albaVisit3DSectionEditSave(selected){
   zone=items.find(z=>String(z.id)===String(selected.id));if(!zone)return;
   const length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),height=Number(val("albaSectionEditHeight")),altitude=Number(val("albaSectionEditAltitude"));
   if(![length,width,height,altitude].every(Number.isFinite)||length<=0||width<=0||height<=0){alert("Dimensions invalides : valeurs positives requises et altitude numérique.");return;}
-  const openings=Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[];
-  const reservationHorsLimites=openings.some(opening=>{const x=Number(opening.x),y=Number(opening.y),span=Number(opening.length),breadth=Number(opening.width);return ![x,y,span,breadth].every(Number.isFinite)||x<0||y<0||span<=0||breadth<=0||x+span>length+.001||y+breadth>width+.001;});
-  if(reservationHorsLimites){alert("Modification refusée : les nouvelles dimensions excluraient ou rendraient incohérente une réservation existante.");return;}
+  if(length<Number(zone.longueur)-.001||width<Number(zone.largeur)-.001){
+   const conflicts=albaVisit3DZoneResizeConflicts(items,zone,length,width);
+   if(conflicts.length){alert("Modification refusée : la réduction pourrait couper une réservation ou un réseau enregistré. "+conflicts.slice(0,3).join(" "));return;}
+  }
   before={longueur:zone.longueur,largeur:zone.largeur,hauteur:zone.hauteur,elevationNiveau:zone.elevationNiveau,source:zone.source};
   after={longueur:length,largeur:width,hauteur:height,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
   entityId=String(zone.id);
