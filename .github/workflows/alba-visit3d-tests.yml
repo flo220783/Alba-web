@@ -19,6 +19,7 @@ on:
       - "tests/alba-visit3d-building-levels.test.js"
       - "tests/alba-visit3d-vertical-coordination.test.js"
       - "tests/alba-visit3d-vertical-network-rendering.test.js"
+      - "tests/alba-visit3d-building-section.test.js"
       - "tests/alba-technical-reservations.test.js"
       - "tests/alba-reservations-building-analysis.test.js"
       - "tests/alba-reservation-conflict-visualization.test.js"
@@ -39,6 +40,7 @@ on:
       - "tests/alba-visit3d-building-levels.test.js"
       - "tests/alba-visit3d-vertical-coordination.test.js"
       - "tests/alba-visit3d-vertical-network-rendering.test.js"
+      - "tests/alba-visit3d-building-section.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
 
 jobs:
@@ -73,6 +75,8 @@ jobs:
         run: node tests/alba-visit3d-vertical-coordination.test.js
       - name: Tester les coordonnées 3D des liaisons inter-niveaux
         run: node tests/alba-visit3d-vertical-network-rendering.test.js
+      - name: Tester la coupe technique verticale du bâtiment
+        run: node tests/alba-visit3d-building-section.test.js
       - name: Tester le registre des réservations techniques multi-métiers
         run: node tests/alba-technical-reservations.test.js
       - name: Tester les croisements de réservations à l’échelle du bâtiment
