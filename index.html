@@ -1360,6 +1360,27 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div id="albaSlabList"></div>
 <p class="muted">La 3D affichera la réservation et un chevêtre schématique. Aucun dimensionnement structurel, calcul de reprise de charges ou validation de sécurité n'est effectué.</p>
 </div>
+<div class="notice" id="albaTechnicalReservationsPanel"><strong>REGISTRE COMMUN · RÉSERVATIONS TECHNIQUES MULTI-MÉTIERS</strong>
+<p class="muted">Centralise les percements, passages, attentes et volumes à préserver dans chaque zone. Une réservation enregistrée n'est ni une autorisation de percement ni une validation structurelle ou réglementaire.</p>
+<label for="albaReservationZone">Zone concernée</label><select id="albaReservationZone"><option value="">Enregistre d'abord une zone</option></select>
+<div class="form-grid">
+<div><label for="albaReservationTrade">Métier responsable</label><select id="albaReservationTrade"><option value="Électricité">Électricité</option><option value="Plomberie">Plomberie</option><option value="Ventilation / CVC">Ventilation / CVC</option><option value="Chauffage">Chauffage</option><option value="Photovoltaïque">Photovoltaïque</option><option value="Structure / maçonnerie">Structure / maçonnerie</option><option value="Couverture / étanchéité">Couverture / étanchéité</option><option value="Menuiserie">Menuiserie</option><option value="Second œuvre">Second œuvre</option><option value="Multi-métiers">Multi-métiers</option></select></div>
+<div><label for="albaReservationType">Type de réservation</label><select id="albaReservationType"><option value="percement">Percement / traversée</option><option value="passage">Passage de réseau</option><option value="gaine">Gaine / réservation technique</option><option value="attente">Attente / raccordement</option><option value="volume">Volume à préserver</option><option value="other">Autre</option></select></div>
+<div><label for="albaReservationName">Désignation</label><input id="albaReservationName" maxlength="100" placeholder="Ex. passage EU cuisine vers étage"></div>
+<div><label for="albaReservationNetwork">Réseau / lot lié</label><input id="albaReservationNetwork" maxlength="100" placeholder="Ex. EU Ø… / alimentation électrique"></div>
+<div><label for="albaReservationX">Position X (m)</label><input id="albaReservationX" type="number" min="0" step=".01"></div>
+<div><label for="albaReservationY">Position Y (m)</label><input id="albaReservationY" type="number" min="0" step=".01"></div>
+<div><label for="albaReservationLength">Longueur X (m)</label><input id="albaReservationLength" type="number" min=".01" step=".01"></div>
+<div><label for="albaReservationWidth">Largeur Y (m)</label><input id="albaReservationWidth" type="number" min=".01" step=".01"></div>
+<div><label for="albaReservationHeight">Hauteur / diamètre (m, facultatif)</label><input id="albaReservationHeight" type="number" min=".001" step=".001"></div>
+<div><label for="albaReservationSource">Origine des données</label><select id="albaReservationSource"><option value="to_confirm">À confirmer</option><option value="measured">Mesurée</option><option value="plan">Issue d'un plan</option><option value="estimated">Estimée</option></select></div>
+<div><label for="albaReservationResponsible">Responsable / interlocuteur</label><input id="albaReservationResponsible" maxlength="100" placeholder="Nom ou entreprise"></div>
+</div>
+<label for="albaReservationNote">Observation / consigne de coordination</label><textarea id="albaReservationNote" rows="2" maxlength="500" placeholder="Support à vérifier, hauteur, contraintes, photos ou plan de référence…"></textarea>
+<button type="button" class="secondary" onclick="albaReservationSave()">AJOUTER AU REGISTRE</button>
+<div id="albaTechnicalReservationsList" class="visit"></div>
+<p class="muted">La confirmation manuelle atteste uniquement que le responsable a examiné cette réservation dans ALBA. Elle ne vaut pas contrôle d'exécution, calcul, autorisation de percer ou conformité.</p>
+</div>
 <div class="notice" id="albaInteriorWallsPanel"><strong>PAROIS & CLOISONS · MÉTRÉS DÉTAILLÉS</strong>
 <p class="muted">Ajoute les murs, cloisons et doublages à une pièce déjà enregistrée. Les quantités sont calculées à partir des dimensions saisies et restent à vérifier.</p>
 <label for="albaInteriorZone">Pièce concernée</label><select id="albaInteriorZone"><option value="">Enregistre d'abord une pièce</option></select>
@@ -2423,6 +2444,58 @@ function albaSlabsRender(items){
  }).join("")||'<p class="muted">Aucune zone avec dimensions exploitables. Enregistre une pièce avec longueur et largeur pour chiffrer ses revêtements.</p>';
 }
 
+function albaAnalyserReservationsTechniques(items){
+ const zones=Array.isArray(items)?items:[],reservations=zones.flatMap(zone=>(Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[]).map(reservation=>({zone,reservation}))),issues=[];
+ const ids=new Set();let validated=0,pending=0;
+ reservations.forEach(({zone,reservation})=>{
+  const id=String(reservation.id||"");
+  if(!id||ids.has(id))issues.push({code:"identifiant_absent_ou_duplique",id:id||"sans identifiant",zone:zone.zone||"Zone"});
+  ids.add(id);
+  const x=Number(reservation.x),y=Number(reservation.y),length=Number(reservation.length),width=Number(reservation.width);
+  if(!(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(length)&&Number.isFinite(width)&&x>=0&&y>=0&&length>0&&width>0&&x+length<=Number(zone.longueur)+.001&&y+width<=Number(zone.largeur)+.001))issues.push({code:"geometrie_a_revoir",id,zone:zone.zone||"Zone"});
+  if(!String(reservation.metier||"").trim()||!String(reservation.designation||"").trim())issues.push({code:"informations_incompletes",id,zone:zone.zone||"Zone"});
+  if(reservation.statut==="Validé par le responsable")validated++;else pending++;
+ });
+ return {zoneCount:zones.length,reservationCount:reservations.length,validated,pending,issues};
+}
+function albaTechnicalReservationsRender(items){
+ const select=document.getElementById("albaReservationZone"),host=document.getElementById("albaTechnicalReservationsList");if(!select||!host)return;
+ const zones=Array.isArray(items)?items:[],old=select.value;
+ select.innerHTML=zones.map(zone=>'<option value="'+echapper(String(zone.id))+'">'+echapper(zone.zone||"Zone")+' · '+echapper(zone.niveau||"RDC")+'</option>').join("")||'<option value="">Aucune zone enregistrée</option>';
+ if(zones.some(zone=>String(zone.id)===String(old)))select.value=old;
+ const result=albaAnalyserReservationsTechniques(zones);
+ host.innerHTML='<p><strong>'+result.reservationCount+' réservation(s)</strong> · '+result.pending+' à coordonner / confirmer · '+result.validated+' examinée(s) par un responsable · '+result.issues.length+' point(s) à revoir.</p>'+
+ (zones.flatMap(zone=>(zone.reservationsTechniques||[]).map(reservation=>({zone,reservation}))).map(({zone,reservation})=>{
+  const geometry='X '+reservation.x+' / Y '+reservation.y+' · '+reservation.length+' × '+reservation.width+' m'+(reservation.height?' · H/Ø '+reservation.height+' m':'');
+  const status=reservation.statut||"À coordonner";
+  return '<div class="visit"><strong>'+echapper(reservation.designation||"Réservation sans désignation")+'</strong> · '+echapper(reservation.metier||"Métier à préciser")+'<p class="muted">'+echapper(zone.zone||"Zone")+' · '+echapper(zone.niveau||"RDC")+' · '+echapper(reservation.type||"Type à préciser")+' · '+echapper(status)+'</p><p>'+echapper(geometry)+' · '+echapper(reservation.reseau||"Réseau non précisé")+'</p><p class="muted">Source : '+echapper(reservation.source||"à confirmer")+' · Responsable : '+echapper(reservation.responsable||"non désigné")+'</p>'+(reservation.note?'<p>'+echapper(reservation.note)+'</p>':"")+(status==="Validé par le responsable"?'<p class="muted">Examen enregistré par '+echapper(reservation.validePar||"responsable non renseigné")+' · '+echapper(reservation.valideLe||"date non renseignée")+'</p>':'<button type="button" class="secondary" onclick="albaReservationValidate(\''+echapper(String(zone.id))+'\',\''+echapper(String(reservation.id))+'\')">MARQUER EXAMINÉE PAR LE RESPONSABLE</button>')+' <button type="button" class="danger" onclick="albaReservationDelete(\''+echapper(String(zone.id))+'\',\''+echapper(String(reservation.id))+'\')">SUPPRIMER</button></div>';
+ }).join("")||'<p class="muted">Aucune réservation technique enregistrée.</p>');
+}
+function albaReservationSave(){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(document.getElementById("albaReservationZone")?.value));
+ if(!zone){alert("Sélectionne une zone enregistrée.");return;}
+ const value=id=>document.getElementById(id)?.value?.trim()||"",number=id=>{const raw=value(id);return raw===""?null:Number(raw);};
+ const x=number("albaReservationX"),y=number("albaReservationY"),length=number("albaReservationLength"),width=number("albaReservationWidth"),height=number("albaReservationHeight");
+ if(!value("albaReservationName")){alert("Renseigne une désignation.");return;}
+ if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001){alert("Dimensions ou position invalides : la réservation doit tenir dans la zone sélectionnée.");return;}
+ if(height!==null&&(!Number.isFinite(height)||height<=0)){alert("La hauteur ou le diamètre doit être positif.");return;}
+ zone.reservationsTechniques=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[];
+ const reservation={id:"reservation-"+Date.now(),metier:value("albaReservationTrade"),type:value("albaReservationType"),designation:value("albaReservationName"),reseau:value("albaReservationNetwork"),x,y,length,width,height,source:value("albaReservationSource"),responsable:value("albaReservationResponsible"),note:value("albaReservationNote"),statut:"À coordonner",creeLe:new Date().toISOString()};
+ zone.reservationsTechniques.push(reservation);all[pid]=items;
+ try{albaVisit3DSaveAll(all);albaVisit3DRefresh();document.getElementById("albaReservationName").value="";document.getElementById("albaReservationNote").value="";alert("Réservation ajoutée au registre. Elle reste à coordonner et à vérifier sur le chantier.");}catch(e){alert("Enregistrement impossible : "+e.message);}
+}
+function albaReservationValidate(zoneId,reservationId){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(zoneId)),reservation=zone?.reservationsTechniques?.find(item=>String(item.id)===String(reservationId));
+ if(!reservation){alert("Réservation introuvable.");return;}
+ const who=prompt("Nom du responsable qui confirme avoir examiné cette réservation :");if(!who||!who.trim()){alert("Aucun examen enregistré : le nom du responsable est obligatoire.");return;}
+ if(!confirm("Confirmer que "+who.trim()+" a examiné cette réservation ? Cela ne vaut pas autorisation de percer ni validation technique ou réglementaire."))return;
+ reservation.statut="Validé par le responsable";reservation.validePar=who.trim().slice(0,100);reservation.valideLe=new Date().toISOString();all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
+}
+function albaReservationDelete(zoneId,reservationId){
+ if(!confirm("Supprimer cette réservation du registre ?"))return;
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(zoneId));
+ if(!zone)return;zone.reservationsTechniques=(zone.reservationsTechniques||[]).filter(item=>String(item.id)!==String(reservationId));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
+}
 function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){
  const valid=Array.isArray(zones)?zones:[];
  const byId=new Map(valid.map(z=>[String(z.id),z]));
@@ -2497,6 +2570,7 @@ function albaVisit3DRefresh(){
  albaPVImplantationRender();
  albaStairsRender(items);
  albaSlabsRender(items);
+ albaTechnicalReservationsRender(items);
  list.innerHTML=items.length?items.slice().reverse().map(v=>'<div class="visit"><strong>'+echapper(v.zone)+'</strong><p class="muted">'+echapper(v.source)+' · '+new Date(v.date).toLocaleString("fr-FR")+'</p><p>Dimensions relevées : '+(v.longueur??"—")+' × '+(v.largeur??"—")+' × '+(v.hauteur??"—")+' m</p>'+(v.position?'<p><strong>Implantation :</strong> X '+(v.position.x??0)+' m · Y '+(v.position.y??0)+' m</p>':'')+'<p><strong>Niveau :</strong> '+echapper(v.niveau||"Rez-de-chaussée")+' · altitude '+(Number(v.elevationNiveau)||0)+' m</p>'+(v.toiture?'<p><strong>Toiture :</strong> '+(v.toiture==="flat"?"plate":v.toiture==="mono"?"un pan":"deux pans")+(v.surelevation?' · surélévation '+v.surelevation+' m':"")+'</p>':'')+(v.ouverture&&v.ouverture.type&&v.ouverture.type!=="none"?'<p><strong>Ouverture :</strong> '+(v.ouverture.type==="door"?"porte":v.ouverture.type==="velux"?"fenêtre de toit / Velux":"fenêtre")+' · '+(v.ouverture.mur==="roof"?"toiture":v.ouverture.mur==="front"?"façade avant":"façade latérale")+(v.ouverture.largeur?' · '+v.ouverture.largeur+' × '+(v.ouverture.hauteur??"—")+' m':"")+(v.ouverture.position!=null?' · position '+v.ouverture.position+' m':"")+'</p>':'')+(v.equipements?'<p><strong>Équipements :</strong> '+echapper(v.equipements)+'</p>':'')+(Array.isArray(v.equipementsElectriques)&&v.equipementsElectriques.length?'<p><strong>Appareillages électriques :</strong> '+v.equipementsElectriques.length+' repère(s) · '+v.equipementsElectriques.reduce((sum,e)=>sum+(Number.isInteger(Number(e.quantite))&&Number(e.quantite)>0?Number(e.quantite):1),0)+' unité(s) · '+v.equipementsElectriques.map(e=>echapper(albaElecNames[e.type]||e.type)+(e.statut?' ('+echapper(e.statut)+')':'')+(e.prixUnitaireHT!=null?' · '+e.prixUnitaireHT.toFixed(2)+' € HT/u':'')).join(', ')+'</p>':'')+(v.cheminement?'<p><strong>Cheminement envisagé :</strong> '+echapper(v.cheminement)+'</p>':'')+(v.plafond&&v.plafond.type&&v.plafond.type!=="none"?'<p><strong>Plafond / isolation :</strong> '+echapper(v.plafond.type)+ (v.plafond.isolant?' · '+echapper(v.plafond.isolant):'')+(v.plafond.epaisseurMm?' · '+v.plafond.epaisseurMm+' mm':'')+(v.plafond.resistanceR?' · R déclaré '+v.plafond.resistanceR+' m²·K/W':'')+(v.plafond.fabricant?' · '+echapper(v.plafond.fabricant):'')+(v.plafond.reference?' · Réf. '+echapper(v.plafond.reference):'')+'</p>':'')+(v.notes?'<p><strong>À vérifier :</strong> '+echapper(v.notes)+'</p>':'')+ '<button type="button" class="secondary" style="margin-top:8px" onclick="albaVisit3DEdit(\''+String(v.id)+'\')">MODIFIER CETTE ZONE</button></div>').join(""):'<div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div>';
  const map=document.getElementById("visit3dBuildingPlan");
  if(map){
