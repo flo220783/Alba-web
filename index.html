@@ -3509,6 +3509,42 @@ function albaRendreCoactivitePotentielleTest(p){
  const lignes=groupes.map(g=>'<article class="alba-dependency-item"><span class="alba-dependency-number">!</span><div><strong>Plusieurs interventions le '+echapper(g.date)+'</strong><p>'+g.interventions.map(x=>echapper(x.titre)+' · '+echapper(x.responsable)+(x.zone?' · Zone : '+echapper(x.zone):' · Zone à préciser')+(x.plage?' · '+echapper(x.plage):' · Horaires à préciser')).join('<br>')+'</p><small>'+ (g.informationsManquantes?'Informations de localisation ou de créneau incomplètes.':'Date commune repérée ; horaires et zones restent à confronter.')+'</small></div><span class="alba-dependency-state">À vérifier</span></article>').join("");
  return '<section class="alba-dependency"><div class="alba-dependency-kicker">ALBA CORE · COACTIVITÉ POTENTIELLE</div><h3>Interventions à rapprocher</h3><p class="alba-dependency-intro">Une même date est enregistrée pour plusieurs interventions. Ce rapprochement ne prouve pas un chevauchement ni un conflit : vérifier les horaires, les zones, les accès, les moyens partagés et les mesures de prévention avec les responsables.</p><div class="alba-dependency-list">'+lignes+'</div><p class="alba-dependency-foot">Aucun risque n’est déclaré automatiquement. Les données de planning sont des éléments d’aide à la préparation, pas une analyse réglementaire de coactivité.</p></section>';
 }
+function albaAnalyserInterfacesVisite3D(p,zones){
+ if(!albaMetiersProjet(p).includes("Électricité"))return [];
+ return (Array.isArray(zones)?zones:[]).map(zone=>{
+  const parois=Array.isArray(zone.parois)?zone.parois:[];
+  const interfaces=parois.filter(w=>["partition","lining","technical"].includes(w.type));
+  if(!interfaces.length)return null;
+  const equipements=Array.isArray(zone.equipementsElectriques)?zone.equipementsElectriques:[];
+  const statuts=["existant","projet","a_verifier"];
+  const compteurs=Object.fromEntries(statuts.map(s=>[s,equipements.filter(e=>e.statut===s).length]));
+  return {
+   zone:String(zone.zone||"Zone sans nom"),
+   parois:interfaces.map(w=>({nom:String(w.name||"Paroi sans nom"),type:w.type,source:String(w.source||"non précisée")})),
+   equipements:compteurs,
+   totalEquipements:equipements.length,
+   cheminement:String(zone.cheminement||""),
+   liaisons:Array.isArray(zone.liaisonsReseaux)?zone.liaisonsReseaux.length:0
+  };
+ }).filter(Boolean);
+}
+function albaRendreInterfacesVisite3DTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const all=albaVisit3DLoadAll(),zones=all[String(p.id)]||all[p.id]||[];
+ const interfaces=albaAnalyserInterfacesVisite3D(p,zones);
+ if(!interfaces.length)return '<section class="alba-dependency"><div class="alba-dependency-kicker">ALBA CORE · VISIT 3D × ÉLECTRICITÉ</div><h3>Réseaux avant fermeture des ouvrages</h3><p class="alba-dependency-intro">Aucune cloison, aucun doublage ou aucune contre-cloison technique n’est actuellement renseigné dans VISIT 3D pour ce chantier, ou le lot Électricité n’est pas sélectionné. Cela ne permet pas de conclure à l’absence de travaux ou de réseaux à coordonner.</p><button type="button" class="secondary" onclick="albaOuvrirVisite3DProjet('+albaInlineId(p.id)+')">OUVRIR VISIT 3D ↗</button></section>';
+ const lignes=interfaces.map(x=>{
+  const details=x.parois.map(w=>w.nom+" · "+({partition:"cloison",lining:"doublage",technical:"contre-cloison technique"}[w.type]||w.type)+" · source : "+w.source).join(" ; ");
+  const elec=x.totalEquipements?x.totalEquipements+" repère(s) électrique(s) renseigné(s) — "+x.equipements.existant+" existant(s), "+x.equipements.projet+" projeté(s), "+x.equipements.a_verifier+" à vérifier":"Aucun équipement électrique n’est renseigné dans cette zone";
+  return '<article class="alba-dependency-item"><span class="alba-dependency-number">↔</span><div><strong>'+echapper(x.zone)+'</strong><p>'+echapper(details)+'</p><small>'+echapper(elec)+(x.cheminement?' · Cheminement noté : '+echapper(x.cheminement):' · Cheminement non renseigné')+(x.liaisons?' · '+x.liaisons+' liaison(s) enregistrée(s)':'')+'</small></div><span class="alba-dependency-state">À rapprocher</span></article>';
+ }).join("");
+ return '<section class="alba-dependency"><div class="alba-dependency-kicker">ALBA CORE · VISIT 3D × ÉLECTRICITÉ</div><h3>Réseaux avant fermeture des ouvrages</h3><p class="alba-dependency-intro">VISIT 3D repère les cloisons, doublages et contre-cloisons techniques déjà décrits. ALBA les rapproche des équipements et cheminements électriques renseignés pour attirer l’attention avant fermeture des ouvrages.</p><div class="alba-dependency-list">'+lignes+'</div><p class="alba-dependency-foot">Un élément non renseigné n’est pas nécessairement absent du chantier. Cette lecture ne détecte pas automatiquement les câbles cachés, ne confirme aucun cheminement et ne bloque pas une fermeture : vérification sur site et accord des responsables indispensables.</p><button type="button" class="secondary" onclick="albaOuvrirVisite3DProjet('+albaInlineId(p.id)+')">OUVRIR LE RELEVÉ VISIT 3D ↗</button></section>';
+}
+function albaOuvrirVisite3DProjet(pid){
+ albaNaviguer("#alba-visit3d");
+ const select=document.getElementById("visit3dProject");
+ if(select){select.value=String(pid);albaVisit3DRefresh();}
+}
 function albaRendreDependancesMultiMetiersTest(p){
  if(String(p.id)!=="ALBA-TEST-001")return "";
  const dependances=albaAnalyserDependancesMultiMetiers(p);
@@ -3565,6 +3601,7 @@ ${albaRendreLaboratoireTest(p)}
 ${albaRendreSuiviOperationnelTest(p)}
 ${albaRendreCoreOperationnelTest(p)}
 ${albaRendreDependancesMultiMetiersTest(p)}
+${albaRendreInterfacesVisite3DTest(p)}
 ${albaRendreCoactivitePotentielleTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
