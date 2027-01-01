@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
-const start=html.indexOf("function albaVisit3DPlanReservationShapes(zones,scale,minX,minY){");
+const start=html.indexOf("function albaReservationCrossTradeConflictIds(items){");
 const end=html.indexOf("function albaVisit3DPlanNetworkLines",start);
 assert.ok(start>=0&&end>start,"2D reservation renderer must exist");
 const context={Array,Number,String,echapper:value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;")};
