@@ -976,6 +976,20 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-test-lab-item button{width:100%;margin-top:4px}
 .alba-test-lab-note{font-size:10px;color:#91aec6;line-height:1.5;margin:12px 0 0}
 @media(max-width:600px){.alba-test-lab{padding:14px}.alba-test-lab-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-test-lab-grid{grid-template-columns:1fr}.alba-test-lab-item{padding:12px}}
+
+.alba-test-followup{margin-top:16px;padding-top:15px;border-top:1px solid #2a4d68}
+.alba-test-followup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.alba-test-followup-card{background:#091f35;border:1px solid #244664;border-radius:12px;padding:11px;min-width:0}
+.alba-test-followup-card b{display:block;color:#f0f8ff;font-size:20px}
+.alba-test-followup-card strong{display:block;color:#d9ebf8;font-size:11px;margin:3px 0}
+.alba-test-followup-card small{display:block;color:#9bb4ca;font-size:10px;line-height:1.4}
+.alba-test-followup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.alba-test-followup-actions button{width:100%;font-size:10px}
+.alba-test-followup-list{margin-top:10px;display:grid;gap:7px}
+.alba-test-followup-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 10px;background:#0b2942;border-radius:9px}
+.alba-test-followup-line span{font-size:11px;color:#c5d9e8;line-height:1.45}
+.alba-test-followup-line em{font-size:9px;color:#a8c6dc;font-style:normal;text-align:right}
+@media(max-width:600px){.alba-test-followup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-test-followup-actions{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -3398,6 +3412,25 @@ function albaRendreLaboratoireTest(p){
  const renderItem=(x,type)=>{const key=type+":"+x.id,v=suivi[key],done=!!(v&&v.statut==="Examiné");return '<article class="alba-test-lab-item"><div class="alba-test-lab-item-top"><strong>'+echapper(x.name)+'</strong><span class="alba-test-lab-state '+(done?'done':'')+'">'+(done?'EXAMINÉ':'À EXAMINER')+'</span></div><p>'+echapper(x.detail)+'</p>'+(done?'<p class="muted">Pris en compte par '+echapper(v.responsable||"Responsable non renseigné")+' · '+echapper(v.date||"")+(v.note?"<br>Note : "+echapper(v.note):"")+'</p>':'<button type="button" class="secondary" onclick="albaTestLabExaminer('+albaInlineId(p.id)+',\''+key+'\')">MARQUER COMME EXAMINÉ</button>')+'</article>';};
  return '<section class="alba-test-lab"><div class="alba-test-lab-head"><div><div class="alba-test-lab-kicker">LABORATOIRE ALBA · PILOTAGE MULTI-MÉTIERS</div><h3>Tableau de bord du chantier</h3></div><span class="alba-test-lab-flag">DONNÉES 100 % FICTIVES</span></div><p class="alba-test-lab-intro">Cette vue rassemble les lots et leurs interfaces pour éprouver le pilotage global d’un chantier. Les éléments ci-dessous sont des scénarios de démonstration, pas des constats terrain ni des prescriptions de travaux.</p><div class="alba-test-lab-metrics"><div class="alba-test-lab-metric"><b>'+lots.length+'</b><small>Lots représentés</small></div><div class="alba-test-lab-metric"><b>'+interfaces.length+'</b><small>Interfaces à coordonner</small></div><div class="alba-test-lab-metric"><b>'+examined+'</b><small>Points examinés par l’équipe</small></div><div class="alba-test-lab-metric"><b>'+countOpen+'</b><small>Points restant à examiner</small></div></div><div class="alba-test-lab-section"><div class="alba-test-lab-section-title"><span>01 · SUIVI DES LOTS</span><span>'+lots.length+' LOTS</span></div><div class="alba-test-lab-grid">'+lots.map(x=>renderItem(x,"lot")).join("")+'</div></div><div class="alba-test-lab-section"><div class="alba-test-lab-section-title"><span>02 · INTERFACES & DÉPENDANCES</span><span>'+interfaces.length+' POINTS</span></div><div class="alba-test-lab-grid">'+interfaces.map(x=>renderItem(x,"interface")).join("")+'</div></div><p class="alba-test-lab-note">« Examiné » signifie uniquement que le responsable a pris connaissance du point. Cela ne vaut ni validation technique, ni contrôle réglementaire, ni autorisation d’exécuter. Les décisions et validations restent humaines.</p></section>';
 }
+
+function albaRendreSuiviOperationnelTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const anomalies=Array.isArray(p.anomalies)?p.anomalies:[];
+ const interventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+ const coordination=Array.isArray(p.coordination)?p.coordination:[];
+ const aOpen=anomalies.filter(x=>x.statut==="À traiter").length;
+ const aReview=anomalies.filter(x=>x.statut==="Traitée — à valider").length;
+ const aDone=anomalies.filter(x=>x.statut==="Validée par le responsable").length;
+ const iTodo=interventions.filter(x=>(x.statut||"À planifier")==="À planifier").length;
+ const iPlanned=interventions.filter(x=>x.statut==="Planifiée").length;
+ const iReview=interventions.filter(x=>x.statut==="Réalisée — à valider").length;
+ const iDone=interventions.filter(x=>x.statut==="Validée par responsable").length;
+ const cDone=coordination.filter(x=>x.statut==="Validé par le responsable").length;
+ const recent=[...anomalies.slice(-3).map(x=>({name:x.texte||"Observation",state:x.statut||"À traiter",type:"Réserve"})),...interventions.slice(-3).map(x=>({name:x.titre||"Intervention",state:x.statut||"À planifier",type:"Intervention"}))].slice(-5).reverse();
+ const line=recent.length?'<div class="alba-test-followup-list">'+recent.map(x=>'<div class="alba-test-followup-line"><span><b>'+echapper(x.type)+'</b><br>'+echapper(x.name)+'</span><em>'+echapper(x.state)+'</em></div>').join("")+'</div>':'<p class="alba-test-lab-note">Aucune réserve ni intervention n’est encore enregistrée dans ce laboratoire. Les outils ci-dessous permettent de créer le premier suivi, sans ajouter de faux constats automatiquement.</p>';
+ return '<div class="alba-test-followup"><div class="alba-test-lab-section-title"><span>03 · SUIVI OPÉRATIONNEL</span><span>DONNÉES DU DOSSIER</span></div><div class="alba-test-followup-grid"><div class="alba-test-followup-card"><b>'+aOpen+'</b><strong>Réserves à traiter</strong><small>'+aReview+' traitement(s) en attente de validation · '+aDone+' validée(s)</small></div><div class="alba-test-followup-card"><b>'+interventions.length+'</b><strong>Interventions</strong><small>'+iTodo+' à planifier · '+iPlanned+' planifiée(s) · '+iReview+' à valider · '+iDone+' validée(s)</small></div><div class="alba-test-followup-card"><b>'+cDone+'</b><strong>Interfaces examinées</strong><small>Sur '+coordination.length+' point(s) de coordination enregistré(s)</small></div></div>'+line+'<div class="alba-test-followup-actions"><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierAnomalies\')">OUVRIR LES RÉSERVES ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierSpaces\')">VOIR LA COORDINATION ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">CONSULTER L’HISTORIQUE ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierVisits\')">ACCÉDER AUX VISITES ↗</button></div><p class="alba-test-lab-note">Les compteurs reflètent uniquement les éléments réellement enregistrés dans le dossier. « Réalisée » ou « examinée » ne signifie pas automatiquement conforme : la validation reste attribuée à un responsable identifié.</p></div>';
+}
+
 function albaTestLabExaminer(id,key){
  const p=projets.find(x=>String(x.id)===String(id));if(!p||String(id)!=="ALBA-TEST-001")return;
  const responsable=prompt("Nom de la personne ayant examiné ce point :");if(!responsable||!responsable.trim())return;
@@ -3436,6 +3469,7 @@ z.innerHTML=`
 </div>
 ${albaRendreDashboardDossier(p,alertesDossier)}
 ${albaRendreLaboratoireTest(p)}
+${albaRendreSuiviOperationnelTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
