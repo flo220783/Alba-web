@@ -12,6 +12,7 @@ on:
       - "tests/alba-index-syntax.test.js"
       - "tests/alba-core-dependencies.test.js"
       - "tests/alba-core-coactivity.test.js"
+      - "tests/alba-core-visit3d-electrical.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -41,5 +42,7 @@ jobs:
         run: node tests/alba-core-dependencies.test.js
       - name: Tester le repérage de coactivité potentielle
         run: node tests/alba-core-coactivity.test.js
+      - name: Tester les interfaces VISIT 3D et électricité
+        run: node tests/alba-core-visit3d-electrical.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
