@@ -2702,7 +2702,7 @@ function albaVisit3DSectionData(items,cutY){
    if(![ex,ey,eh,quantity].every(Number.isFinite)||ex<0||ey<0||eh<0||ex>length||ey>width||eh>height||quantity<1)return;
    if(Math.abs((py+ey)-plane)>.12)return;
    const electrical=collection.name==="equipementsElectriques",type=String(item.type||item.categorie||"autre"),trade=String(item.metier||(electrical?"electricite":"autre"));
-   equipements.push({id:String(item.id||""),sourceEquipmentId:String(item.id||""),sourceEquipmentIndex,collection:collection.name,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),x:px+ex,localX:ex,localY:ey,y:py+ey,height:eh,elevation:base+eh,type,trade,status:String(item.statut||"a_verifier"),quantity,designation:String(item.designation||albaElecNames[type]||type),source:String(item.source||"à confirmer")});
+   equipements.push({id:String(item.id||""),sourceEquipmentId:String(item.id||""),sourceEquipmentIndex,collection:collection.name,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),x:px+ex,localX:ex,localY:ey,y:py+ey,height:eh,elevation:base+eh,type,trade,status:String(item.statut||"a_verifier"),quantity,designation:String(item.designation||({prise:"Prise de courant",interrupteur:"Interrupteur",point_lumineux:"Point lumineux",tableau:"Tableau électrique",radiateur:"Radiateur électrique",vmc:"Commande / bouche VMC",borne:"Borne de recharge",autre:"Autre équipement"}[type]||type)),source:String(item.source||"à confirmer")});
   }));
 
   (Array.isArray(zone.parois)?zone.parois:[]).forEach((wall,sourceWallIndex)=>{
