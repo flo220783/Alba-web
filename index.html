@@ -2757,30 +2757,27 @@ function albaVisit3DSectionEditSave(selected){
   const length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),height=Number(val("albaSectionEditHeight")),altitude=Number(val("albaSectionEditAltitude"));
   if(![length,width,height,altitude].every(Number.isFinite)||length<=0||width<=0||height<=0){alert("Dimensions invalides : valeurs positives requises et altitude numérique.");return;}
   before={longueur:zone.longueur,largeur:zone.largeur,hauteur:zone.hauteur,elevationNiveau:zone.elevationNiveau,source:zone.source};
-  after={longueur:length,largeur:width,hauteur:height,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
+  after={longueur,largeur,hauteur,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
   entityId=String(zone.id);
  }else if(selected.kind==="réservation"){
   zone=items.find(z=>String(z.id)===String(selected.zoneId));target=zone?.dalle?.ouvertures?.[selected.sourceOpeningIndex];if(!zone||!target)return;
-  const x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth"));
-  if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001){alert("Réservation invalide ou hors des limites de la zone.");return;}
+  const x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),name=val("albaSectionEditName").trim().slice(0,100);
+  if(!name||![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001){alert("Réservation invalide : désignation obligatoire, dimensions positives et position dans les limites de la zone.");return;}
   before={name:target.name,x:target.x,y:target.y,length:target.length,width:target.width};
-  after={name:val("albaSectionEditName").trim().slice(0,100),x,y,length,width};
-  entityId=String(target.id||"opening-"+selected.sourceOpeningIndex);
+  after={name,x,y,length,width};
+  entityId=String(target.id||"opening-index-"+selected.sourceOpeningIndex);
  }else if(selected.kind==="liaison réseau"){
-  zone=items.find(z=>String(z.id)===String(selected.sourceZoneId));target=zone?.liaisonsReseaux?.find(link=>String(link.id||"")===String(selected.sourceLinkId));if(!zone||!target)return;
-  const type=val("albaSectionEditType").trim(),status=val("albaSectionEditStatus").trim(),heightText=val("albaSectionEditHeight"),height=heightText===""?Number(target.hauteur):Number(heightText);
-  if(!["electricite","plomberie","ventilation","chauffage","solaire"].includes(type)){alert("Métier invalide. Utilise electricite, plomberie, ventilation, chauffage ou solaire.");return;}
-  if(!["projet","existant","verifie"].includes(status)){alert("État invalide. Utilise projet, existant ou verifie.");return;}
-  if(!Number.isFinite(height)||height<0){alert("Hauteur invalide.");return;}
-  before={parcours:target.parcours,type:target.type,statut:target.statut,passage:target.passage,passageNote:target.passageNote,note:target.note,hauteur:target.hauteur};
-  after={parcours:val("albaSectionEditName").trim().slice(0,120),type,statut:status,passage:val("albaSectionEditPassage").trim().slice(0,100),passageNote:val("albaSectionEditNote").trim().slice(0,300),hauteur:height};
+  zone=items.find(z=>String(z.id)===String(selected.sourceZoneId));
+  target=zone?.liaisonsReseaux?.find(link=>String(link.id)===String(selected.sourceLinkId));
+  if(!zone||!target||!selected.sourceLinkId){alert("Réseau source introuvable ou sans identifiant stable : modification refusée.");return;}
+  const parcours=val("albaSectionEditName").trim().slice(0,120),type=val("albaSectionEditType"),statut=val("albaSectionEditStatus"),passage=val("albaSectionEditPassage").trim().slice(0,80),note=val("albaSectionEditNote").trim().slice(0,300),heightText=val("albaSectionEditHeight").trim(),height=heightText===""?null:Number(heightText);
+  const types=["electricite","plomberie","ventilation","chauffage","solaire"];
+  const statuses=["projet","existant","verifie"];
+  if(!parcours||!types.includes(type)||!statuses.includes(statut)||!passage|| (height!==null&&(!Number.isFinite(height)||height<0))){alert("Réseau invalide : vérifie la désignation, le métier, le statut, le passage et la hauteur.");return;}
+  before={parcours:target.parcours,type:target.type,statut:target.statut,passage:target.passage,passageNote:target.passageNote,hauteur:target.hauteur};
+  after={parcours,type,statut,passage,passageNote:note,hauteur:height};
   entityId=String(target.id);
  }else return;
- if(selected.kind==="zone"&&Array.isArray(zone.dalle?.ouvertures)){
-  const length=after.longueur,width=after.largeur;
-  const outside=zone.dalle.ouvertures.some(opening=>Number(opening.x)<0||Number(opening.y)<0||Number(opening.x)+Number(opening.length)>length+.001||Number(opening.y)+Number(opening.width)>width+.001);
-  if(outside){alert("Modification refusée : une réservation existante sortirait des nouvelles dimensions de la zone.");return;}
- }
  if(!confirm("Confirmer cette modification ? Les anciennes valeurs seront conservées dans l’historique."))return;
  zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
  zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:selected.kind,entityId,at:new Date().toISOString(),before:JSON.parse(JSON.stringify(before)),after:JSON.parse(JSON.stringify(after)),undone:false});
@@ -2790,19 +2787,24 @@ function albaVisit3DSectionEditSave(selected){
 }
 function albaVisit3DSectionEditUndo(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid];if(!Array.isArray(items))return;
- const zid=selected.kind==="zone"?selected.id:selected.kind==="réservation"?selected.zoneId:selected.sourceZoneId,zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
- const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
- const wantedEntityId=selected.kind==="zone"?String(selected.id):selected.kind==="réservation"?String(selected.id||"opening-"+selected.sourceOpeningIndex):String(selected.sourceLinkId);
- const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind&&String(item.entityId)===wantedEntityId);
- if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
- let target=zone;if(selected.kind==="réservation")target=zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];if(selected.kind==="liaison réseau")target=zone.liaisonsReseaux?.find(link=>String(link.id||"")===String(selected.sourceLinkId));
+ const zid=selected.kind==="zone"?selected.id:selected.kind==="réservation"?selected.zoneId:selected.sourceZoneId;
+ const zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
+ let target=zone,entityId=String(selected.id);
+ if(selected.kind==="réservation"){
+  target=selected.id?zone.dalle?.ouvertures?.find(opening=>String(opening.id)===String(selected.id)):zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];
+  entityId=String(target?.id||"opening-index-"+selected.sourceOpeningIndex);
+ }else if(selected.kind==="liaison réseau"){
+  target=zone.liaisonsReseaux?.find(link=>String(link.id)===String(selected.sourceLinkId));
+  entityId=String(selected.sourceLinkId||"");
+ }
  if(!target){alert("Élément source introuvable.");return;}
- const changedSinceEdit=Object.keys(entry.after||{}).some(key=>JSON.stringify(target[key])!==JSON.stringify(entry.after[key]));
- if(changedSinceEdit){alert("Annulation suspendue : cet élément a changé depuis la modification enregistrée. Recharge sa fiche et vérifie l’historique avant toute nouvelle action.");return;}
+ const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
+ const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind&&String(item.entityId)===entityId);
+ if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
  if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
  const current={};Object.keys(entry.after).forEach(key=>current[key]=target[key]);
  Object.assign(target,entry.before);entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
- albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Version précédente restaurée.");
+ albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Version précédente restaurée. L’historique reste consultable dans les données du relevé.");
 }
 function albaVisit3DSectionRender(items){
  const host=document.getElementById("albaBuildingSection"),summary=document.getElementById("albaBuildingSectionSummary"),input=document.getElementById("albaSectionY");
