@@ -2790,11 +2790,12 @@ function albaVisit3DSectionEditSave(selected){
 }
 function albaVisit3DSectionEditUndo(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid];if(!Array.isArray(items))return;
- const zid=selected.kind==="zone"?selected.id:selected.zoneId,zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
+ const zid=selected.kind==="zone"?selected.id:selected.kind==="réservation"?selected.zoneId:selected.sourceZoneId,zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
  const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
- const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind);
+ const wantedEntityId=selected.kind==="zone"?String(selected.id):selected.kind==="réservation"?String(selected.id||"opening-"+selected.sourceOpeningIndex):String(selected.sourceLinkId);
+ const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind&&String(item.entityId)===wantedEntityId);
  if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
- let target=zone;if(selected.kind==="réservation")target=zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];
+ let target=zone;if(selected.kind==="réservation")target=zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];if(selected.kind==="liaison réseau")target=zone.liaisonsReseaux?.find(link=>String(link.id||"")===String(selected.sourceLinkId));
  if(!target){alert("Élément source introuvable.");return;}
  if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
  const current={};Object.keys(entry.after).forEach(key=>current[key]=target[key]);
