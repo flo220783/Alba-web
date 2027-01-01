@@ -166,9 +166,10 @@ assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine technique RDC é
 assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.2,"network undo should restore previous height");
 savedData={p1:JSON.parse(JSON.stringify(zones))};
 Object.assign(inputValues,{albaSectionEditLength:"2",albaSectionEditWidth:"4",albaSectionEditHeight:"2.5",albaSectionEditAltitude:"0",albaSectionEditSource:"Réduction"});
-context.albaVisit3DSectionEditSave(selectedZone);
-assert.equal(savedData.p1[0].longueur,5,"zone resize must be rejected when it would exclude a saved opening");
-assert.equal(savedData.p1[0].albaSectionHistory,undefined,"rejected zone resize must not create history");
+const selectedZoneWithOpening=context.albaVisit3DSectionSelection(zones,1,"zone",1);
+context.albaVisit3DSectionEditSave(selectedZoneWithOpening);
+assert.equal(savedData.p1[1].longueur,5,"zone resize must be rejected when it would exclude a saved opening");
+assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected zone resize must not create history");
 
 
 assert.equal(JSON.stringify(zones),before,"section generation must not mutate project data");
