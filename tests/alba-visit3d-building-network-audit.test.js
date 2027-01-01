@@ -26,7 +26,7 @@ assert.ok(result.issues.some(x=>x.code==="passage_a_definir"));
 assert.ok(result.issues.some(x=>x.code==="detail_passage_absent"));
 assert.equal(JSON.stringify(zones),before,"analysis must not mutate source data");
 const broken=zones.map(z=>({...z,liaisonsReseaux:z.liaisonsReseaux.map(l=>({...l}))}));
-broken[1].liaisonsReseaux[0].destinationId="wrong";
+broken[0].liaisonsReseaux[0].destinationId="wrong";
 const disconnected=context.albaAnalyserReseauxBatiment(broken);
 assert.ok(disconnected.issues.some(x=>x.code==="continuite_a_verifier"),"disconnected segments in one route should be flagged");
 const empty=context.albaAnalyserReseauxBatiment([]);
