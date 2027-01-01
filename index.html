@@ -2712,7 +2712,7 @@ function albaVisit3DSectionSelection(items,cutY,kind,index){
  if(!Number.isInteger(i)||i<0)return null;
  if(kind==="zone"){
   const z=data.zones[i];if(!z)return null;
-  return {kind:"zone",title:z.name,level:z.level,dimensions:z.length+" × "+z.width+" × "+z.height+" m",altitude:z.base+" m",source:z.source||"Non renseignée",id:z.id,length:z.length,width:z.width,height:z.height,altitudeValue:z.base};
+  return {kind:"zone",title:z.name,level:z.level,dimensions:z.length+" × "+z.width+" × "+z.height+" m",altitude:z.base+" m",source:z.source||"Non renseignée",id:z.id,sourceZoneIndex:z.sourceZoneIndex,length:z.length,width:z.width,height:z.height,altitudeValue:z.base};
  }
  if(kind==="opening"){
   const o=data.openings[i];if(!o)return null;
