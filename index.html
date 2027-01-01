@@ -2773,6 +2773,9 @@ function albaVisit3DSectionEditSave(selected){
   zone=items.find(z=>String(z.id)===String(selected.id));if(!zone)return;
   const length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),height=Number(val("albaSectionEditHeight")),altitude=Number(val("albaSectionEditAltitude"));
   if(![length,width,height,altitude].every(Number.isFinite)||length<=0||width<=0||height<=0){alert("Dimensions invalides : valeurs positives requises et altitude numérique.");return;}
+  const openings=Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[];
+  const reservationHorsLimites=openings.some(opening=>{const x=Number(opening.x),y=Number(opening.y),span=Number(opening.length),breadth=Number(opening.width);return ![x,y,span,breadth].every(Number.isFinite)||x<0||y<0||span<=0||breadth<=0||x+span>length+.001||y+breadth>width+.001;});
+  if(reservationHorsLimites){alert("Modification refusée : les nouvelles dimensions excluraient ou rendraient incohérente une réservation existante.");return;}
   before={longueur:zone.longueur,largeur:zone.largeur,hauteur:zone.hauteur,elevationNiveau:zone.elevationNiveau,source:zone.source};
   after={longueur:length,largeur:width,hauteur:height,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
   entityId=String(zone.id);
