@@ -21,7 +21,7 @@ const all={p1:[zone]};
 let saves=0,alerts=[];
 const context={
  document:{getElementById:id=>values[id]||(values[id]={value:"",textContent:"",addEventListener:(event,fn)=>{listeners[id+":"+event]=fn;}})},
- albaVisit3DLoadAll:()=>all,albaVisit3DSaveAll:data=>{saves++;},albaVisit3DParseWaypoints:(raw,l,w,h)=>{if(!raw.trim())return[];return raw.split(";").map(s=>{const a=s.split(",").map(Number);return a.length===3&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<=l&&a[1]>=0&&a[1]<=w&&a[2]>=0?{x:a[0],z:a[1],hauteur:a[2]}:null;}).every(Boolean)?raw.split(";").map(s=>{const a=s.split(",").map(Number);return{x:a[0],z:a[1],hauteur:a[2]};}):null;},
+ albaVisit3DLoadAll:()=>all,albaVisit3DSaveAll:data=>{saves++;},albaVisit3DNetworkAdd:()=>{},albaVisit3DNetworkRenderDraft:()=>{},albaVisit3DParseWaypoints:(raw,l,w,h)=>{if(!raw.trim())return[];return raw.split(";").map(s=>{const a=s.split(",").map(Number);return a.length===3&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<=l&&a[1]>=0&&a[1]<=w&&a[2]>=0?{x:a[0],z:a[1],hauteur:a[2]}:null;}).every(Boolean)?raw.split(";").map(s=>{const a=s.split(",").map(Number);return{x:a[0],z:a[1],hauteur:a[2]};}):null;},
  albaVisit3DLinkRefresh:()=>{},alba3DConstruire:()=>{},echapper:v=>String(v??""),
  alert:m=>alerts.push(m),confirm:()=>true,console
 };
