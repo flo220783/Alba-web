@@ -66,7 +66,7 @@ assert.equal(selectedLink.from,"RDC");
 assert.equal(selectedLink.to,"Étage 1");
 assert.equal(selectedLink.heightKnown,"Hauteur enregistrée");
 assert.equal(selectedLink.sourceZoneId,"rdc");
-assert.equal(selectedLink.sourceLinkId,"riser");
+assert.equal(selectedLink.sourceLinkId,"riser-1");
 
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"zone",99),null);
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"other",0),null);
