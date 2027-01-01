@@ -19,7 +19,15 @@ assert.ok(renderSource.includes("querySelectorAll('svg [data-section-kind]')"),"
 assert.ok(renderSource.includes("addEventListener('click'"),"direct selection must work by touch/click");
 assert.ok(renderSource.includes("addEventListener('keydown'"),"direct selection must support keyboard access");
 assert.ok(renderSource.includes('stroke-width="18"'),"network paths must have a phone-friendly hit target");
-const context={Array,Number,String,Map,Math};
+const inputValues={};
+let savedData=null;
+const context={Array,Number,String,Map,Math,Date,JSON,
+ document:{getElementById:id=>({value:id==="visit3dProject"?"p1":(inputValues[id]??"")})},
+ confirm:()=>true,alert:()=>{},echapper:value=>String(value),
+ albaVisit3DLoadAll:()=>savedData,
+ albaVisit3DSaveAll:data=>{savedData=JSON.parse(JSON.stringify(data));},
+ albaVisit3DRefresh:()=>{}
+};
 vm.createContext(context);
 vm.runInContext(html.slice(networkStart,networkEnd)+html.slice(sectionStart,sectionEnd),context);
 const zones=[
@@ -59,6 +67,39 @@ assert.equal(selectedLink.to,"Étage 1");
 assert.equal(selectedLink.heightKnown,"Hauteur enregistrée");
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"zone",99),null);
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"other",0),null);
+assert.equal(selectedZone.sourceZoneIndex,0);
+assert.equal(selectedOpening.zoneId,"etage");
+assert.equal(selectedOpening.sourceOpeningIndex,0);
+const editStart=html.indexOf("function albaVisit3DSectionEditSave(selected){");
+const editEnd=html.indexOf("function albaVisit3DSectionEditUndo(selected){",editStart);
+assert.ok(editStart>=0&&editEnd>editStart,"section edit save handler must exist");
+const undoEnd=html.indexOf("function albaVisit3DSectionRender(items){",editEnd);
+assert.ok(undoEnd>editEnd,"section undo handler must exist");
+assert.ok(html.slice(editStart,editEnd).includes("albaSectionHistory"),"every edit must be versioned");
+assert.ok(html.slice(editStart,editEnd).includes("confirm("),"editing must require human confirmation");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditLength:"5.5",albaSectionEditWidth:"4",albaSectionEditHeight:"2.5",albaSectionEditAltitude:"0",albaSectionEditSource:"Mesuré sur site"});
+context.albaVisit3DSectionEditSave(selectedZone);
+assert.equal(savedData.p1[0].longueur,5.5,"zone dimensions should update after confirmation");
+assert.equal(savedData.p1[0].albaSectionHistory.length,1,"zone edit should be journalled");
+assert.equal(savedData.p1[0].albaSectionHistory[0].before.longueur,5,"old zone value should be retained");
+context.albaVisit3DSectionEditUndo(selectedZone);
+assert.equal(savedData.p1[0].longueur,5,"undo should restore the previous zone value");
+assert.equal(savedData.p1[0].albaSectionHistory[0].undone,true,"undo must preserve and mark history");
+const reservationSelected=context.albaVisit3DSectionSelection(zones,1,"opening",0);
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Trémie ajustée",albaSectionEditX:"1.1",albaSectionEditY:"0.6",albaSectionEditLength:"1.1",albaSectionEditWidth:"1.4"});
+context.albaVisit3DSectionEditSave(reservationSelected);
+assert.equal(savedData.p1[1].dalle.ouvertures[0].name,"Trémie ajustée");
+assert.equal(savedData.p1[1].albaSectionHistory.length,1,"reservation edit should be journalled");
+context.albaVisit3DSectionEditUndo(reservationSelected);
+assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"undo should restore opening coordinates");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditX:"99",albaSectionEditY:"0.5",albaSectionEditLength:"1",albaSectionEditWidth:"1"});
+context.albaVisit3DSectionEditSave(reservationSelected);
+assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"out-of-zone opening edits must be rejected");
+assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected edits must not create history");
+
 assert.equal(JSON.stringify(zones),before,"section generation must not mutate project data");
 const empty=context.albaVisit3DSectionData(zones,99);
 assert.equal(empty.zones.length,0);
@@ -69,4 +110,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section and selection: 37 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 54 assertions passed.");
