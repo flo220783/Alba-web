@@ -2203,28 +2203,40 @@ function albaStairRemove(id){
 function albaAnalyserCoordinationVerticale(items){
  const zones=Array.isArray(items)?items:[],issues=[],stairs=zones.flatMap(zone=>(Array.isArray(zone?.escaliers)?zone.escaliers:[]).map(stair=>({stair,owner:zone})));
  const byElevation=elevation=>zones.filter(zone=>Number.isFinite(Number(zone.elevationNiveau))&&Math.abs(Number(zone.elevationNiveau)-elevation)<=.15);
- const add=(code,message,stair)=>issues.push({code,message,stair:String(stair?.name||"Escalier sans nom")});
- let openingCount=0,crossLevelLinks=albaVisit3DPlanCrossLevelLinks(zones);
- zones.forEach(zone=>(Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).forEach(opening=>{openingCount++;}));
+ const add=(code,message,label)=>issues.push({code,message,stair:String(label||"Réservation / liaison")});
+ const allOpenings=zones.flatMap(zone=>(Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).map(opening=>({zone,opening})));
+ const stairIds=new Set(stairs.map(item=>String(item.stair.id)));
+ let crossLevelLinks=albaVisit3DPlanCrossLevelLinks(zones);
  stairs.forEach(({stair})=>{
   const from=Number(stair.fromElevation),to=Number(stair.toElevation),width=Number(stair.width),run=Number(stair.run),openingLength=Number(stair.openingLength),openingWidth=Number(stair.openingWidth);
-  if(!Number.isFinite(from)||!Number.isFinite(to)||Math.abs(to-from)<.5)add("altitudes_invalides","Altitudes de départ et d’arrivée absentes ou incohérentes.",stair);
+  if(!Number.isFinite(from)||!Number.isFinite(to)||Math.abs(to-from)<.5)add("altitudes_invalides","Altitudes de départ et d’arrivée absentes ou incohérentes.",stair.name);
   else{
-   if(!byElevation(from).length)add("niveau_depart_absent","Aucune zone enregistrée à proximité de l’altitude de départ.",stair);
-   if(!byElevation(to).length)add("niveau_arrivee_absent","Aucune zone enregistrée à proximité de l’altitude d’arrivée.",stair);
+   if(!byElevation(from).length)add("niveau_depart_absent","Aucune zone enregistrée à proximité de l’altitude de départ.",stair.name);
+   if(!byElevation(to).length)add("niveau_arrivee_absent","Aucune zone enregistrée à proximité de l’altitude d’arrivée.",stair.name);
   }
-  if(!(width>=.5&&width<=2&&run>=1&&run<=8))add("dimensions_escalier","Largeur ou développement horizontal à vérifier.",stair);
-  if(!(openingLength>=run&&openingWidth>=width))add("dimensions_tremie","Dimensions de trémie enregistrées inférieures au développement ou à la largeur de l’escalier.",stair);
-  const associated=zones.flatMap(zone=>(Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).map(opening=>({zone,opening}))).filter(item=>String(item.opening.stairId||"")===String(stair.id));
-  if(!associated.length)add("tremie_non_associee","Aucune réservation de dalle n’est associée à cet escalier ; vérifier si une trémie est nécessaire.",stair);
+  if(!(width>=.5&&width<=2&&run>=1&&run<=8))add("dimensions_escalier","Largeur ou développement horizontal à vérifier.",stair.name);
+  if(!(openingLength>=run&&openingWidth>=width))add("dimensions_tremie","Dimensions de trémie enregistrées inférieures au développement ou à la largeur de l’escalier.",stair.name);
+  const associated=allOpenings.filter(item=>String(item.opening.stairId||"")===String(stair.id));
+  if(!associated.length)add("tremie_non_associee","Aucune réservation de dalle n’est associée à cet escalier ; vérifier si une trémie est nécessaire.",stair.name);
+  if(associated.length>1)add("plusieurs_tremies_associees","Plusieurs réservations sont associées au même escalier ; vérifier si elles sont intentionnelles.",stair.name);
   associated.forEach(({zone,opening})=>{
-   if(Number.isFinite(to)&&Math.abs((Number(zone.elevationNiveau)||0)-to)>.15)add("tremie_mauvais_niveau","La réservation associée n’est pas enregistrée sur une zone à l’altitude d’arrivée.",stair);
+   if(Number.isFinite(to)&&Math.abs((Number(zone.elevationNiveau)||0)-to)>.15)add("tremie_mauvais_niveau","La réservation associée n’est pas enregistrée sur une zone à l’altitude d’arrivée.",stair.name);
    const x=Number(opening.x),y=Number(opening.y),length=Number(opening.length),breadth=Number(opening.width);
-   if(![x,y,length,breadth].every(Number.isFinite)||x<0||y<0||length<=0||breadth<=0||x+length>Number(zone.longueur)+.001||y+breadth>Number(zone.largeur)+.001)add("tremie_hors_zone","La géométrie de la réservation sort des dimensions enregistrées de la zone ou est incomplète.",stair);
-   if(length+0.001<openingLength||breadth+0.001<openingWidth)add("tremie_dimensions_a_revoir","La réservation associée est plus petite que les dimensions de trémie déclarées pour l’escalier.",stair);
+   if(![x,y,length,breadth].every(Number.isFinite)||x<0||y<0||length<=0||breadth<=0||x+length>Number(zone.longueur)+.001||y+breadth>Number(zone.largeur)+.001)add("tremie_hors_zone","La géométrie de la réservation sort des dimensions enregistrées de la zone ou est incomplète.",stair.name);
+   if(length+0.001<openingLength||breadth+0.001<openingWidth)add("tremie_dimensions_a_revoir","La réservation associée est plus petite que les dimensions de trémie déclarées pour l’escalier.",stair.name);
   });
  });
- return {zoneCount:zones.length,stairCount:stairs.length,openingCount,crossLevelLinks,issues};
+ allOpenings.forEach(({zone,opening},index)=>{
+  const label=String(opening.name||"Réservation sans nom");
+  if(opening.stairId&&!stairIds.has(String(opening.stairId)))add("escalier_reference_absente","La réservation référence un escalier qui n’existe plus dans les données enregistrées.",label);
+  const x=Number(opening.x),y=Number(opening.y),length=Number(opening.length),width=Number(opening.width);
+  if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001)add("reservation_hors_zone","Réservation incomplète ou située en dehors des dimensions de la zone.",label+" · "+String(zone.zone||"zone"));
+  allOpenings.slice(index+1).filter(other=>String(other.zone.id)===String(zone.id)).forEach(other=>{
+   const ox=Number(other.opening.x),oy=Number(other.opening.y),ol=Number(other.opening.length),ow=Number(other.opening.width);
+   if([x,y,length,width,ox,oy,ol,ow].every(Number.isFinite)&&x<ox+ol&&x+length>ox&&y<oy+ow&&y+width>oy)add("reservations_chevauchantes","Deux réservations se chevauchent dans les dimensions enregistrées ; vérifier leur implantation.",label+" · "+String(other.opening.name||"autre réservation"));
+  });
+ });
+ return {zoneCount:zones.length,stairCount:stairs.length,openingCount:allOpenings.length,crossLevelLinks,issues};
 }
 function albaRendreCoordinationVerticale(items){
  const host=document.getElementById("albaVerticalCoordinationSummary");if(!host)return;
