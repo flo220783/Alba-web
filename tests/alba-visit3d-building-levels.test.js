@@ -17,7 +17,7 @@ const zones=[
 const before=JSON.stringify(zones);
 const levels=context.albaVisit3DPlanLevels(zones);
 assert.equal(levels.length,3);
-assert.deepEqual(levels.map(x=>x.name),["Rez-de-chaussée","Étage 1","Combles"]);
+assert.equal(Array.from(levels,x=>x.name).join("|"),"Rez-de-chaussée|Étage 1|Combles");
 assert.equal(levels[0].count,2);
 assert.equal(levels[0].area,26);
 assert.equal(context.albaVisit3DPlanFilter(zones,"__all__").length,3);
