@@ -2766,7 +2766,21 @@ function albaVisit3DSectionEditSave(selected){
   before={name:target.name,x:target.x,y:target.y,length:target.length,width:target.width};
   after={name:val("albaSectionEditName").trim().slice(0,100),x,y,length,width};
   entityId=String(target.id||"opening-"+selected.sourceOpeningIndex);
+ }else if(selected.kind==="liaison réseau"){
+  zone=items.find(z=>String(z.id)===String(selected.sourceZoneId));target=zone?.liaisonsReseaux?.find(link=>String(link.id||"")===String(selected.sourceLinkId));if(!zone||!target)return;
+  const type=val("albaSectionEditType").trim(),status=val("albaSectionEditStatus").trim(),heightText=val("albaSectionEditHeight"),height=heightText===""?Number(target.hauteur):Number(heightText);
+  if(!["electricite","plomberie","ventilation","chauffage","solaire"].includes(type)){alert("Métier invalide. Utilise electricite, plomberie, ventilation, chauffage ou solaire.");return;}
+  if(!["projet","existant","verifie"].includes(status)){alert("État invalide. Utilise projet, existant ou verifie.");return;}
+  if(!Number.isFinite(height)||height<0){alert("Hauteur invalide.");return;}
+  before={parcours:target.parcours,type:target.type,statut:target.statut,passage:target.passage,passageNote:target.passageNote,note:target.note,hauteur:target.hauteur};
+  after={parcours:val("albaSectionEditName").trim().slice(0,120),type,statut:status,passage:val("albaSectionEditPassage").trim().slice(0,100),passageNote:val("albaSectionEditNote").trim().slice(0,300),hauteur:height};
+  entityId=String(target.id);
  }else return;
+ if(selected.kind==="zone"&&Array.isArray(zone.dalle?.ouvertures)){
+  const length=after.longueur,width=after.largeur;
+  const outside=zone.dalle.ouvertures.some(opening=>Number(opening.x)<0||Number(opening.y)<0||Number(opening.x)+Number(opening.length)>length+.001||Number(opening.y)+Number(opening.width)>width+.001);
+  if(outside){alert("Modification refusée : une réservation existante sortirait des nouvelles dimensions de la zone.");return;}
+ }
  if(!confirm("Confirmer cette modification ? Les anciennes valeurs seront conservées dans l’historique."))return;
  zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
  zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:selected.kind,entityId,at:new Date().toISOString(),before:JSON.parse(JSON.stringify(before)),after:JSON.parse(JSON.stringify(after)),undone:false});
