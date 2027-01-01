@@ -66,4 +66,27 @@ const invalidRoute=context.albaAnalyserReservationsTechniques([{
  reseaux:[{id:"elec",type:"electricite",x1:-1,z1:1.25,x2:5,z2:1.25}]
 }]);
 assert.equal(invalidRoute.issues.filter(issue=>issue.code==="croisement_reseau_reservation_a_examiner").length,0,"invalid route geometry must not be analyzed");
-console.log("ALBA technical reservations register: 19 assertions passed.");
+
+const drawingStart=html.indexOf("function albaReservationCrossTradeConflictIds(items){");
+const drawingEnd=html.indexOf("function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){",drawingStart);
+assert.ok(drawingStart>=0&&drawingEnd>drawingStart,"plan reservation renderer and conflict helper must exist");
+const drawingContext={Array,Number,String,echapper:value=>String(value)};
+vm.createContext(drawingContext);
+vm.runInContext(html.slice(drawingStart,drawingEnd),drawingContext);
+const mapZones=[{id:"zone-1",zone:"Local technique",longueur:5,largeur:4,position:{x:0,y:0},reservationsTechniques:[
+ {id:"water",metier:"Plomberie",designation:"Collecteur EU",x:1,y:1,length:1,width:.6,statut:"À coordonner"},
+ {id:"power",metier:"Électricité",designation:"Chemin de câble",x:1.5,y:1.2,length:1,width:.5,statut:"À coordonner"},
+ {id:"same-trade",metier:"Électricité",designation:"Autre chemin de câble",x:3,y:1,length:.5,width:.5,statut:"À coordonner"}
+]}];
+const conflictIds=drawingContext.albaReservationCrossTradeConflictIds(mapZones);
+assert.ok(conflictIds.has("zone-1::water"));
+assert.ok(conflictIds.has("zone-1::power"));
+assert.ok(!conflictIds.has("zone-1::same-trade"),"same-trade overlap is not classified as cross-trade");
+const planSvg=drawingContext.albaVisit3DPlanReservationShapes(mapZones,10,0,0);
+assert.ok(planSvg.includes("#ef4444"),"cross-trade overlap must be highlighted in red on the 2D plan");
+assert.ok(planSvg.includes("CHEVAUCHEMENT POTENTIEL ENTRE MÉTIERS"));
+assert.ok(planSvg.includes("Collecteur EU"));
+assert.ok(s.includes('potentialCrossTradeOverlap:conflict'),"3D reservation mesh must carry the potential-overlap state");
+assert.ok(s.includes("data.potentialCrossTradeOverlap"),"3D selection must expose the potential-overlap warning");
+assert.ok(s.includes("chevauchement potentiel entre métiers à examiner"),"2D plan legend must explain the red warning");
+console.log("ALBA technical reservations and visual coordination: 27 assertions passed.");
