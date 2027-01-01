@@ -990,6 +990,23 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-test-followup-line span{font-size:11px;color:#c5d9e8;line-height:1.45}
 .alba-test-followup-line em{font-size:9px;color:#a8c6dc;font-style:normal;text-align:right}
 @media(max-width:600px){.alba-test-followup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-test-followup-actions{grid-template-columns:1fr}}
+
+.alba-core-ops{margin-top:16px;padding:16px;border:1px solid #34749a;border-radius:15px;background:linear-gradient(145deg,#102b43,#0a2035)}
+.alba-core-ops-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.alba-core-ops-kicker{font-size:10px;letter-spacing:1.5px;color:#75d8ff;font-weight:850}
+.alba-core-ops h3{margin:5px 0;color:#eaf7ff;font-size:17px}
+.alba-core-ops-intro{font-size:11px;line-height:1.5;color:#a9c5da;margin:6px 0 12px}
+.alba-core-ops-count{font-size:10px;color:#bfe7ff;border:1px solid #326080;border-radius:30px;padding:6px 9px}
+.alba-core-ops-list{display:grid;gap:8px}
+.alba-core-ops-item{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;align-items:start;padding:10px;background:#081d31;border:1px solid #254762;border-radius:11px}
+.alba-core-ops-index{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:#173c58;color:#8fe0ff;font-size:11px;font-weight:850}
+.alba-core-ops-item strong{display:block;color:#e5f2fb;font-size:11px}
+.alba-core-ops-item p{margin:4px 0 0;color:#a9c2d6;font-size:10px;line-height:1.45}
+.alba-core-ops-item small{display:block;margin-top:4px;color:#7294ad;font-size:9px}
+.alba-core-ops-item button{font-size:9px;padding:7px 8px;white-space:nowrap}
+.alba-core-ops-empty{font-size:11px;color:#b3d4e5;background:#0a2439;border-radius:10px;padding:12px;line-height:1.5}
+.alba-core-ops-foot{font-size:9px;color:#86a8bf;line-height:1.5;margin:11px 0 0}
+@media(max-width:600px){.alba-core-ops{padding:13px}.alba-core-ops-item{grid-template-columns:24px minmax(0,1fr)}.alba-core-ops-item button{grid-column:2;justify-self:start}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -3431,6 +3448,28 @@ function albaRendreSuiviOperationnelTest(p){
  return '<div class="alba-test-followup"><div class="alba-test-lab-section-title"><span>03 · SUIVI OPÉRATIONNEL</span><span>DONNÉES DU DOSSIER</span></div><div class="alba-test-followup-grid"><div class="alba-test-followup-card"><b>'+aOpen+'</b><strong>Réserves à traiter</strong><small>'+aReview+' traitement(s) en attente de validation · '+aDone+' validée(s)</small></div><div class="alba-test-followup-card"><b>'+interventions.length+'</b><strong>Interventions</strong><small>'+iTodo+' à planifier · '+iPlanned+' planifiée(s) · '+iReview+' à valider · '+iDone+' validée(s)</small></div><div class="alba-test-followup-card"><b>'+cDone+'</b><strong>Interfaces examinées</strong><small>Sur '+coordination.length+' point(s) de coordination enregistré(s)</small></div></div>'+line+'<div class="alba-test-followup-actions"><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierAnomalies\')">OUVRIR LES RÉSERVES ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierSpaces\')">VOIR LA COORDINATION ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">CONSULTER L’HISTORIQUE ↗</button><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierVisits\')">ACCÉDER AUX VISITES ↗</button></div><p class="alba-test-lab-note">Les compteurs reflètent uniquement les éléments réellement enregistrés dans le dossier. « Réalisée » ou « examinée » ne signifie pas automatiquement conforme : la validation reste attribuée à un responsable identifié.</p></div>';
 }
 
+
+function albaAnalyserCoreOperationnel(p){
+ const actions=[],anomalies=Array.isArray(p.anomalies)?p.anomalies:[],interventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[],coordination=Array.isArray(p.coordination)?p.coordination:[];
+ const points=albaPointsCoordinationProjet(p);
+ const add=(priorite,titre,detail,source,cible)=>actions.push({priorite,titre,detail,source,cible});
+ anomalies.filter(a=>a.statut==="À traiter").forEach(a=>add(1,"Traiter une réserve avant de poursuivre",String(a.texte||"Observation sans description").slice(0,180)+" · Lot : "+(a.lot||"non précisé")+(a.emplacement?" · Zone : "+a.emplacement:""),"Réserve enregistrée","albaDossierAnomalies"));
+ anomalies.filter(a=>a.statut==="Traitée — à valider").forEach(a=>add(2,"Faire examiner le traitement d’une réserve",String(a.texte||"Observation").slice(0,160)+" · Traitement déclaré par "+(a.traiteePar||"intervenant non renseigné")+".","Traitement en attente de validation humaine","albaDossierAnomalies"));
+ interventions.filter(x=>x.statut==="Réalisée — à valider").forEach(x=>add(2,"Faire valider une intervention déclarée réalisée",String(x.titre||"Intervention")+" · Réalisée par "+(x.realiseePar||"personne non renseignée")+".","Planning d’interventions","albaDossierSpaces"));
+ interventions.filter(x=>x.statut==="Planifiée"&&(!x.responsable||!x.datePrevue)).forEach(x=>add(1,"Compléter une intervention planifiée",String(x.titre||"Intervention")+" · Il manque "+[!x.responsable?"un responsable":"",!x.datePrevue?"une date prévue":""].filter(Boolean).join(" et ")+".","Planning d’interventions","albaDossierSpaces"));
+ const coordinationDone=new Set(coordination.filter(x=>x.statut==="Validé par le responsable").map(x=>x.id));
+ points.filter(x=>!coordinationDone.has(x.id)).forEach(x=>add(3,"Examiner une interface entre métiers",x.titre+" · "+x.question,"Matrice de coordination","albaDossierSpaces"));
+ interventions.filter(x=>(x.statut||"À planifier")==="À planifier").forEach(x=>add(3,"Définir le responsable et la date d’une étape",String(x.titre||"Intervention")+" · Étape ajoutée au planning, mais pas encore planifiée.","Planning d’interventions","albaDossierSpaces"));
+ const unique=[];const seen=new Set();for(const a of actions){const k=a.titre+"|"+a.detail;if(!seen.has(k)){seen.add(k);unique.push(a);}}
+ return unique.sort((a,b)=>a.priorite-b.priorite).slice(0,5);
+}
+function albaRendreCoreOperationnelTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const actions=albaAnalyserCoreOperationnel(p),total=actions.length;
+ const items=actions.map((a,i)=>'<article class="alba-core-ops-item"><span class="alba-core-ops-index">'+(i+1)+'</span><div><strong>'+echapper(a.titre)+'</strong><p>'+echapper(a.detail)+'</p><small>Source : '+echapper(a.source)+'</small></div><button type="button" class="secondary" onclick="albaDossierAller(\''+a.cible+'\')">CONSULTER ↗</button></article>').join("");
+ return '<section class="alba-core-ops"><div class="alba-core-ops-head"><div><div class="alba-core-ops-kicker">ALBA CORE · ANALYSE OPÉRATIONNELLE</div><h3>Prochaines actions suggérées</h3></div><span class="alba-core-ops-count">'+total+' suggestion(s) prioritaires</span></div><p class="alba-core-ops-intro">ALBA croise les réserves, les interventions et les interfaces métiers réellement enregistrées dans ce dossier pour faire ressortir les suites utiles.</p>'+(total?'<div class="alba-core-ops-list">'+items+'</div>':'<div class="alba-core-ops-empty">Aucun point de suivi prioritaire détecté dans les données actuellement enregistrées. Cela ne signifie pas que le chantier est exempt de risque : les informations terrain doivent être complétées et examinées.</div>')+'<p class="alba-core-ops-foot">Suggestions fondées sur les données présentes, non sur une inspection automatique du chantier. L’ordre proposé est indicatif : ALBA ne bloque pas les travaux, ne déclare aucune conformité et ne remplace jamais l’analyse du responsable.</p></section>';
+}
+
 function albaTestLabExaminer(id,key){
  const p=projets.find(x=>String(x.id)===String(id));if(!p||String(id)!=="ALBA-TEST-001")return;
  const responsable=prompt("Nom de la personne ayant examiné ce point :");if(!responsable||!responsable.trim())return;
@@ -3470,6 +3509,7 @@ z.innerHTML=`
 ${albaRendreDashboardDossier(p,alertesDossier)}
 ${albaRendreLaboratoireTest(p)}
 ${albaRendreSuiviOperationnelTest(p)}
+${albaRendreCoreOperationnelTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
