@@ -29,9 +29,9 @@ const invalid=[{id:"bad",zone:"Petite pièce",longueur:2,largeur:2,reservationsT
  {id:"dup",metier:"CVC",designation:"Gaine hors zone",x:-1,y:0,length:1,width:1}
 ]}];
 const codes=context.albaAnalyserReservationsTechniques(invalid).issues.map(x=>x.code);
-assert.ok(codehtml.includes("identifiant_absent_ou_duplique"));
-assert.ok(codehtml.includes("geometrie_a_revoir"));
-assert.ok(codehtml.includes("informations_incompletes"));
+assert.ok(codes.includes("identifiant_absent_ou_duplique"));
+assert.ok(codes.includes("geometrie_a_revoir"));
+assert.ok(codes.includes("informations_incompletes"));
 assert.equal(context.albaAnalyserReservationsTechniques([]).reservationCount,0);
 const overlap=context.albaAnalyserReservationsTechniques([{id:"o",zone:"Local technique",longueur:4,largeur:4,reservationsTechniques:[
  {id:"p",metier:"Plomberie",designation:"Collecteur EU",x:1,y:1,length:1,width:.5},
