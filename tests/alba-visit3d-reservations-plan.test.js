@@ -4,8 +4,8 @@ const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
 const start=html.indexOf("function albaReservationCrossTradeConflictIds(items){");
 const end=html.indexOf("function albaVisit3DPlanNetworkLines",start);
-assert.ok(start>=0&&end>start,"2D reservation renderer must exist");
-const context={Array,Number,String,echapper:value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;")};
+assert.ok(start>=0&&end>start,"reservation conflict and 2D renderer helpers must exist");
+const context={Array,Number,String,Set,echapper:value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;")};
 vm.createContext(context);
 vm.runInContext(html.slice(start,end),context);
 const zones=[{zone:"Cuisine",longueur:5,largeur:4,position:{x:2,y:3},reservationsTechniques:[
