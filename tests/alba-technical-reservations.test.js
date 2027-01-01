@@ -28,9 +28,9 @@ const invalid=[{id:"bad",zone:"Petite pièce",longueur:2,largeur:2,reservationsT
  {id:"dup",metier:"CVC",designation:"Gaine hors zone",x:-1,y:0,length:1,width:1}
 ]}];
 const codes=context.albaAnalyserReservationsTechniques(invalid).issues.map(x=>x.code);
-assert.ok(codes.includes("identifiant_absent_ou_duplique"));
-assert.ok(codes.includes("geometrie_a_revoir"));
-assert.ok(codes.includes("informations_incompletes"));
+assert.ok(codehtml.includes("identifiant_absent_ou_duplique"));
+assert.ok(codehtml.includes("geometrie_a_revoir"));
+assert.ok(codehtml.includes("informations_incompletes"));
 assert.equal(context.albaAnalyserReservationsTechniques([]).reservationCount,0);
 const overlap=context.albaAnalyserReservationsTechniques([{id:"o",zone:"Local technique",longueur:4,largeur:4,reservationsTechniques:[
  {id:"p",metier:"Plomberie",designation:"Collecteur EU",x:1,y:1,length:1,width:.5},
@@ -86,7 +86,7 @@ const planSvg=drawingContext.albaVisit3DPlanReservationShapes(mapZones,10,0,0);
 assert.ok(planSvg.includes("#ef4444"),"cross-trade overlap must be highlighted in red on the 2D plan");
 assert.ok(planSvg.includes("CHEVAUCHEMENT POTENTIEL ENTRE MÉTIERS"));
 assert.ok(planSvg.includes("Collecteur EU"));
-assert.ok(s.includes('potentialCrossTradeOverlap:conflict'),"3D reservation mesh must carry the potential-overlap state");
-assert.ok(s.includes("data.potentialCrossTradeOverlap"),"3D selection must expose the potential-overlap warning");
-assert.ok(s.includes("chevauchement potentiel entre métiers à examiner"),"2D plan legend must explain the red warning");
+assert.ok(html.includes('potentialCrossTradeOverlap:conflict'),"3D reservation mesh must carry the potential-overlap state");
+assert.ok(html.includes("data.potentialCrossTradeOverlap"),"3D selection must expose the potential-overlap warning");
+assert.ok(html.includes("chevauchement potentiel entre métiers à examiner"),"2D plan legend must explain the red warning");
 console.log("ALBA technical reservations and visual coordination: 27 assertions passed.");
