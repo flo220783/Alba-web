@@ -4091,13 +4091,27 @@ function albaCostInit(){
 }
 function albaCostProject(){return projets.find(p=>String(p.id)===String(document.getElementById("albaCostProject")?.value));}
 function albaCostMoney(n){return Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});}
+function albaCostVisit3DStatus(line){
+ const ref=String(line?.sourceRef||'');
+ if(!ref.startsWith('visit3d-wall:'))return '';
+ const parts=ref.split(':');if(parts.length!==4)return 'Source VISIT 3D à contrôler';
+ const pid=parts[1],zid=parts[2],wallId=parts[3],all=albaVisit3DLoadAll();
+ const zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ const wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));
+ if(!wall)return 'MÉTRÉ OBSOLÈTE — paroi supprimée du relevé';
+ const metric=window.ALBA_VISIT3D_INTERIOR?.calculateWall(wall);
+ if(!metric||!metric.valid)return 'MÉTRÉ À REVOIR — géométrie de la paroi invalide';
+ const current=Number(metric.netArea.toFixed(2)),stored=Number(Number(line.quantite).toFixed(2));
+ if(Math.abs(current-stored)>0.01)return 'MÉTRÉ À ACTUALISER — relevé '+current.toFixed(2)+' m² / ligne '+stored.toFixed(2)+' m²';
+ return '';
+}
 function albaCostRender(){
  const p=albaCostProject(),host=document.getElementById("albaCostLines");if(!host)return;
  if(!p){host.innerHTML='<div class="empty">Crée ou sélectionne un chantier pour commencer.</div>';["albaCostHT","albaCostTVA","albaCostTTC"].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=albaCostMoney(0);});return;}
  const lines=Array.isArray(p.chiffrage)?p.chiffrage:[];let ht=0,tva=0;
  host.innerHTML=lines.length?lines.map((l,i)=>{
  const qty=Math.max(0,Number(l.quantite)||0),price=Math.max(0,Number(l.prix)||0),loss=l.type==="material"?Math.max(0,Number(l.pertePct)||0):0,billedQty=qty*(1+loss/100),total=billedQty*price,tax=total*Math.max(0,Number(l.tva)||0)/100;ht+=total;tva+=tax;
- return '<div class="visit cost-line"><div class="section-heading"><strong>'+echapper(l.designation)+'</strong><span class="status">'+(l.type==="labor"?"Main-d’œuvre":l.type==="service"?"Prestation":"Fourniture")+'</span></div><p class="muted">'+echapper(l.lot)+' · '+qty.toLocaleString("fr-FR")+' '+echapper(l.unite)+' × '+albaCostMoney(price)+' HT · TVA '+Number(l.tva||0).toLocaleString("fr-FR")+' %</p><div class="cost-line-grid"><label>Quantité<input id="costQty'+i+'" type="number" min="0" step="0.01" value="'+qty+'"></label><label>Prix unitaire HT (€)<input id="costPrice'+i+'" type="number" min="0" step="0.01" value="'+price+'"></label><label>TVA (%)<input id="costVat'+i+'" type="number" min="0" max="100" step="0.1" value="'+(Number(l.tva)||0)+'"></label><label>Perte matière (%)<input id="costLoss'+i+'" type="number" min="0" max="100" step="0.1" value="'+loss+'" '+(l.type==="material"?"":"disabled")+'></label></div><p class="muted">Quantité calculée : '+billedQty.toLocaleString("fr-FR",{maximumFractionDigits:2})+' '+echapper(l.unite)+' · '+(loss>0?"perte matière appliquée":"sans perte ajoutée")+'</p><strong>'+albaCostMoney(total)+' HT</strong><div class="cost-line-actions"><button type="button" class="secondary" onclick="albaCostUpdateLine('+i+')">ENREGISTRER LA LIGNE</button><button type="button" class="secondary" onclick="albaCostRemove('+i+')">RETIRER</button></div><small class="muted">'+echapper(l.source||"Saisie artisan")+(l.fiabilite?" · "+echapper(l.fiabilite):"")+'</small></div>';
+ const stale=albaCostVisit3DStatus(l);return '<div class="visit cost-line"><div class="section-heading"><strong>'+echapper(l.designation)+'</strong><span class="status">'+(l.type==="labor"?"Main-d’œuvre":l.type==="service"?"Prestation":"Fourniture")+'</span></div>'+(stale?'<p class="work-tech-warning">'+echapper(stale)+' · Mets à jour ou retire cette ligne avant chiffrage.</p>':'')+'<p class="muted">'+echapper(l.lot)+' · '+qty.toLocaleString("fr-FR")+' '+echapper(l.unite)+' × '+albaCostMoney(price)+' HT · TVA '+Number(l.tva||0).toLocaleString("fr-FR")+' %</p><div class="cost-line-grid"><label>Quantité<input id="costQty'+i+'" type="number" min="0" step="0.01" value="'+qty+'"></label><label>Prix unitaire HT (€)<input id="costPrice'+i+'" type="number" min="0" step="0.01" value="'+price+'"></label><label>TVA (%)<input id="costVat'+i+'" type="number" min="0" max="100" step="0.1" value="'+(Number(l.tva)||0)+'"></label><label>Perte matière (%)<input id="costLoss'+i+'" type="number" min="0" max="100" step="0.1" value="'+loss+'" '+(l.type==="material"?"":"disabled")+'></label></div><p class="muted">Quantité calculée : '+billedQty.toLocaleString("fr-FR",{maximumFractionDigits:2})+' '+echapper(l.unite)+' · '+(loss>0?"perte matière appliquée":"sans perte ajoutée")+'</p><strong>'+albaCostMoney(total)+' HT</strong><div class="cost-line-actions"><button type="button" class="secondary" onclick="albaCostUpdateLine('+i+')">ENREGISTRER LA LIGNE</button><button type="button" class="secondary" onclick="albaCostRemove('+i+')">RETIRER</button></div><small class="muted">'+echapper(l.source||"Saisie artisan")+(l.fiabilite?" · "+echapper(l.fiabilite):"")+'</small></div>';
  }).join(""):'<div class="empty">Aucune ligne pour ce chantier.</div>';
  document.getElementById("albaCostHT").textContent=albaCostMoney(ht);document.getElementById("albaCostTVA").textContent=albaCostMoney(tva);document.getElementById("albaCostTTC").textContent=albaCostMoney(ht+tva);
 }
