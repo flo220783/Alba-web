@@ -1,0 +1,27 @@
+name: ALBA VISIT 3D tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modules/alba-visit3d-interior.js"
+      - "tests/alba-visit3d-interior.test.js"
+      - ".github/workflows/alba-visit3d-tests.yml"
+  pull_request:
+    paths:
+      - "modules/alba-visit3d-interior.js"
+      - "tests/alba-visit3d-interior.test.js"
+      - ".github/workflows/alba-visit3d-tests.yml"
+
+jobs:
+  interior-metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Exécuter les tests des parois et ouvertures
+        run: node tests/alba-visit3d-interior.test.js
