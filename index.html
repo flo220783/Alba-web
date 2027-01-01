@@ -2743,6 +2743,45 @@ function albaVisit3DSectionEditFormRender(selected){
  document.getElementById("albaSectionEditSave")?.addEventListener("click",()=>albaVisit3DSectionEditSave(selected));
  document.getElementById("albaSectionEditUndo")?.addEventListener("click",()=>albaVisit3DSectionEditUndo(selected));
 }
+function albaVisit3DSectionEditSave(selected){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid],val=id=>document.getElementById(id)?.value??"";
+ if(!Array.isArray(items)){alert("Chantier introuvable.");return;}
+ let zone,target,before,after,entityId;
+ if(selected.kind==="zone"){
+  zone=items.find(z=>String(z.id)===String(selected.id));if(!zone)return;
+  const length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),height=Number(val("albaSectionEditHeight")),altitude=Number(val("albaSectionEditAltitude"));
+  if(![length,width,height,altitude].every(Number.isFinite)||length<=0||width<=0||height<=0){alert("Dimensions invalides : valeurs positives requises et altitude numérique.");return;}
+  before={longueur:zone.longueur,largeur:zone.largeur,hauteur:zone.hauteur,elevationNiveau:zone.elevationNiveau,source:zone.source};
+  after={longueur:length,largeur:width,hauteur:height,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
+  entityId=String(zone.id);
+ }else if(selected.kind==="réservation"){
+  zone=items.find(z=>String(z.id)===String(selected.zoneId));target=zone?.dalle?.ouvertures?.[selected.sourceOpeningIndex];if(!zone||!target)return;
+  const x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth"));
+  if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001){alert("Réservation invalide ou hors des limites de la zone.");return;}
+  before={name:target.name,x:target.x,y:target.y,length:target.length,width:target.width};
+  after={name:val("albaSectionEditName").trim().slice(0,100),x,y,length,width};
+  entityId=String(target.id||"opening-"+selected.sourceOpeningIndex);
+ }else return;
+ if(!confirm("Confirmer cette modification ? Les anciennes valeurs seront conservées dans l’historique."))return;
+ zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
+ zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:selected.kind,entityId,at:new Date().toISOString(),before:JSON.parse(JSON.stringify(before)),after:JSON.parse(JSON.stringify(after)),undone:false});
+ Object.assign(selected.kind==="zone"?zone:target,after);
+ albaVisit3DSaveAll(all);albaVisit3DRefresh();
+ alert("Modification enregistrée avec historique. Vérification humaine sur site requise.");
+}
+function albaVisit3DSectionEditUndo(selected){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid];if(!Array.isArray(items))return;
+ const zid=selected.kind==="zone"?selected.id:selected.zoneId,zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
+ const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
+ const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind);
+ if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
+ let target=zone;if(selected.kind==="réservation")target=zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];
+ if(!target){alert("Élément source introuvable.");return;}
+ if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
+ const current={};Object.keys(entry.after).forEach(key=>current[key]=target[key]);
+ Object.assign(target,entry.before);entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
+ albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Version précédente restaurée.");
+}
 function albaVisit3DSectionRender(items){
  const host=document.getElementById("albaBuildingSection"),summary=document.getElementById("albaBuildingSectionSummary"),input=document.getElementById("albaSectionY");
  if(!host||!input)return;
