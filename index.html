@@ -2774,7 +2774,7 @@ function albaVisit3DSectionEditSave(selected){
   const length=Number(val("albaSectionEditLength")),width=Number(val("albaSectionEditWidth")),height=Number(val("albaSectionEditHeight")),altitude=Number(val("albaSectionEditAltitude"));
   if(![length,width,height,altitude].every(Number.isFinite)||length<=0||width<=0||height<=0){alert("Dimensions invalides : valeurs positives requises et altitude numérique.");return;}
   before={longueur:zone.longueur,largeur:zone.largeur,hauteur:zone.hauteur,elevationNiveau:zone.elevationNiveau,source:zone.source};
-  after={longueur:length,largeur:width,hauteur,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
+  after={longueur:length,largeur:width,hauteur:height,elevationNiveau:altitude,source:val("albaSectionEditSource").trim().slice(0,160)};
   entityId=String(zone.id);
  }else if(selected.kind==="réservation"){
   zone=items.find(z=>String(z.id)===String(selected.zoneId));target=zone?.dalle?.ouvertures?.[selected.sourceOpeningIndex];if(!zone||!target)return;
