@@ -28,7 +28,13 @@ const bad=zones.map(z=>({...z,escaliers:(z.escaliers||[]).map(s=>({...s,openingL
 const badIssues=context.albaAnalyserCoordinationVerticale(bad).issues.map(x=>x.code);
 assert.ok(badIssues.includes("dimensions_tremie"));
 assert.ok(badIssues.includes("tremie_hors_zone"));
+const integrity=zones.map(z=>({...z,dalle:z.dalle?{ouvertures:[{id:"o1",stairId:"stair-deleted",name:"Trémie orpheline",x:1,y:1,length:3.5,width:1.1},{id:"o2",name:"Réservation technique",x:2,y:1.5,length:1,width:1}]}:undefined}));
+const integrityCodes=context.albaAnalyserCoordinationVerticale(integrity).issues.map(x=>x.code);
+assert.ok(integrityCodes.includes("escalier_reference_absente"),"orphaned stair references must be flagged");
+assert.ok(integrityCodes.includes("reservations_chevauchantes"),"overlapping slab reservations must be flagged");
+const outside=zones.map(z=>({...z,dalle:z.dalle?{ouvertures:[{id:"bad",name:"Réservation hors zone",x:4.8,y:3.8,length:1,width:1}]}:undefined}));
+assert.ok(context.albaAnalyserCoordinationVerticale(outside).issues.some(x=>x.code==="reservation_hors_zone"));
 const empty=context.albaAnalyserCoordinationVerticale([]);
 assert.equal(empty.stairCount,0);
 assert.equal(empty.openingCount,0);
-console.log("ALBA vertical coordination audit: 13 assertions passed.");
+console.log("ALBA vertical coordination audit: 16 assertions passed.");
