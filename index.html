@@ -1287,6 +1287,18 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <label for="visit3dElecNote">Détail / réserve</label><input id="visit3dElecNote" maxlength="180" placeholder="Ex. : double prise, finition, support à confirmer">
 <div class="plan-actions"><button type="button" class="secondary" id="visit3dElecAdd">AJOUTER À LA PIÈCE</button></div><div id="visit3dElecList" class="visit"></div></div><label for="visit3dNetworkNote">Détail / support / réserve</label><input id="visit3dNetworkNote" maxlength="180" placeholder="Ex. : goulotte apparente, passage plafond à confirmer">
 <div class="plan-actions"><button type="button" class="secondary" id="visit3dNetworkAdd">AJOUTER CE SEGMENT</button></div><div id="visit3dNetworkDraftList" class="visit"></div>
+<div class="notice" id="visit3dSavedNetworkEditor">
+ <strong>RÉSEAUX DÉJÀ ENREGISTRÉS · MODIFICATION</strong>
+ <p class="muted">Sélectionne une pièce puis un réseau pour le recharger, le modifier ou le supprimer. Les changements sont enregistrés sur cet appareil.</p>
+ <label for="visit3dSavedNetworkSelect">Réseau de la pièce sélectionnée</label>
+ <select id="visit3dSavedNetworkSelect"><option value="">Aucun réseau disponible</option></select>
+ <div class="plan-actions">
+  <button type="button" class="secondary" id="visit3dNetworkLoad">CHARGER POUR MODIFIER</button>
+  <button type="button" class="secondary" id="visit3dNetworkUpdate">ENREGISTRER LA MODIFICATION</button>
+  <button type="button" class="danger" id="visit3dNetworkDelete">SUPPRIMER LE RÉSEAU</button>
+ </div>
+ <p class="muted" id="visit3dNetworkEditStatus">Aucun réseau en cours de modification.</p>
+</div>
 <div class="notice"><strong>RELIER DEUX PIÈCES</strong><p class="muted">Prépare un lien de réseau entre deux zones déjà enregistrées. Les coordonnées sont locales à chaque pièce.</p>
 <label for="visit3dLinkName">Nom du parcours</label><input id="visit3dLinkName" maxlength="80" placeholder="Ex. : Tableau garage → toiture PV"><label for="visit3dLinkFrom">Pièce de départ</label><select id="visit3dLinkFrom"></select>
 <label for="visit3dLinkTo">Pièce d'arrivée</label><select id="visit3dLinkTo"></select>
@@ -3070,6 +3082,7 @@ function albaInteriorWallsRefresh(){
  const old=sel.value;sel.innerHTML=items.length?items.map(z=>'<option value="'+String(z.id)+'">'+echapper(z.zone)+'</option>').join(""):'<option value="">Aucune pièce enregistrée</option>';
  if(items.some(z=>String(z.id)===String(old)))sel.value=old;
  albaInteriorWallsRender();
+ albaVisit3DSavedNetworkRender();
 }
 function albaInteriorWallsRender(){
  const host=document.getElementById("albaInteriorWallSummary"),pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value;
@@ -3222,7 +3235,7 @@ function albaInteriorWallRemove(id){
  try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.removeWall(zone,id);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);}catch(e){alert("Suppression impossible : "+(e.message||"erreur"));}
 }
 document.getElementById("albaInteriorWallAdd")?.addEventListener("click",albaInteriorWallAdd);
-document.getElementById("albaInteriorZone")?.addEventListener("change",albaInteriorWallsRender);
+document.getElementById("albaInteriorZone")?.addEventListener("change",()=>{albaInteriorWallsRender();albaVisit3DSavedNetworkRender();albaVisit3DNetworkEditingIndex=null;});
 
 let albaVisit3DOpeningsDraft=[];
 function albaVisit3DOpeningsRender(){
@@ -3366,6 +3379,59 @@ function albaVisit3DNetworkAdd(){
  albaVisit3DNetworkRenderDraft();
 }
 function albaVisit3DNetworkRemove(index){albaVisit3DNetworkDraft.splice(index,1);albaVisit3DNetworkRenderDraft();}
+let albaVisit3DNetworkEditingIndex=null;
+function albaVisit3DSavedNetworkZone(){
+ const pid=document.getElementById("visit3dProject")?.value,zid=document.getElementById("albaInteriorZone")?.value,all=albaVisit3DLoadAll();
+ return {pid,zid,all,zone:(all[pid]||[]).find(z=>String(z.id)===String(zid))};
+}
+function albaVisit3DSavedNetworkRender(){
+ const select=document.getElementById("visit3dSavedNetworkSelect"),status=document.getElementById("visit3dNetworkEditStatus");if(!select)return;
+ const {zone}=albaVisit3DSavedNetworkZone(),routes=Array.isArray(zone?.reseaux)?zone.reseaux:[];
+ const old=select.value;
+ select.innerHTML=routes.length?routes.map((n,i)=>'<option value="'+i+'">'+echapper(n.type||"Réseau")+" · "+echapper(n.statut||"état non renseigné")+" · "+(Number(n.x1)||0)+","+ (Number(n.z1)||0)+" → "+(Number(n.x2)||0)+","+(Number(n.z2)||0)+" m"+(Array.isArray(n.points)&&n.points.length?" · "+n.points.length+" passage(s)":"")+'</option>').join(""):'<option value="">Aucun réseau enregistré dans cette pièce</option>';
+ if(routes.length&&old!==""&&Number(old)<routes.length)select.value=old;
+ if(status&&albaVisit3DNetworkEditingIndex===null)status.textContent=routes.length+" réseau(x) enregistré(s) dans cette pièce.";
+}
+function albaVisit3DNetworkLoadSaved(){
+ const {zone}=albaVisit3DSavedNetworkZone(),select=document.getElementById("visit3dSavedNetworkSelect"),index=Number(select?.value),net=zone?.reseaux?.[index];
+ if(!net){alert("Sélectionne un réseau enregistré dans une pièce.");return;}
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value??"";};
+ set("visit3dNetworkType",net.type||"electricite");set("visit3dNetworkStatus",net.statut||"a_verifier");
+ set("visit3dNetX1",net.x1);set("visit3dNetZ1",net.z1);set("visit3dNetX2",net.x2);set("visit3dNetZ2",net.z2);set("visit3dNetHeight",net.hauteur??1.2);
+ set("visit3dNetWaypoints",(net.points||[]).map(p=>[p.x,p.z,p.hauteur??net.hauteur??1.2].join(", ")).join(" ; "));
+ set("visit3dNetworkNote",net.note||"");albaVisit3DNetworkEditingIndex=index;
+ const status=document.getElementById("visit3dNetworkEditStatus");if(status)status.textContent="Modification en cours : "+(net.type||"réseau")+" · "+(net.id||"identifiant historique")+". Utilise « Enregistrer la modification » pour remplacer ce tracé.";
+ document.getElementById("visit3dNetworkUpdate").disabled=false;
+}
+function albaVisit3DNetworkUpdateSaved(){
+ const ctx=albaVisit3DSavedNetworkZone(),{pid,zid,all,zone}=ctx,index=albaVisit3DNetworkEditingIndex;
+ if(!zone||!Number.isInteger(index)||!zone.reseaux?.[index]){alert("Charge d'abord un réseau existant à modifier.");return;}
+ const val=id=>document.getElementById(id)?.value??"",num=id=>Number(val(id));
+ const x1=num("visit3dNetX1"),z1=num("visit3dNetZ1"),x2=num("visit3dNetX2"),z2=num("visit3dNetZ2"),hauteur=num("visit3dNetHeight");
+ if(![x1,z1,x2,z2,hauteur].every(Number.isFinite)||Math.min(x1,z1,x2,z2,hauteur)<0){alert("Vérifie les coordonnées et la hauteur du réseau.");return;}
+ if(!(Number(zone.longueur)>0&&Number(zone.largeur)>0)||x1>zone.longueur||x2>zone.longueur||z1>zone.largeur||z2>zone.largeur){alert("Les départs et arrivées doivent rester dans les dimensions enregistrées de la pièce.");return;}
+ const points=albaVisit3DParseWaypoints(val("visit3dNetWaypoints"),Number(zone.longueur),Number(zone.largeur),hauteur);
+ if(points===null){alert("Un point intermédiaire est invalide ou hors des dimensions de la pièce.");return;}
+ const previous=zone.reseaux[index],updated={...previous,type:val("visit3dNetworkType"),statut:val("visit3dNetworkStatus"),x1,z1,x2,z2,hauteur,points,note:val("visit3dNetworkNote").trim().slice(0,180)};
+ try{
+  zone.reseaux[index]=updated;albaVisit3DSaveAll(all);
+  albaVisit3DNetworkEditingIndex=null;albaVisit3DSavedNetworkRender();albaVisit3DLinkRefresh();
+  const status=document.getElementById("visit3dNetworkEditStatus");if(status)status.textContent="Réseau modifié et enregistré sur cet appareil. Le tracé reste à contrôler sur site.";
+  const building=document.getElementById("visit3dBuilding3D");if(building)alba3DConstruire(building,all[pid]);
+  alert("Réseau modifié et enregistré. Vérifie le tracé et les hauteurs sur le chantier.");
+ }catch(e){alert("Modification non enregistrée : "+e.message);}
+}
+function albaVisit3DNetworkDeleteSaved(){
+ const ctx=albaVisit3DSavedNetworkZone(),{pid,all,zone}=ctx,index=albaVisit3DNetworkEditingIndex!==null?albaVisit3DNetworkEditingIndex:Number(document.getElementById("visit3dSavedNetworkSelect")?.value);
+ if(!zone||!Number.isInteger(index)||!zone.reseaux?.[index]){alert("Sélectionne un réseau enregistré.");return;}
+ if(!confirm("Supprimer définitivement ce réseau du relevé de cette pièce ?"))return;
+ try{zone.reseaux.splice(index,1);albaVisit3DSaveAll(all);albaVisit3DNetworkEditingIndex=null;albaVisit3DSavedNetworkRender();const status=document.getElementById("visit3dNetworkEditStatus");if(status)status.textContent="Réseau supprimé du relevé local.";const building=document.getElementById("visit3dBuilding3D");if(building)alba3DConstruire(building,all[pid]);}
+ catch(e){alert("Suppression impossible : "+e.message);}
+}
+document.getElementById("visit3dNetworkLoad")?.addEventListener("click",albaVisit3DNetworkLoadSaved);
+document.getElementById("visit3dNetworkUpdate")?.addEventListener("click",albaVisit3DNetworkUpdateSaved);
+document.getElementById("visit3dNetworkDelete")?.addEventListener("click",albaVisit3DNetworkDeleteSaved);
+
 document.getElementById("visit3dNetworkAdd")?.addEventListener("click",albaVisit3DNetworkAdd);
 albaVisit3DNetworkRenderDraft();
 function albaVisit3DSave(){
