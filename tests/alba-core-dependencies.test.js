@@ -31,4 +31,4 @@ assert.equal(dossier.coordination.length, 1, "analysis must not mutate coordinat
 assert.equal(dossier.planningInterventions.length, 1, "analysis must not mutate planning data");
 const empty = context.albaAnalyserDependancesMultiMetiers({id:"ALBA-TEST-001"});
 assert.equal(empty.every(x=>x.etat==="À examiner"), true);
-console.log("ALBA CORE dependency analysis: 8 assertions passed.");
+console.log("ALBA CORE dependency analysis: 9 assertions passed.");
