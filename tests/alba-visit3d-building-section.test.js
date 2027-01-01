@@ -56,6 +56,16 @@ assert.equal(selectedEquipment.kind,"équipement");
 assert.equal(selectedEquipment.id,"ecs-1");
 assert.equal(selectedEquipment.collection,"equipementsTechniques");
 assert.equal(selectedEquipment.height,1.8);
+const selectedElectrical=context.albaVisit3DSectionSelection(zones,1,"equipment",0);
+assert.equal(selectedElectrical.collection,"equipementsElectriques");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Tableau principal",albaSectionEditTrade:"electricite",albaSectionEditType:"tableau divisionnaire",albaSectionEditStatus:"existant",albaSectionEditX:"1.2",albaSectionEditY:"1",albaSectionEditHeight:"1.5",albaSectionEditQuantity:"1",albaSectionEditSource:"Relevé confirmé"});
+context.albaVisit3DSectionEditSave(selectedElectrical);
+assert.equal(savedData.p1[0].equipementsElectriques[0].designation,"Tableau principal","electrical equipment designation must be persisted");
+assert.equal(savedData.p1[0].equipementsElectriques[0].metier,"electricite","electrical equipment trade must be persisted");
+context.albaVisit3DSectionEditUndo(selectedElectrical);
+assert.equal(savedData.p1[0].equipementsElectriques[0].designation,undefined,"undo must restore legacy electrical equipment without a designation field");
+
 
 assert.equal(cut.wallOpenings[0].name,"Fenêtre atelier");
 assert.equal(cut.wallOpenings[0].base,.9);
@@ -279,4 +289,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section, selection, editing and undo: 96 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 100 assertions passed.");

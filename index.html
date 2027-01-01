@@ -2702,7 +2702,7 @@ function albaVisit3DSectionData(items,cutY){
    if(![ex,ey,eh,quantity].every(Number.isFinite)||ex<0||ey<0||eh<0||ex>length||ey>width||eh>height||quantity<1)return;
    if(Math.abs((py+ey)-plane)>.12)return;
    const electrical=collection.name==="equipementsElectriques",type=String(item.type||item.categorie||"autre"),trade=String(item.metier||(electrical?"electricite":"autre"));
-   equipements.push({id:String(item.id||""),sourceEquipmentId:String(item.id||""),sourceEquipmentIndex,collection:collection.name,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),x:px+ex,localX:ex,localY:ey,y:py+ey,height:eh,elevation:base+eh,type,trade,status:String(item.statut||"a_verifier"),quantity,designation:String(item.designation||({prise:"Prise de courant",interrupteur:"Interrupteur",point_lumineux:"Point lumineux",tableau:"Tableau électrique",radiateur:"Radiateur électrique",vmc:"Commande / bouche VMC",borne:"Borne de recharge",autre:"Autre équipement"}[type]||type)),source:String(item.source||"à confirmer")});
+   equipements.push({id:String(item.id||""),sourceEquipmentId:String(item.id||""),sourceEquipmentIndex,collection:collection.name,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),x:px+ex,localX:ex,localY:ey,y:py+ey,height:eh,elevation:base+eh,type,trade,status:String(item.statut||"a_verifier"),quantity,designation:String(item.designation||item.nom||({prise:"Prise de courant",interrupteur:"Interrupteur",point_lumineux:"Point lumineux",tableau:"Tableau électrique",radiateur:"Radiateur électrique",vmc:"Commande / bouche VMC",borne:"Borne de recharge",autre:"Autre équipement"}[type]||type)),source:String(item.source||"à confirmer")});
   }));
 
   (Array.isArray(zone.parois)?zone.parois:[]).forEach((wall,sourceWallIndex)=>{
@@ -2885,8 +2885,8 @@ function albaVisit3DSectionEditSave(selected){
   if(!zone||!target||!selected.id||!["equipementsElectriques","equipementsTechniques"].includes(collection)){alert("Équipement source introuvable ou sans identifiant stable : modification refusée.");return;}
   const designation=val("albaSectionEditName").trim().slice(0,100),metier=val("albaSectionEditTrade").trim().slice(0,40),type=val("albaSectionEditType").trim().slice(0,60),statut=val("albaSectionEditStatus").trim(),x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),hauteur=Number(val("albaSectionEditHeight")),quantite=Number(val("albaSectionEditQuantity")),source=val("albaSectionEditSource").trim().slice(0,100);
   if(!designation||!metier||!type||!["projet","existant","a_verifier"].includes(statut)||![x,y,hauteur,quantite].every(Number.isFinite)||x<0||y<0||hauteur<0||quantite<1||!Number.isInteger(quantite)||x>Number(zone.longueur)||y>Number(zone.largeur)||hauteur>Number(zone.hauteur)){alert("Équipement invalide : vérifie la désignation, le métier, le type, les coordonnées, la hauteur et la quantité dans les limites de la zone.");return;}
-  before=collection==="equipementsElectriques"?{type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source}:{designation:target.designation,metier:target.metier,type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source};
-  after=collection==="equipementsElectriques"?{type,statut,x,y,hauteur,quantite,source}:{designation,metier,type,statut,x,y,hauteur,quantite,source};
+  before={designation:target.designation,metier:target.metier,type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source};
+  after={designation,metier,type,statut,x,y,hauteur,quantite,source};
   entityId=String(target.id);
  }else if(selected.kind==="ouverture de paroi"){
   zone=items.find(z=>String(z.id)===String(selected.zoneId));
