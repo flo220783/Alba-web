@@ -952,7 +952,31 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 
 #albaOpeningLibraryPanel{margin:12px 0}
 #albaOpeningLibraryPanel small{line-height:1.45}
-.alba-envelope-panel{margin:14px 0}.alba-envelope-panel input,.alba-envelope-panel select{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}.alba-envelope-panel .form-grid{margin-top:10px}.alba-electric-panel{margin:14px 0}.alba-electric-panel input,.alba-electric-panel select{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}.alba-electric-panel .form-grid{margin-top:10px}</style>
+.alba-envelope-panel{margin:14px 0}.alba-envelope-panel input,.alba-envelope-panel select{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}.alba-envelope-panel .form-grid{margin-top:10px}.alba-electric-panel{margin:14px 0}.alba-electric-panel input,.alba-electric-panel select{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}.alba-electric-panel .form-grid{margin-top:10px}
+/* ALBA TEST LAB — tableau de bord multi-lots */
+.alba-test-lab{margin:18px 0;padding:18px;border:1px solid #34749a;border-radius:18px;background:linear-gradient(145deg,#102f4b,#0a2037);box-shadow:0 12px 30px #020b1640}
+.alba-test-lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.alba-test-lab-head h3{font-size:19px;margin:4px 0 6px;color:#eaf7ff}
+.alba-test-lab-kicker{font-size:10px;letter-spacing:1.6px;color:#75d8ff;font-weight:850}
+.alba-test-lab-flag{border:1px solid #936f3d;background:#493719;color:#ffe0a6;border-radius:30px;padding:6px 10px;font-size:10px;font-weight:800;letter-spacing:.7px}
+.alba-test-lab-intro{font-size:12px;line-height:1.6;color:#b1c9dc;margin:7px 0 14px}
+.alba-test-lab-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.alba-test-lab-metric{background:#071b2e;border:1px solid #244664;border-radius:12px;padding:11px}
+.alba-test-lab-metric b{display:block;font-size:22px;color:#f0f8ff}
+.alba-test-lab-metric small{display:block;color:#9bb4ca;font-size:10px;line-height:1.35;margin-top:3px}
+.alba-test-lab-section{margin-top:19px}
+.alba-test-lab-section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px;color:#75d8ff;font-size:11px;font-weight:850;letter-spacing:1px}
+.alba-test-lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.alba-test-lab-item{background:#091f35;border:1px solid #244664;border-radius:12px;padding:13px;min-width:0}
+.alba-test-lab-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.alba-test-lab-item strong{font-size:13px;color:#eaf3ff}
+.alba-test-lab-item p{font-size:11px;color:#a9c5da;line-height:1.55;margin:8px 0}
+.alba-test-lab-state{font-size:9px;white-space:nowrap;border:1px solid #805f35;color:#ffdda0;background:#3e301d;border-radius:20px;padding:4px 7px}
+.alba-test-lab-state.done{border-color:#277b67;color:#a6f1d5;background:#103d36}
+.alba-test-lab-item button{width:100%;margin-top:4px}
+.alba-test-lab-note{font-size:10px;color:#91aec6;line-height:1.5;margin:12px 0 0}
+@media(max-width:600px){.alba-test-lab{padding:14px}.alba-test-lab-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alba-test-lab-grid{grid-template-columns:1fr}.alba-test-lab-item{padding:12px}}
+</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -3351,6 +3375,40 @@ function albaRendreDashboardDossier(p,alertes){
  const reserves=(p.anomalies||[]).filter(a=>a.statut==="À traiter").length,derniere=(p.journal||[]).slice(-1)[0];
  return '<section class="alba-live-dashboard"><div class="alba-live-head"><div><span class="hero-kicker">VOTRE CHANTIER EN UN COUP D’ŒIL</span><h3>Où en est le dossier ?</h3><p class="muted">Touchez une étape pour accéder directement à l’outil.</p></div><span class="alba-live-counter">'+nb+'/4<small>repères avec données</small></span></div><div class="alba-live-progress"><div><span style="width:'+pct+'%"></span></div><small>'+pct+' % des quatre repères contiennent des éléments ou une confirmation manuelle. Ce n’est pas un taux d’avancement des travaux.</small></div><div class="alba-live-stages">'+etapes.map((x,i)=>{const confirmed=valide.includes(x.id),present=x.ok,action= x.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+x.run+'")';return '<button type="button" class="alba-live-stage '+(confirmed||present?'is-present':'')+'" onclick="'+action+'"><span>'+(confirmed?'✓':present?'•':String(i+1).padStart(2,'0'))+'</span><div><b>'+x.nom+'</b><small>'+x.detail+'</small><em>'+(confirmed?'Confirmé par l’équipe':present?'Éléments présents · à vérifier':'À préparer')+'</em></div><i aria-hidden="true">›</i></button>';}).join('')+'</div><div class="alba-live-metrics"><div><b>'+prepDone.length+'/'+prep.length+'</b><small>Points de préparation examinés</small></div><div><b>'+reserves+'</b><small>Réserves à traiter</small></div><div><b>'+alertes.length+'</b><small>Suggestions ALBA SMART</small></div></div><div class="alba-live-foot"><span><b>DERNIÈRE ACTIVITÉ</b><small>'+(derniere?echapper(derniere.action)+' · '+echapper(derniere.date):'Aucun événement enregistré')+'</small></span><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">VOIR L’HISTORIQUE ↗</button></div><p class="alba-live-note">Les indicateurs reflètent les données enregistrées. Ils ne constituent ni un contrôle réglementaire, ni une validation technique, ni une mesure réelle d’avancement des travaux.</p></section>';
 }
+
+function albaRendreLaboratoireTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const lots=[
+  {id:"lot-couverture",name:"Couverture & étanchéité",tag:"ENVELOPPE",detail:"Scénario fictif : relever le type de couverture, son état apparent, les zones fragiles, les accès et les réserves avant toute intervention."},
+  {id:"lot-structure",name:"Charpente & structure",tag:"SUPPORT",detail:"Scénario fictif : identifier les supports, les éléments porteurs et les vérifications nécessaires. Aucune capacité mécanique n’est présumée."},
+  {id:"lot-pv",name:"Photovoltaïque",tag:"ÉNERGIE",detail:"Scénario fictif : comparer implantation, modules, architecture électrique et maintenance après collecte des données terrain."},
+  {id:"lot-electricite",name:"Électricité",tag:"RACCORDEMENT",detail:"Scénario fictif : étudier tableau, protections, cheminements AC/DC et interfaces. Aucun dimensionnement ni conformité n’est défini."},
+  {id:"lot-second-oeuvre",name:"Second œuvre & finitions",tag:"COACTIVITÉ",detail:"Scénario fictif : repérer les passages de réseaux, réservations, doublages et finitions à coordonner avec les autres métiers."}
+ ];
+ const interfaces=[
+  {id:"if-couv-pv",name:"Couverture ↔ Photovoltaïque",detail:"État du support, zones d’implantation, étanchéité, fixations et conditions d’intervention à examiner ensemble."},
+  {id:"if-structure-pv",name:"Structure ↔ Photovoltaïque",detail:"Nature des supports, charges et justificatifs structurels à obtenir avant de retenir une solution."},
+  {id:"if-pv-elec",name:"Photovoltaïque ↔ Électricité",detail:"Architecture AC/DC, emplacement des équipements, protections et cheminements à étudier avec les données réelles."},
+  {id:"if-elec-finitions",name:"Électricité ↔ Second œuvre",detail:"Réservations, traversées, goulottes, accès de maintenance et fermeture des parois à coordonner."}
+ ];
+ const suivi=p.laboratoireSuivi&&typeof p.laboratoireSuivi==="object"?p.laboratoireSuivi:{};
+ const all=[...lots.map(x=>"lot:"+x.id),...interfaces.map(x=>"interface:"+x.id)];
+ const examined=all.filter(k=>suivi[k]&&suivi[k].statut==="Examiné").length;
+ const countOpen=all.length-examined;
+ const renderItem=(x,type)=>{const key=type+":"+x.id,v=suivi[key],done=!!(v&&v.statut==="Examiné");return '<article class="alba-test-lab-item"><div class="alba-test-lab-item-top"><strong>'+echapper(x.name)+'</strong><span class="alba-test-lab-state '+(done?'done':'')+'">'+(done?'EXAMINÉ':'À EXAMINER')+'</span></div><p>'+echapper(x.detail)+'</p>'+(done?'<p class="muted">Pris en compte par '+echapper(v.responsable||"Responsable non renseigné")+' · '+echapper(v.date||"")+(v.note?"<br>Note : "+echapper(v.note):"")+'</p>':'<button type="button" class="secondary" onclick="albaTestLabExaminer('+albaInlineId(p.id)+',\''+key+'\')">MARQUER COMME EXAMINÉ</button>')+'</article>';};
+ return '<section class="alba-test-lab"><div class="alba-test-lab-head"><div><div class="alba-test-lab-kicker">LABORATOIRE ALBA · PILOTAGE MULTI-MÉTIERS</div><h3>Tableau de bord du chantier</h3></div><span class="alba-test-lab-flag">DONNÉES 100 % FICTIVES</span></div><p class="alba-test-lab-intro">Cette vue rassemble les lots et leurs interfaces pour éprouver le pilotage global d’un chantier. Les éléments ci-dessous sont des scénarios de démonstration, pas des constats terrain ni des prescriptions de travaux.</p><div class="alba-test-lab-metrics"><div class="alba-test-lab-metric"><b>'+lots.length+'</b><small>Lots représentés</small></div><div class="alba-test-lab-metric"><b>'+interfaces.length+'</b><small>Interfaces à coordonner</small></div><div class="alba-test-lab-metric"><b>'+examined+'</b><small>Points examinés par l’équipe</small></div><div class="alba-test-lab-metric"><b>'+countOpen+'</b><small>Points restant à examiner</small></div></div><div class="alba-test-lab-section"><div class="alba-test-lab-section-title"><span>01 · SUIVI DES LOTS</span><span>'+lots.length+' LOTS</span></div><div class="alba-test-lab-grid">'+lots.map(x=>renderItem(x,"lot")).join("")+'</div></div><div class="alba-test-lab-section"><div class="alba-test-lab-section-title"><span>02 · INTERFACES & DÉPENDANCES</span><span>'+interfaces.length+' POINTS</span></div><div class="alba-test-lab-grid">'+interfaces.map(x=>renderItem(x,"interface")).join("")+'</div></div><p class="alba-test-lab-note">« Examiné » signifie uniquement que le responsable a pris connaissance du point. Cela ne vaut ni validation technique, ni contrôle réglementaire, ni autorisation d’exécuter. Les décisions et validations restent humaines.</p></section>';
+}
+function albaTestLabExaminer(id,key){
+ const p=projets.find(x=>String(x.id)===String(id));if(!p||String(id)!=="ALBA-TEST-001")return;
+ const responsable=prompt("Nom de la personne ayant examiné ce point :");if(!responsable||!responsable.trim())return;
+ const note=prompt("Observation ou suite à donner (facultatif) :")||"";
+ if(!confirm("Confirmer uniquement la prise en compte de ce point ? Cela ne constitue pas une validation technique."))return;
+ if(!p.laboratoireSuivi||typeof p.laboratoireSuivi!=="object")p.laboratoireSuivi={};
+ p.laboratoireSuivi[key]={statut:"Examiné",responsable:responsable.trim(),date:new Date().toLocaleString("fr-FR"),note:note.trim()};
+ albaJournaliser(p,"Point du laboratoire pris en compte : "+key,"suivi laboratoire",responsable.trim());
+ if(sauvegarder())voir(id);
+}
+
 function albaInlineId(id){
  if(typeof id==="number"&&Number.isFinite(id))return String(id);
  return "'"+String(id??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
@@ -3377,6 +3435,7 @@ z.innerHTML=`
 <a href="#espace-documents" onclick="albaPreparerProjet(${albaInlineId(p.id)},'documents')"><span class="quick-icon">▤</span><strong>Documents</strong><small>Dossier et pièces techniques</small></a>
 </div>
 ${albaRendreDashboardDossier(p,alertesDossier)}
+${albaRendreLaboratoireTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
