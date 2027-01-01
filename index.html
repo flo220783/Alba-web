@@ -1272,7 +1272,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div class="notice"><strong>RÉSEAU TECHNIQUE — PREMIER REPÉRAGE 3D</strong><p class="muted">Décris un tracé indicatif dans cette zone. Les coordonnées sont locales à la pièce, en mètres, depuis son angle d'origine.</p>
 <label for="visit3dNetworkType">Réseau</label><select id="visit3dNetworkType"><option value="electricite">Électricité</option><option value="plomberie">Plomberie</option><option value="ventilation">Ventilation</option><option value="chauffage">Chauffage / climatisation</option><option value="solaire">Solaire</option></select>
 <label for="visit3dNetworkStatus">État du réseau</label><select id="visit3dNetworkStatus"><option value="projet">Projeté</option><option value="existant">Existant</option><option value="verifie">Vérifié sur chantier</option></select>
-<div class="form-grid"><div><label for="visit3dNetX1">Départ X (m)</label><input id="visit3dNetX1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetZ1">Départ Y (m)</label><input id="visit3dNetZ1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetX2">Arrivée X (m)</label><input id="visit3dNetX2" type="number" min="0" step="0.1" placeholder="Ex. 3"></div><div><label for="visit3dNetZ2">Arrivée Y (m)</label><input id="visit3dNetZ2" type="number" min="0" step="0.1" placeholder="Ex. 2"></div><div><label for="visit3dNetHeight">Hauteur (m)</label><input id="visit3dNetHeight" type="number" min="0" step="0.1" placeholder="Ex. 2.4"></div></div>
+<div class="form-grid"><div><label for="visit3dNetX1">Départ X (m)</label><input id="visit3dNetX1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetZ1">Départ Y (m)</label><input id="visit3dNetZ1" type="number" min="0" step="0.1" placeholder="0"></div><div><label for="visit3dNetX2">Arrivée X (m)</label><input id="visit3dNetX2" type="number" min="0" step="0.1" placeholder="Ex. 3"></div><div><label for="visit3dNetZ2">Arrivée Y (m)</label><input id="visit3dNetZ2" type="number" min="0" step="0.1" placeholder="Ex. 2"></div><div><label for="visit3dNetHeight">Hauteur de base (m)</label><input id="visit3dNetHeight" type="number" min="0" step="0.1" placeholder="Ex. 2.4"></div></div><label for="visit3dNetWaypoints">Points intermédiaires (facultatif)</label><textarea id="visit3dNetWaypoints" rows="2" placeholder="X, Y, hauteur ; X, Y, hauteur"></textarea><p class="muted" style="font-size:12px">Coordonnées locales à la pièce, en mètres. Exemple : 1, 0.5, 2.4 ; 2, 1, 2.2. Laisse vide pour un tracé direct.</p>
 <div class="notice alba-electric-panel"><strong>ÉQUIPEMENTS ÉLECTRIQUES · REPÉRAGE DANS LA PIÈCE</strong><p class="muted">Ajoute les appareils et appareillages connus. Leur position est indicative et doit être relevée ou vérifiée sur place. Ce module ne dimensionne pas les circuits.</p>
 <div class="form-grid">
 <div><label for="visit3dElecType">Équipement</label><select id="visit3dElecType"><option value="prise">Prise de courant</option><option value="interrupteur">Interrupteur</option><option value="point_lumineux">Point lumineux</option><option value="tableau">Tableau électrique</option><option value="radiateur">Radiateur électrique</option><option value="vmc">Commande / bouche VMC</option><option value="borne">Borne de recharge</option><option value="autre">Autre équipement</option></select></div>
@@ -2375,10 +2375,11 @@ function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){
  const paths=[];
  valid.forEach(zone=>{
   (Array.isArray(zone.reseaux)?zone.reseaux:[]).forEach(net=>{
-   const x1=Number(net.x1),y1=Number(net.z1),x2=Number(net.x2),y2=Number(net.z2);
-   if(!inside(zone,x1,y1)||!inside(zone,x2,y2))return;
-   const a=xy(zone,x1,y1),b=xy(zone,x2,y2),color=colors[net.type]||"#ffffff",verified=net.statut==="verifie",dash=net.statut==="projet"?' stroke-dasharray="5 4"':"";
-   paths.push('<g><title>'+echapper((net.type||"Réseau")+" · "+(net.statut||"état non renseigné")+" · "+zone.zone)+'</title><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="'+(verified?3.5:2.5)+'" stroke-linecap="round"'+dash+' opacity=".98"/><circle cx="'+a.x+'" cy="'+a.y+'" r="2.8" fill="'+color+'" stroke="#101820" stroke-width="1"/><circle cx="'+b.x+'" cy="'+b.y+'" r="2.8" fill="'+color+'" stroke="#101820" stroke-width="1"/></g>');
+   const coords=albaVisit3DNetworkCoordinates(zone,net);if(coords.length<2)return;
+   const mapped=coords.map(p=>xy(zone,p.x,p.z)),color=colors[net.type]||"#ffffff",verified=net.statut==="verifie",dash=net.statut==="projet"?' stroke-dasharray="5 4"':"";
+   const segments=mapped.slice(1).map((b,i)=>'<line x1="'+mapped[i].x+'" y1="'+mapped[i].y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="'+(verified?3.5:2.5)+'" stroke-linecap="round"'+dash+' opacity=".98"/>').join("");
+   const dots=mapped.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="2.8" fill="'+color+'" stroke="#101820" stroke-width="1"/>').join("");
+   paths.push('<g><title>'+echapper((net.type||"Réseau")+" · "+(net.statut||"état non renseigné")+" · "+zone.zone+" · "+Math.max(0,mapped.length-2)+" point(s) intermédiaire(s)")+'</title>'+segments+dots+'</g>');
   });
   (Array.isArray(zone.liaisonsReseaux)?zone.liaisonsReseaux:[]).forEach(link=>{
    const target=byId.get(String(link.destinationId));
@@ -2804,12 +2805,12 @@ function alba3DConstruire(host,items){
   const networkColors={electricite:0xff4545,plomberie:0x268cff,ventilation:0x32b878,chauffage:0xff9d32,solaire:0xffd447};
   valid.forEach(v=>{
    (Array.isArray(v.reseaux)?v.reseaux:[]).forEach(net=>{
-    const x=Number(v.position?.x)||0,z=Number(v.position?.y)||0,l=Number(v.longueur),w=Number(v.largeur),h=Number(v.hauteur);
-    const x1=Math.max(0,Math.min(l,Number(net.x1)||0)),z1=Math.max(0,Math.min(w,Number(net.z1)||0)),x2=Math.max(0,Math.min(l,Number(net.x2)||0)),z2=Math.max(0,Math.min(w,Number(net.z2)||0)),y=Math.max(.1,Math.min(h,Number(net.hauteur)||1.2));
-    const points=[new THREE.Vector3(x1-cx,(Number(v.elevationNiveau)||0)+y,z1-cz),new THREE.Vector3(x2-cx,(Number(v.elevationNiveau)||0)+y,z2-cz)];
-    const color=networkColors[net.type]||0xffffff,material=new THREE.LineBasicMaterial({color,linewidth:3});
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material);networkGroup.add(line);
-    const dot=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color}));dot.position.copy(points[0]);networkGroup.add(dot);
+    const coords=albaVisit3DNetworkCoordinates(v,net);if(coords.length<2)return;
+    const originX=Number(v.position?.x)||0,originZ=Number(v.position?.y)||0,baseY=Number(v.elevationNiveau)||0,h=Number(v.hauteur);
+    const points=coords.map(p=>new THREE.Vector3(p.x+originX-cx,baseY+Math.max(0,Math.min(h,p.hauteur)),p.z+originZ-cz));
+    const color=networkColors[net.type]||0xffffff,planned=net.statut==="projet",material=planned?new THREE.LineDashedMaterial({color,dashSize:.18,gapSize:.12}):new THREE.LineBasicMaterial({color});
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material);if(planned)line.computeLineDistances();networkGroup.add(line);
+    points.forEach(point=>{const dot=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshBasicMaterial({color}));dot.position.copy(point);networkGroup.add(dot);});
    });
   });
   const electricalEquipmentGroup=new THREE.Group();scene.add(electricalEquipmentGroup);
@@ -3328,6 +3329,25 @@ function albaVisit3DEquipmentRemove(index){albaVisit3DEquipmentDraft.splice(inde
 document.getElementById("visit3dElecAdd")?.addEventListener("click",albaVisit3DEquipmentAdd);
 albaVisit3DEquipmentRender();
 let albaVisit3DNetworkDraft=[];
+function albaVisit3DParseWaypoints(raw,longueur,largeur,defaultHeight){
+ const text=String(raw||"").trim();if(!text)return [];
+ const maxX=Number(longueur),maxZ=Number(largeur),baseHeight=Number(defaultHeight),parsed=[];
+ for(const entry of text.split(";")){
+  const values=entry.split(",").map(v=>v.trim());
+  if(values.length<2||values.length>3)return null;
+  const x=Number(values[0]),z=Number(values[1]),hauteur=values.length===3?Number(values[2]):baseHeight;
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(hauteur)||x<0||z<0||hauteur<0)return null;
+  if((Number.isFinite(maxX)&&maxX>0&&x>maxX)||(Number.isFinite(maxZ)&&maxZ>0&&z>maxZ))return null;
+  parsed.push({x,z,hauteur});
+ }
+ return parsed;
+}
+function albaVisit3DNetworkCoordinates(zone,net){
+ const l=Number(zone.longueur),w=Number(zone.largeur),base=Number(net.hauteur)||1.2;
+ const coords=[{x:Number(net.x1),z:Number(net.z1),hauteur:base},...(Array.isArray(net.points)?net.points:[]).map(p=>({x:Number(p.x),z:Number(p.z),hauteur:Number(p.hauteur)||base})),{x:Number(net.x2),z:Number(net.z2),hauteur:base}];
+ if(coords.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.hauteur)||p.x<0||p.z<0||p.x>l||p.z>w||p.hauteur<0))return [];
+ return coords;
+}
 function albaVisit3DNetworkRenderDraft(){
  const host=document.getElementById("visit3dNetworkDraftList");if(!host)return;
  const names={electricite:"Électricité",plomberie:"Plomberie",ventilation:"Ventilation",chauffage:"Chauffage / climatisation",solaire:"Solaire"};
@@ -3338,7 +3358,8 @@ function albaVisit3DNetworkAdd(){
  const x1=Number(val("visit3dNetX1"))||0,z1=Number(val("visit3dNetZ1"))||0,x2=Number(val("visit3dNetX2")),z2=Number(val("visit3dNetZ2")),hauteur=Number(val("visit3dNetHeight"))||1.2;
  if(val("visit3dNetX2")===""||val("visit3dNetZ2")===""||!Number.isFinite(x2)||!Number.isFinite(z2)||x2<0||z2<0){alert("Renseigne un point d'arrivée X et Y valide.");return;}
  if(x1<0||z1<0){alert("Le point de départ ne peut pas être négatif.");return;}
- albaVisit3DNetworkDraft.push({id:"net-"+Date.now()+"-"+albaVisit3DNetworkDraft.length,type:val("visit3dNetworkType"),statut:val("visit3dNetworkStatus"),x1,z1,x2,z2,hauteur,note:val("visit3dNetworkNote").trim()});
+ const points=albaVisit3DParseWaypoints(val("visit3dNetWaypoints"),Number(val("visit3dLength")),Number(val("visit3dWidth")),hauteur);if(points===null){alert("Vérifie les points intermédiaires : X, Y et hauteur doivent être numériques et rester dans la pièce.");return;}
+ albaVisit3DNetworkDraft.push({id:"net-"+Date.now()+"-"+albaVisit3DNetworkDraft.length,type:val("visit3dNetworkType"),statut:val("visit3dNetworkStatus"),x1,z1,x2,z2,hauteur,points,note:val("visit3dNetworkNote").trim()});
  albaVisit3DNetworkRenderDraft();
 }
 function albaVisit3DNetworkRemove(index){albaVisit3DNetworkDraft.splice(index,1);albaVisit3DNetworkRenderDraft();}
