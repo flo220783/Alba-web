@@ -133,7 +133,9 @@
       openingsArea = 0;
     }
     const valid = warnings.length === 0;
-    const netArea = Math.max(0, grossArea - openingsArea);
+    // Une paroi invalide conserve sa surface brute à titre informatif,
+    // mais ne publie aucune surface nette exploitable pour le chiffrage.
+    const netArea = valid ? Math.max(0, grossArea - openingsArea) : 0;
     return {
       wallId: w.id, type: w.type, grossArea, openingsArea, netArea,
       volume: w.length * w.height * w.thickness,
