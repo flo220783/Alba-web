@@ -10,6 +10,7 @@ on:
       - "tests/alba-visit3d-interior-adapter.test.js"
       - "index.html"
       - "tests/alba-index-syntax.test.js"
+      - "tests/alba-core-dependencies.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -35,5 +36,7 @@ jobs:
         run: node tests/alba-visit3d-interior.test.js
       - name: Exécuter les tests de persistance des parois
         run: node tests/alba-visit3d-interior-adapter.test.js
+      - name: Tester l’analyse des dépendances multi-métiers
+        run: node tests/alba-core-dependencies.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
