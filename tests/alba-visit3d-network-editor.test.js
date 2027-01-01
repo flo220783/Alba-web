@@ -26,7 +26,7 @@ const context={
 };
 vm.createContext(context);
 vm.runInContext(html.slice(start,end),context);
-context.albaVisit3DNetworkEditingIndex=0;
+vm.runInContext("albaVisit3DNetworkEditingIndex=0",context);
 context.albaVisit3DNetworkUpdateSaved();
 assert.equal(saves,1,"valid edit is saved once");
 assert.equal(zone.reseaux[0].type,"electricite");
