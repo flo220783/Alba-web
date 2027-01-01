@@ -131,7 +131,7 @@ const addedSelection=context.albaVisit3DSectionSelection(savedData.p1,1,"equipme
 assert.equal(addedSelection.id,addedEquipment.id);
 context.albaVisit3DSectionEditUndo(addedSelection);
 assert.equal(savedData.p1[0].equipementsTechniques.length,1,"undo of a newly added equipment should remove only that equipment");
-assert.equal(savedData.p1[0].albaSectionHistory[1].undone,true,"equipment addition undo should remain in history");
+assert.equal(savedData.p1[0].albaSectionHistory[0].undone,true,"equipment addition undo should remain in history");
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"zone",99),null);
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"other",0),null);
 assert.equal(selectedZone.sourceZoneIndex,0);
