@@ -15,6 +15,7 @@ const values={
  visit3dNetWaypoints:{value:"1, 1, 2.2 ; 2, 2, 2.1"},visit3dNetworkNote:{value:"Passage plafond"}
 };
 const listeners={};
+Object.values(values).forEach(node=>{node.addEventListener=(event,fn)=>{listeners[event]=fn;};});
 const zone={id:"z1",zone:"Garage",longueur:4,largeur:3,hauteur:2.6,reseaux:[{id:"r1",type:"plomberie",statut:"a_verifier",x1:0,z1:0,x2:3,z2:2,hauteur:1.2,points:[],note:"ancien"}]};
 const all={p1:[zone]};
 let saves=0,alerts=[];
