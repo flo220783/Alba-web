@@ -2456,6 +2456,16 @@ function albaAnalyserReservationsTechniques(items){
   if(!String(reservation.metier||"").trim()||!String(reservation.designation||"").trim())issues.push({code:"informations_incompletes",id,zone:zone.zone||"Zone"});
   if(reservation.statut==="Validé par le responsable")validated++;else pending++;
  });
+ zones.forEach(zone=>{
+  const list=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+   const a=list[i],b=list[j],ax=Number(a.x),ay=Number(a.y),aw=Number(a.length),ah=Number(a.width),bx=Number(b.x),by=Number(b.y),bw=Number(b.length),bh=Number(b.width);
+   if(![ax,ay,aw,ah,bx,by,bw,bh].every(Number.isFinite)||aw<=0||ah<=0||bw<=0||bh<=0)continue;
+   if(ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by&&String(a.metier||"")!==String(b.metier||"")){
+    issues.push({code:"chevauchement_potentiel",zone:zone.zone||"Zone",id:String(a.id||"")+" / "+String(b.id||""),message:"Chevauchement géométrique potentiel entre "+String(a.designation||a.metier||"réservation A")+" ("+String(a.metier||"métier non précisé")+") et "+String(b.designation||b.metier||"réservation B")+" ("+String(b.metier||"métier non précisé")+"). À examiner avec les responsables ; ce n’est pas un conflit confirmé."});
+   }
+  }
+ });
  return {zoneCount:zones.length,reservationCount:reservations.length,validated,pending,issues};
 }
 function albaTechnicalReservationsRender(items){
