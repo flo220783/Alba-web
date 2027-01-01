@@ -187,6 +187,21 @@ const selectedZoneWithOpening=context.albaVisit3DSectionSelection(zones,1,"zone"
 context.albaVisit3DSectionEditSave(selectedZoneWithOpening);
 assert.equal(savedData.p1[1].longueur,5,"zone resize must be rejected when it would exclude a saved opening");
 assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected zone resize must not create history");
+const networkResizeZones=JSON.parse(JSON.stringify(zones));
+networkResizeZones[1].dalle.ouvertures=[];
+assert.ok(context.albaVisit3DZoneResizeConflicts(networkResizeZones,networkResizeZones[0],1.5,4).some(issue=>issue.includes("Départ du réseau")),"source network endpoints must protect a reduced zone");
+assert.ok(context.albaVisit3DZoneResizeConflicts(networkResizeZones,networkResizeZones[1],1.5,4).some(issue=>issue.includes("Arrivée du réseau")),"destination network endpoints must protect a reduced zone");
+savedData={p1:JSON.parse(JSON.stringify(networkResizeZones))};
+const sourceZoneSelection=context.albaVisit3DSectionSelection(networkResizeZones,1,"zone",0);
+Object.assign(inputValues,{albaSectionEditLength:"1.5",albaSectionEditWidth:"4",albaSectionEditHeight:"2.5",albaSectionEditAltitude:"0",albaSectionEditSource:"Réduction test"});
+context.albaVisit3DSectionEditSave(sourceZoneSelection);
+assert.equal(savedData.p1[0].longueur,5,"source zone reduction must be refused when a saved network endpoint falls outside");
+assert.equal(savedData.p1[0].albaSectionHistory,undefined,"refused source reduction must not create history");
+savedData={p1:JSON.parse(JSON.stringify(networkResizeZones))};
+const targetZoneSelection=context.albaVisit3DSectionSelection(networkResizeZones,1,"zone",1);
+context.albaVisit3DSectionEditSave(targetZoneSelection);
+assert.equal(savedData.p1[1].longueur,5,"destination zone reduction must be refused when an incoming network endpoint falls outside");
+assert.equal(savedData.p1[1].albaSectionHistory,undefined,"refused destination reduction must not create history");
 
 
 assert.equal(JSON.stringify(zones),beforeAdditionalLinks,"section generation must not mutate project data");
