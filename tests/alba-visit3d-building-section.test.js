@@ -14,6 +14,7 @@ assert.ok(renderStart>=0&&renderEnd>renderStart,"section renderer must exist");
 const renderSource=html.slice(renderStart,renderEnd);
 assert.ok(renderSource.includes('data-section-kind="zone"'),"zone shapes must be directly selectable");
 assert.ok(renderSource.includes('data-section-kind="opening"'),"opening markers must be directly selectable");
+assert.ok(renderSource.includes('data-section-kind="wall"'),"wall sections must be directly selectable");
 assert.ok(renderSource.includes('data-section-kind="link"'),"network paths must be directly selectable");
 assert.ok(renderSource.includes("querySelectorAll('svg [data-section-kind]')"),"SVG hit targets must receive handlers");
 assert.ok(renderSource.includes("addEventListener('click'"),"direct selection must work by touch/click");
@@ -31,13 +32,25 @@ const context={Array,Number,String,Map,Math,Date,JSON,
 vm.createContext(context);
 vm.runInContext(html.slice(networkStart,networkEnd)+html.slice(sectionStart,sectionEnd),context);
 const zones=[
- {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
+ {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},parois:[{id:"wall-1",name:"Cloison technique",type:"technical",length:3,height:2.2,thickness:.1,material:"Ossature",source:"measured",placement:{axis:"x",start:.5,offset:1,baseHeight:0},openings:[]}],dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
  {id:"etage",zone:"Palier",niveau:"Étage 1",elevationNiveau:2.8,longueur:5,largeur:4,hauteur:2.4,position:{x:0,y:0},dalle:{ouvertures:[{id:"o1",name:"Trémie escalier",x:1,y:.5,length:1.2,width:1.5,stairId:"s1"}]},liaisonsReseaux:[]},
  {id:"garage",zone:"Garage",niveau:"RDC",elevationNiveau:0,longueur:4,largeur:3,hauteur:2.4,position:{x:8,y:5},liaisonsReseaux:[]}
 ];
 let before=JSON.stringify(zones);
 const cut=context.albaVisit3DSectionData(zones,1);
 assert.equal(cut.zones.length,2,"only zones intersecting the selected horizontal cut should be shown");
+assert.equal(cut.walls.length,1,"only positioned walls intersecting the section plane should be shown");
+assert.equal(cut.walls[0].name,"Cloison technique");
+assert.equal(cut.walls[0].x,.5);
+assert.equal(cut.walls[0].length,3);
+assert.equal(cut.walls[0].base,0);
+const selectedWall=context.albaVisit3DSectionSelection(zones,1,"wall",0);
+assert.equal(selectedWall.kind,"paroi");
+assert.equal(selectedWall.id,"wall-1");
+assert.equal(selectedWall.zoneId,"rdc");
+const invalidWallZones=zones.map(z=>z.id==="rdc"?{...z,parois:[{id:"bad-wall",length:3,height:2,thickness:.1}]}:z);
+assert.equal(context.albaVisit3DSectionData(invalidWallZones,1).walls.length,0,"walls without a recorded placement must not be assigned invented geometry");
+
 assert.equal(cut.zones[0].name,"Local technique");
 assert.equal(cut.zones[1].name,"Palier");
 assert.equal(cut.openings.length,1,"slab openings intersecting the cut must be exposed");
@@ -214,4 +227,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section, selection, editing and undo: 63 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 71 assertions passed.");

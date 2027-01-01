@@ -2685,8 +2685,8 @@ function albaVisit3DPlanLevelControls(items){
 }
 function albaVisit3DSectionData(items,cutY){
  const zones=Array.isArray(items)?items:[],plane=Number(cutY);
- if(!Number.isFinite(plane))return {zones:[],openings:[],links:[],cutY:null};
- const visible=[];
+ if(!Number.isFinite(plane))return {zones:[],openings:[],links:[],walls:[],cutY:null};
+ const visible=[],walls=[];
  zones.forEach((zone,sourceZoneIndex)=>{
   const px=Number(zone.position?.x),py=Number(zone.position?.y),length=Number(zone.longueur),width=Number(zone.largeur),base=Number(zone.elevationNiveau),height=Number(zone.hauteur);
   if(![px,py,length,width,base,height].every(Number.isFinite)||length<=0||width<=0||height<=0)return;
@@ -2696,6 +2696,21 @@ function albaVisit3DSectionData(items,cutY){
    return [x,y,span,breadth].every(Number.isFinite)&&x>=0&&y>=0&&span>0&&breadth>0&&x+span<=length+.001&&y+breadth<=width+.001&&plane>=py+y-.001&&plane<=py+y+breadth+.001;
   }).map(({opening,sourceOpeningIndex})=>({id:String(opening.id||""),sourceOpeningIndex,x:px+Number(opening.x),localX:Number(opening.x),localY:Number(opening.y),length:Number(opening.length),width:Number(opening.width),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
   visible.push({id:String(zone.id),sourceZoneIndex,name:String(zone.zone||"Zone"),x:px,length,width,height,base,source:String(zone.source||""),level:String(zone.niveau||"Rez-de-chaussée"),openings});
+  (Array.isArray(zone.parois)?zone.parois:[]).forEach((wall,sourceWallIndex)=>{
+   const p=wall.placement;if(!p||!["x","y"].includes(p.axis))return;
+   const wallLength=Number(wall.length),wallHeight=Number(wall.height),thickness=Number(wall.thickness),start=Number(p.start),offset=Number(p.offset),baseHeight=Number(p.baseHeight||0);
+   if(![wallLength,wallHeight,thickness,start,offset,baseHeight].every(Number.isFinite)||wallLength<=0||wallHeight<=0||thickness<=0||start<0||offset<0||baseHeight<0)return;
+   let x,span;
+   if(p.axis==="x"){
+    const wallY=py+offset;if(plane<wallY-thickness/2-.001||plane>wallY+thickness/2+.001)return;
+    x=px+start;span=wallLength;
+   }else{
+    const wallStart=py+start;if(plane<wallStart-.001||plane>wallStart+wallLength+.001)return;
+    x=px+offset-thickness/2;span=thickness;
+   }
+   if(start+wallLength>(p.axis==="x"?length:width)+.001||offset-thickness/2<-.001||offset+thickness/2>(p.axis==="x"?width:length)+.001||baseHeight+wallHeight>height+.001)return;
+   walls.push({id:String(wall.id||""),sourceWallId:String(wall.id||""),sourceWallIndex,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),name:String(wall.name||"Paroi"),type:String(wall.type||""),material:String(wall.material||""),source:String(wall.source||"to_confirm"),axis:p.axis,x,length:span,base:base+baseHeight,height:wallHeight,thickness});
+  });
  });
  const links=[];
  albaVisit3DVerticalLinkCoordinates(zones).forEach(link=>{
@@ -2705,7 +2720,7 @@ function albaVisit3DSectionData(items,cutY){
   const ratio=Math.max(0,Math.min(1,t));
   links.push({x:a.x+(b.x-a.x)*ratio,y:a.y+(b.y-a.y)*ratio,label:link.label,type:link.type,status:link.status,passage:link.passage,note:link.note,fromLevel:link.fromLevel,toLevel:link.toLevel,heightKnown:link.heightKnown,sourceZoneId:link.sourceZoneId,sourceLinkId:link.sourceLinkId});
  });
- return {zones:visible,openings:visible.flatMap(zone=>zone.openings.map(opening=>({...opening,zoneId:zone.id,zone:zone.name,base:zone.base}))),links,cutY:plane};
+ return {zones:visible,openings:visible.flatMap(zone=>zone.openings.map(opening=>({...opening,zoneId:zone.id,zone:zone.name,base:zone.base}))),links,walls,cutY:plane};
 }
 function albaVisit3DSectionSelection(items,cutY,kind,index){
  const data=albaVisit3DSectionData(items,cutY),i=Number(index);
@@ -2717,6 +2732,10 @@ function albaVisit3DSectionSelection(items,cutY,kind,index){
  if(kind==="opening"){
   const o=data.openings[i];if(!o)return null;
   return {kind:"réservation",title:o.name,zone:o.zone,dimensions:o.length+" × "+o.width+" m",stairId:o.stairId||"Non renseigné",id:o.id,zoneId:o.zoneId,x:o.localX,y:o.localY,length:o.length,width:o.width,sourceOpeningIndex:o.sourceOpeningIndex};
+ }
+ if(kind==="wall"){
+  const w=data.walls[i];if(!w)return null;
+  return {kind:"paroi",title:w.name,type:w.type,zone:w.zone,material:w.material||"Non précisé",source:w.source,id:w.sourceWallId,zoneId:w.zoneId,sourceWallIndex:w.sourceWallIndex,dimensions:w.length+" × "+w.height+" m",épaisseur:w.thickness+" m"};
  }
  if(kind==="link"){
   const l=data.links[i];if(!l)return null;
@@ -2757,6 +2776,9 @@ function albaVisit3DSectionEditFormRender(selected){
   fields='<label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" step="0.01" value="'+selected.height+'"></label><label>Altitude (m)<input id="albaSectionEditAltitude" type="number" step="0.01" value="'+selected.altitudeValue+'"></label><label>Source du relevé<input id="albaSectionEditSource" value="'+echapper(selected.source)+'"></label>';
  }else if(selected.kind==="réservation"){
   fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Position X (m)<input id="albaSectionEditX" type="number" step="0.01" value="'+selected.x+'"></label><label>Position Y (m)<input id="albaSectionEditY" type="number" step="0.01" value="'+selected.y+'"></label><label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label>';
+ }else if(selected.kind==="paroi"){
+  host.innerHTML='<p class="muted">Paroi sélectionnée : ouvre son éditeur existant pour modifier sa géométrie et ses ouvertures.</p><button type="button" class="secondary" id="albaSectionEditWall">MODIFIER LA PAROI ET SES OUVERTURES</button>';
+  document.getElementById("albaSectionEditWall")?.addEventListener("click",()=>albaVisit3DSectionOpenWallEditor(selected));return;
  }else if(selected.kind==="liaison réseau"){
   if(!selected.sourceZoneId||!selected.sourceLinkId){host.innerHTML='<p class="muted">Identifiant source manquant : modification désactivée pour éviter de modifier le mauvais réseau.</p>';return;}
   fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Métier<input id="albaSectionEditType" value="'+echapper(selected.type)+'"></label><label>État (projet, existant, verifie)<input id="albaSectionEditStatus" value="'+echapper(selected.status)+'"></label><label>Type de passage<input id="albaSectionEditPassage" value="'+echapper(selected.passage)+'"></label><label>Note / précision<input id="albaSectionEditNote" value="'+echapper(selected.note)+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" min="0" step="0.01" value="'+echapper(String(selected.heightValue))+'"></label>';
@@ -2780,6 +2802,12 @@ function albaVisit3DZoneResizeConflicts(items,zone,newLength,newWidth){
   });
  });
  return issues;
+}
+function albaVisit3DSectionOpenWallEditor(selected){
+ const zoneSelect=document.getElementById("albaInteriorZone");
+ if(zoneSelect)zoneSelect.value=String(selected.zoneId);
+ albaInteriorWallsRender();
+ albaInteriorWallEdit(selected.id);
 }
 function albaVisit3DSectionEditSave(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid],val=id=>document.getElementById(id)?.value??"";
@@ -2860,11 +2888,12 @@ function albaVisit3DSectionRender(items){
   shapes.push('<text x="'+(x+w/2)+'" y="'+(top+31)+'" fill="#a9bfd3" font-size="10" text-anchor="middle" pointer-events="none">'+echapper(zone.level)+'</text>');
   shapes.push('<line x1="'+x+'" y1="'+bottom+'" x2="'+(x+w)+'" y2="'+bottom+'" stroke="#d5e0e9" stroke-width="3"/>');
  });
+ data.walls.forEach((wall,wallIndex)=>{const x=sx(wall.x),w=wall.length*scale,top=sy(wall.base+wall.height),bottom=sy(wall.base);shapes.push('<rect x="'+x+'" y="'+top+'" width="'+Math.max(3,w)+'" height="'+(bottom-top)+'" fill="#b18bd4" fill-opacity=".72" stroke="#e1c4fa" stroke-width="1.5" role="button" tabindex="0" data-section-kind="wall" data-section-index="'+wallIndex+'" aria-label="Sélectionner la paroi '+echapper(wall.name)+'" style="cursor:pointer"/>');shapes.push('<text x="'+(x+Math.max(3,w)/2)+'" y="'+(top+12)+'" fill="#fff" font-size="9" text-anchor="middle" pointer-events="none">'+echapper(wall.name)+'</text>');});
  data.openings.forEach((opening,openingIndex)=>{const x=sx(opening.x),w=opening.length*scale,y=sy(opening.base);shapes.push('<line x1="'+x+'" y1="'+y+'" x2="'+(x+w)+'" y2="'+y+'" stroke="#ffb347" stroke-width="7" role="button" tabindex="0" data-section-kind="opening" data-section-index="'+openingIndex+'" style="cursor:pointer"/><text x="'+(x+w/2)+'" y="'+(y-7)+'" fill="#ffca78" font-size="9" text-anchor="middle" pointer-events="none">'+echapper(opening.name)+'</text>');});
  data.links.forEach((link,linkIndex)=>{const color=palette[link.type]||"#ffffff";if(Number.isFinite(link.x1)){shapes.push('<line x1="'+sx(link.x1)+'" y1="'+sy(link.y1)+'" x2="'+sx(link.x2)+'" y2="'+sy(link.y2)+'" stroke="transparent" stroke-width="18" pointer-events="stroke" role="button" tabindex="0" data-section-kind="link" data-section-index="'+linkIndex+'" aria-label="Sélectionner le réseau '+echapper(link.label)+'" style="cursor:pointer"/>');shapes.push('<line x1="'+sx(link.x1)+'" y1="'+sy(link.y1)+'" x2="'+sx(link.x2)+'" y2="'+sy(link.y2)+'" stroke="'+color+'" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>');}else shapes.push('<circle cx="'+sx(link.x)+'" cy="'+sy(link.y)+'" r="6" fill="'+color+'" stroke="#fff" stroke-width="1.5" role="button" tabindex="0" data-section-kind="link" data-section-index="'+linkIndex+'" style="cursor:pointer"><title>'+echapper(link.label)+' · '+echapper(link.passage)+'</title></circle>');});
  const ticks=[];for(let elevation=Math.ceil(minY*2)/2;elevation<=maxY+.001;elevation+=.5){const y=sy(elevation);ticks.push('<line x1="0" y1="'+y+'" x2="'+width+'" y2="'+y+'" stroke="#456078" stroke-opacity=".35" stroke-dasharray="3 5"/><text x="4" y="'+(y-4)+'" fill="#a9bfd3" font-size="10">'+elevation.toFixed(1)+' m</text>');}
- host.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="Coupe verticale indicative du bâtiment. Les zones, réservations et réseaux sont sélectionnables." style="display:block;width:100%;min-width:420px;height:auto">'+ticks.join("")+shapes.join("")+'</svg><div class="muted" style="font-size:11px;margin-top:6px">Coupe Y = '+data.cutY.toFixed(2)+' m · rectangles : volumes des zones · traits orange : réservations intersectées · pointillés colorés : liaisons réseau traversant le plan. Les liaisons obliques sont représentées à leur intersection géométrique avec le plan, pas comme un cheminement réel.</div>';
- if(summary)summary.textContent=zones.length+" zone(s) coupée(s) · "+data.openings.length+" réservation(s) intersectée(s) · "+data.links.length+" liaison(s) réseau croisant le plan.";
+ host.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="Coupe verticale indicative du bâtiment. Les zones, parois, réservations et réseaux sont sélectionnables." style="display:block;width:100%;min-width:420px;height:auto">'+ticks.join("")+shapes.join("")+'</svg><div class="muted" style="font-size:11px;margin-top:6px">Coupe Y = '+data.cutY.toFixed(2)+' m · rectangles bleus : volumes des zones · rectangles violets : parois intersectées · traits orange : réservations · pointillés colorés : liaisons réseau traversant le plan. Les liaisons obliques sont représentées à leur intersection géométrique avec le plan, pas comme un cheminement réel.</div>';
+ if(summary)summary.textContent=zones.length+" zone(s) coupée(s) · "+data.walls.length+" paroi(s) intersectée(s) · "+data.openings.length+" réservation(s) intersectée(s) · "+data.links.length+" liaison(s) réseau croisant le plan.";
  const chooser=document.getElementById("albaBuildingSectionSelect");
  host.querySelectorAll('svg [data-section-kind]').forEach(element=>{
   const selectElement=()=>albaVisit3DSectionDetailsRender(items,element.getAttribute('data-section-kind'),element.getAttribute('data-section-index'));
@@ -2874,6 +2903,7 @@ function albaVisit3DSectionRender(items){
  if(chooser){
   const options=[];
   data.zones.forEach((zone,index)=>options.push({kind:"zone",index,label:"Zone · "+zone.name+" · "+zone.level}));
+  data.walls.forEach((wall,index)=>options.push({kind:"wall",index,label:"Paroi · "+wall.name+" · "+wall.zone}));
   data.openings.forEach((opening,index)=>options.push({kind:"opening",index,label:"Réservation · "+opening.name+" · "+opening.zone}));
   data.links.forEach((link,index)=>options.push({kind:"link",index,label:"Réseau · "+link.label+" · "+link.status}));
   chooser.innerHTML=options.length?options.map((option,i)=>'<button type="button" class="secondary" data-section-kind="'+option.kind+'" data-section-index="'+option.index+'" style="text-align:left">'+echapper(option.label)+'</button>').join(""):'<p class="muted">Aucun élément sélectionnable dans cette coupe.</p>';
