@@ -2258,12 +2258,38 @@ function albaAnalyserCoordinationVerticale(items){
    if([x,y,length,width,ox,oy,ol,ow].every(Number.isFinite)&&x<ox+ol&&x+length>ox&&y<oy+ow&&y+width>oy)add("reservations_chevauchantes","Deux réservations se chevauchent dans les dimensions enregistrées ; vérifier leur implantation.",label+" · "+String(other.opening.name||"autre réservation"));
   });
  });
- return {zoneCount:zones.length,stairCount:stairs.length,openingCount:allOpenings.length,crossLevelLinks,issues};
+ const zoneById=new Map(zones.map(zone=>[String(zone.id),zone]));
+ let verticalLinksChecked=0,verticalLinksDocumented=0;
+ zones.forEach(source=>{
+  (Array.isArray(source.liaisonsReseaux)?source.liaisonsReseaux:[]).forEach(link=>{
+   const target=zoneById.get(String(link.destinationId));
+   if(!target||String(target.niveau||"Rez-de-chaussée")===String(source.niveau||"Rez-de-chaussée"))return;
+   verticalLinksChecked++;
+   const label=String(link.parcours||link.type||"Liaison inter-niveaux");
+   const fromElevation=Number(source.elevationNiveau),toElevation=Number(target.elevationNiveau);
+   if(!Number.isFinite(fromElevation)||!Number.isFinite(toElevation)){
+    add("liaison_verticale_altitudes_absentes","Les altitudes des deux niveaux ne sont pas toutes renseignées ; le dénivelé ne peut pas être calculé.",label);
+   }else if(Math.abs(toElevation-fromElevation)<.15){
+    add("liaison_verticale_niveaux_incoherents","Les pièces sont nommées sur des niveaux différents mais leurs altitudes enregistrées sont presque identiques ; vérifier les niveaux.",label);
+   }
+   const passage=String(link.passage||"non défini").trim();
+   if(!passage||passage==="non défini"){
+    add("liaison_verticale_passage_a_definir","Le type de traversée entre niveaux n’est pas défini (gaine, trémie, façade, autre).",label);
+   }else if(!String(link.passageNote||"").trim()){
+    add("liaison_verticale_detail_absent","Le passage est indiqué (« "+passage+" »), mais aucun détail de traversée ou d’obstacle n’est enregistré.",label);
+   }else verticalLinksDocumented++;
+   const coords=[link.x1,link.z1,link.x2,link.z2].map(Number);
+   if(coords.some(value=>!Number.isFinite(value))||coords[0]<0||coords[1]<0||coords[2]<0||coords[3]<0||coords[0]>Number(source.longueur)||coords[1]>Number(source.largeur)||coords[2]>Number(target.longueur)||coords[3]>Number(target.largeur)){
+    add("liaison_verticale_coordonnees_a_verifier","Les points de départ ou d’arrivée de la liaison ne sont pas vérifiables dans les dimensions enregistrées des pièces.",label);
+   }
+  });
+ });
+ return {zoneCount:zones.length,stairCount:stairs.length,openingCount:allOpenings.length,crossLevelLinks,verticalLinksChecked,verticalLinksDocumented,issues};
 }
 function albaRendreCoordinationVerticale(items){
  const host=document.getElementById("albaVerticalCoordinationSummary");if(!host)return;
  const audit=albaAnalyserCoordinationVerticale(items);
- host.innerHTML="<strong>COORDINATION VERTICALE · ESCALIERS, TRÉMIES & RÉSEAUX</strong><p>"+audit.stairCount+" escalier(s) · "+audit.openingCount+" réservation(s) de dalle · "+audit.crossLevelLinks+" liaison(s) de réseau entre niveaux · "+audit.issues.length+" point(s) à examiner.</p>"+(audit.issues.length?audit.issues.map(issue=>"<div><strong>"+echapper(issue.stair)+"</strong> · "+echapper(issue.message)+"</div>").join(""):"<p>Aucun point incohérent détecté dans les champs contrôlés.</p>")+"<p class=\"muted\">Analyse indicative des seules données enregistrées. Elle ne confirme ni la faisabilité structurelle, ni le dimensionnement, ni la conformité, ni la nécessité d’une trémie. Vérifier poutres, solives, réseaux existants, hauteurs libres, garde-corps et prescriptions applicables avec les responsables compétents.</p>";
+ host.innerHTML="<strong>COORDINATION VERTICALE · ESCALIERS, TRÉMIES & RÉSEAUX</strong><p>"+audit.stairCount+" escalier(s) · "+audit.openingCount+" réservation(s) de dalle · "+audit.crossLevelLinks+" liaison(s) de réseau entre niveaux · "+audit.verticalLinksDocumented+"/"+audit.verticalLinksChecked+" passage(s) vertical(aux) documenté(s) · "+audit.issues.length+" point(s) à examiner.</p>"+(audit.issues.length?audit.issues.map(issue=>"<div><strong>"+echapper(issue.stair)+"</strong> · "+echapper(issue.message)+"</div>").join(""):"<p>Aucun point incohérent détecté dans les champs contrôlés.</p>")+"<p class=\"muted\">Analyse indicative des seules données enregistrées. Elle ne confirme ni la faisabilité structurelle, ni le dimensionnement, ni la conformité, ni la nécessité d’une trémie. Vérifier poutres, solives, réseaux existants, hauteurs libres, garde-corps et prescriptions applicables avec les responsables compétents.</p>";
 }
 function albaVisit3DLevelsRender(items){
  const host=document.getElementById("visit3dLevelsSummary");if(!host)return;
