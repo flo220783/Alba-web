@@ -11,6 +11,7 @@ on:
       - "index.html"
       - "tests/alba-index-syntax.test.js"
       - "tests/alba-core-dependencies.test.js"
+      - "tests/alba-core-coactivity.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -38,5 +39,7 @@ jobs:
         run: node tests/alba-visit3d-interior-adapter.test.js
       - name: Tester l’analyse des dépendances multi-métiers
         run: node tests/alba-core-dependencies.test.js
+      - name: Tester le repérage de coactivité potentielle
+        run: node tests/alba-core-coactivity.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
