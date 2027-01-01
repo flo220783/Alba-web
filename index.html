@@ -2860,6 +2860,10 @@ function albaPVImplantationApply(){
  p.pvDemo.layout={columns,rows,margin,gap};p.pvDemo.obstacle=obstacle;p.pvDemo.modules=columns*rows*2;p.pvDemo.modulePowerW=albaPVModuleGet(p).powerW;
  if(!sauvegarder())return;albaVisit3DRefresh();alert("Implantation indicative enregistrée. Les modules évitent la zone d’exclusion saisie ; vérification terrain obligatoire.");
 }
+function albaReservation3DMetadata(reservation,zone){
+ const item=reservation&&typeof reservation==="object"?reservation:{},owner=zone&&typeof zone==="object"?zone:{},length=Number(item.length),width=Number(item.width);
+ return {albaType:"technical-reservation",designation:String(item.designation||"Réservation"),trade:String(item.metier||"Métier non précisé"),status:String(item.statut||"À coordonner"),zone:String(owner.zone||"Zone"),type:String(item.type||"Type non précisé"),network:String(item.reseau||"Réseau non précisé"),dimensions:Number.isFinite(length)&&Number.isFinite(width)&&length>0&&width>0?length.toFixed(2)+" × "+width.toFixed(2)+" m":"",source:String(item.source||""),responsible:String(item.responsable||""),note:String(item.note||""),validatedBy:String(item.validePar||""),validatedAt:item.valideLe?new Date(item.valideLe).toLocaleString("fr-FR"):""};
+}
 function alba3DConstruire(host,items){
  if(!host)return;
  if(alba3DState){try{alba3DState.controls?.dispose();alba3DState.observer?.disconnect();alba3DState.renderer?.dispose();cancelAnimationFrame(alba3DState.frame||0);}catch(e){}alba3DState=null;}
