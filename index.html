@@ -2496,6 +2496,16 @@ function albaReservationDelete(zoneId,reservationId){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(zoneId));
  if(!zone)return;zone.reservationsTechniques=(zone.reservationsTechniques||[]).filter(item=>String(item.id)!==String(reservationId));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
 }
+function albaVisit3DPlanReservationShapes(zones,scale,minX,minY){
+ const colors={"Électricité":"#ff5b61","Plomberie":"#35b8e8","Ventilation / CVC":"#a78bfa","Chauffage":"#f59e0b","Photovoltaïque":"#facc15","Structure / maçonnerie":"#f97316","Couverture / étanchéité":"#22c55e","Menuiserie":"#e879f9","Second œuvre":"#cbd5e1","Multi-métiers":"#ffffff"};
+ return (Array.isArray(zones)?zones:[]).flatMap(zone=>(Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[]).map(reservation=>{
+  const x=Number(reservation.x),y=Number(reservation.y),length=Number(reservation.length),width=Number(reservation.width);
+  if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001)return "";
+  const px=35+((Number(zone.position?.x)||0)+x-minX)*scale,py=20+((Number(zone.position?.y)||0)+y-minY)*scale,w=Math.max(2,length*scale),h=Math.max(2,width*scale),status=reservation.statut||"À coordonner",validated=status==="Validé par le responsable",color=colors[reservation.metier]||"#ffffff",dash=validated?"":' stroke-dasharray="4 3"',label=String(reservation.designation||reservation.metier||"Réservation").slice(0,18);
+  const title=echapper(label+" · "+(reservation.metier||"Métier non précisé")+" · "+status+" · "+zone.zone);
+  return '<g><title>'+title+'</title><rect x="'+px+'" y="'+py+'" width="'+w+'" height="'+h+'" fill="'+color+'" fill-opacity="'+(validated?".36":".22")+'" stroke="'+(validated?"#4ade80":color)+'" stroke-width="2"'+dash+'/><text x="'+(px+3)+'" y="'+(py+Math.min(h-2,11))+'" fill="#fff" font-size="8" stroke="#101820" stroke-width=".5" paint-order="stroke">'+echapper(label)+'</text></g>';
+ })).join("");
+}
 function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){
  const valid=Array.isArray(zones)?zones:[];
  const byId=new Map(valid.map(z=>[String(z.id),z]));
@@ -2582,8 +2592,9 @@ function albaVisit3DRefresh(){
   const scale=Math.min(320/Math.max(1,maxX-minX),180/Math.max(1,maxY-minY));
   const shapes=valid.map(v=>{const x=35+((Number(v.position?.x)||0)-minX)*scale,y=20+((Number(v.position?.y)||0)-minY)*scale,w=Number(v.longueur)*scale,h=Number(v.largeur)*scale,holes=(v.dalle?.ouvertures||[]).map(o=>'<rect x="'+(x+Number(o.x)*scale)+'" y="'+(y+Number(o.y)*scale)+'" width="'+(Number(o.length)*scale)+'" height="'+(Number(o.width)*scale)+'" fill="#ffbd59" fill-opacity=".9" stroke="#fff0cf" stroke-width="1.2"/>').join("");return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="#27618a" fill-opacity=".72" stroke="#b8ddf5" stroke-width="1.5"/>'+holes;}).join("");
   const networks=albaVisit3DPlanNetworkLines(valid,scale,minX,minY);
+  const reservations=albaVisit3DPlanReservationShapes(valid,scale,minX,minY);
   const labels=valid.map(v=>{const x=35+((Number(v.position?.x)||0)-minX)*scale,y=20+((Number(v.position?.y)||0)-minY)*scale,w=Number(v.longueur)*scale,h=Number(v.largeur)*scale;return '<text x="'+(x+w/2)+'" y="'+(y+h/2)+'" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="11">'+echapper(v.zone).slice(0,22)+'</text>';}).join("");
-  map.innerHTML='<svg viewBox="0 0 390 225" role="img" aria-label="Plan 2D indicatif des pièces et cheminements techniques au niveau sélectionné" style="width:100%;height:auto;max-width:520px">'+shapes+networks+labels+'<text x="12" y="215" fill="#9bb3ca" font-size="10">Tracés indicatifs · X : gauche/droite · Y : profondeur · schéma non coté chantier</text></svg><p class="muted" style="font-size:12px">Réseaux : <span style="color:#ff5b61">■ Électricité</span> · <span style="color:#35b8e8">■ Plomberie</span> · <span style="color:#a78bfa">■ Ventilation</span> · <span style="color:#f59e0b">■ Chauffage</span> · <span style="color:#facc15">■ Solaire</span>. Pointillés : projetés ; trait continu : existant ou vérifié (selon le statut déclaré).</p>';
+  map.innerHTML='<svg viewBox="0 0 390 225" role="img" aria-label="Plan 2D indicatif des pièces et cheminements techniques au niveau sélectionné" style="width:100%;height:auto;max-width:520px">'+shapes+networks+reservations+labels+'<text x="12" y="215" fill="#9bb3ca" font-size="10">Tracés indicatifs · X : gauche/droite · Y : profondeur · schéma non coté chantier</text></svg><p class="muted" style="font-size:12px">Réseaux : <span style="color:#ff5b61">■ Électricité</span> · <span style="color:#35b8e8">■ Plomberie</span> · <span style="color:#a78bfa">■ Ventilation</span> · <span style="color:#f59e0b">■ Chauffage</span> · <span style="color:#facc15">■ Solaire</span>. Pointillés : réseaux / réservations à coordonner ; cadres verts : examen du responsable enregistré. Les tracés restent indicatifs.</p>';
  }
  const host3d=document.getElementById("visit3dBuilding3D");
  if(host3d){
