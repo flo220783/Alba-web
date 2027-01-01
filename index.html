@@ -3493,7 +3493,7 @@ function albaAnalyserDependancesMultiMetiers(p){
 }
 function albaAnalyserCoactivitePotentielle(p){
  const interventions=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
- const planifiees=interventions.filter(x=>x.statut==="Planifiée"&&/^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(String(x.datePrevue||"")));
+ const planifiees=interventions.filter(x=>{const parts=String(x.datePrevue||"").split("/");return x.statut==="Planifiée"&&parts.length===3&&parts[0].length===2&&parts[1].length===2&&parts[2].length===4&&parts.every(v=>/^[0-9]+$/.test(v));});
  const groupes=new Map();
  planifiees.forEach(x=>{const k=x.datePrevue;groupes.set(k,[...(groupes.get(k)||[]),x]);});
  return Array.from(groupes.entries()).filter(([,items])=>items.length>1).map(([date,items])=>({
