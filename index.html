@@ -2506,14 +2506,28 @@ function albaReservationDelete(zoneId,reservationId){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(zoneId));
  if(!zone)return;zone.reservationsTechniques=(zone.reservationsTechniques||[]).filter(item=>String(item.id)!==String(reservationId));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
 }
+function albaReservationCrossTradeConflictIds(items){
+ const zones=Array.isArray(items)?items:[],conflicts=new Set();
+ zones.forEach(zone=>{
+  const list=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[];
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+   const a=list[i],b=list[j],ax=Number(a.x),ay=Number(a.y),aw=Number(a.length),ah=Number(a.width),bx=Number(b.x),by=Number(b.y),bw=Number(b.length),bh=Number(b.width);
+   const valid=[ax,ay,aw,ah,bx,by,bw,bh].every(Number.isFinite)&&ax>=0&&ay>=0&&bx>=0&&by>=0&&aw>0&&ah>0&&bw>0&&bh>0&&ax+aw<=Number(zone.longueur)+.001&&ay+ah<=Number(zone.largeur)+.001&&bx+bw<=Number(zone.longueur)+.001&&by+bh<=Number(zone.largeur)+.001;
+   if(!valid||!String(a.metier||"").trim()||!String(b.metier||"").trim()||String(a.metier)===String(b.metier))continue;
+   if(ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by){conflicts.add(String(zone.id)+"::"+String(a.id));conflicts.add(String(zone.id)+"::"+String(b.id));}
+  }
+ });
+ return conflicts;
+}
 function albaVisit3DPlanReservationShapes(zones,scale,minX,minY){
  const colors={"Électricité":"#ff5b61","Plomberie":"#35b8e8","Ventilation / CVC":"#a78bfa","Chauffage":"#f59e0b","Photovoltaïque":"#facc15","Structure / maçonnerie":"#f97316","Couverture / étanchéité":"#22c55e","Menuiserie":"#e879f9","Second œuvre":"#cbd5e1","Multi-métiers":"#ffffff"};
+ const conflicts=albaReservationCrossTradeConflictIds(zones);
  return (Array.isArray(zones)?zones:[]).flatMap(zone=>(Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[]).map(reservation=>{
   const x=Number(reservation.x),y=Number(reservation.y),length=Number(reservation.length),width=Number(reservation.width);
   if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001)return "";
-  const px=35+((Number(zone.position?.x)||0)+x-minX)*scale,py=20+((Number(zone.position?.y)||0)+y-minY)*scale,w=Math.max(2,length*scale),h=Math.max(2,width*scale),status=reservation.statut||"À coordonner",validated=status==="Validé par le responsable",color=colors[reservation.metier]||"#ffffff",dash=validated?"":' stroke-dasharray="4 3"',label=String(reservation.designation||reservation.metier||"Réservation").slice(0,18);
-  const title=echapper(label+" · "+(reservation.metier||"Métier non précisé")+" · "+status+" · "+zone.zone);
-  return '<g><title>'+title+'</title><rect x="'+px+'" y="'+py+'" width="'+w+'" height="'+h+'" fill="'+color+'" fill-opacity="'+(validated?".36":".22")+'" stroke="'+(validated?"#4ade80":color)+'" stroke-width="2"'+dash+'/><text x="'+(px+3)+'" y="'+(py+Math.min(h-2,11))+'" fill="#fff" font-size="8" stroke="#101820" stroke-width=".5" paint-order="stroke">'+echapper(label)+'</text></g>';
+  const conflict=conflicts.has(String(zone.id)+"::"+String(reservation.id)),px=35+((Number(zone.position?.x)||0)+x-minX)*scale,py=20+((Number(zone.position?.y)||0)+y-minY)*scale,w=Math.max(2,length*scale),h=Math.max(2,width*scale),status=reservation.statut||"À coordonner",validated=status==="Validé par le responsable",color=conflict?"#ef4444":(colors[reservation.metier]||"#ffffff"),dash=validated&&!conflict?"":' stroke-dasharray="4 3"',label=String(reservation.designation||reservation.metier||"Réservation").slice(0,18);
+  const title=echapper(label+" · "+(reservation.metier||"Métier non précisé")+" · "+(conflict?"CHEVAUCHEMENT POTENTIEL ENTRE MÉTIERS · ":"")+status+" · "+zone.zone);
+  return '<g><title>'+title+'</title><rect x="'+px+'" y="'+py+'" width="'+w+'" height="'+h+'" fill="'+color+'" fill-opacity="'+(conflict?".32":validated?".36":".22")+'" stroke="'+(conflict?"#ef4444":validated?"#4ade80":color)+'" stroke-width="'+(conflict?3:2)+'"'+dash+'/><text x="'+(px+3)+'" y="'+(py+Math.min(h-2,11))+'" fill="#fff" font-size="8" stroke="#101820" stroke-width=".5" paint-order="stroke">'+echapper(label)+'</text></g>';
  })).join("");
 }
 function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){
@@ -2992,15 +3006,14 @@ function alba3DConstruire(host,items){
   });
   const networkGroup=new THREE.Group();scene.add(networkGroup);
   const reservationGroup=new THREE.Group();scene.add(reservationGroup);
-  const reservationPickMeshes=[];
-  const reservationColors={"Électricité":0xff5b61,"Plomberie":0x35b8e8,"Ventilation / CVC":0xa78bfa,"Chauffage":0xf59e0b,"Photovoltaïque":0xfacc15,"Structure / maçonnerie":0xf97316,"Couverture / étanchéité":0x22c55e,"Menuiserie":0xe879f9,"Second œuvre":0xcbd5e1,"Multi-métiers":0xffffff};
+  const reservationColors={"Électricité":0xff5b61,"Plomberie":0x35b8e8,"Ventilation / CVC":0xa78bfa,"Chauffage":0xf59e0b,"Photovoltaïque":0xfacc15,"Structure / maçonnerie":0xf97316,"Couverture / étanchéité":0x22c55e,"Menuiserie":0xe879f9,"Second œuvre":0xcbd5e1,"Multi-métiers":0xffffff},reservationConflicts=albaReservationCrossTradeConflictIds(valid);
   valid.forEach(v=>{
    (Array.isArray(v.reservationsTechniques)?v.reservationsTechniques:[]).forEach(reservation=>{
     const x=Number(reservation.x),z=Number(reservation.y),length=Number(reservation.length),width=Number(reservation.width);
     if(![x,z,length,width].every(Number.isFinite)||x<0||z<0||length<=0||width<=0||x+length>Number(v.longueur)+.001||z+width>Number(v.largeur)+.001)return;
-    const color=reservation.statut==="Validé par le responsable"?0x4ade80:(reservationColors[reservation.metier]||0xffffff),material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false}),plane=new THREE.Mesh(new THREE.PlaneGeometry(length,width),material);
+    const conflict=reservationConflicts.has(String(v.id)+"::"+String(reservation.id)),color=conflict?0xef4444:reservation.statut==="Validé par le responsable"?0x4ade80:(reservationColors[reservation.metier]||0xffffff),material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:conflict?.48:.38,side:THREE.DoubleSide,depthWrite:false}),plane=new THREE.Mesh(new THREE.PlaneGeometry(length,width),material);
     plane.rotation.x=-Math.PI/2;plane.position.set((Number(v.position?.x)||0)+x+length/2-cx,(Number(v.elevationNiveau)||0)+.055,(Number(v.position?.y)||0)+z+width/2-cz);
-    plane.userData={albaType:"technical-reservation",designation:reservation.designation||"Réservation",trade:reservation.metier||"Métier non précisé",status:reservation.statut||"À coordonner",zone:v.zone||"Zone",type:reservation.type||"Type non précisé",network:reservation.reseau||"Réseau non précisé",dimensions:Number.isFinite(length)&&Number.isFinite(width)?length.toFixed(2)+" × "+width.toFixed(2)+" m":"",source:reservation.source||"",responsible:reservation.responsable||"",note:reservation.note||"",validatedBy:reservation.validePar||"",validatedAt:reservation.valideLe?new Date(reservation.valideLe).toLocaleString("fr-FR"):""};reservationGroup.add(plane);reservationPickMeshes.push(plane);
+    plane.userData={albaType:"technical-reservation",designation:reservation.designation||"Réservation",trade:reservation.metier||"Métier non précisé",status:reservation.statut||"À coordonner",zone:v.zone||"Zone",potentialCrossTradeOverlap:conflict};reservationGroup.add(plane);
     const box=new THREE.BoxGeometry(length,.018,width),edges=new THREE.EdgesGeometry(box),line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));line.position.copy(plane.position);line.userData={...plane.userData};reservationGroup.add(line);
    });
   });
