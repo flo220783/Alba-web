@@ -41,4 +41,29 @@ const clash=overlap.issues.find(issue=>issue.code==="chevauchement_potentiel");
 assert.ok(clash,"overlapping cross-trade reservations must be flagged");
 assert.ok(clash.message.includes("pas un conflit confirmé"));
 assert.equal(overlap.issues.filter(issue=>issue.code==="chevauchement_potentiel").length,1,"non-overlapping reservation must not be flagged");
-console.log("ALBA technical reservations register: 15 assertions passed.");
+const routeCross=context.albaAnalyserReservationsTechniques([{
+ id:"r",zone:"Local technique",longueur:5,largeur:4,
+ reservationsTechniques:[{id:"pl",metier:"Plomberie",designation:"Passage EU",x:2,y:1,length:.5,width:.5}],
+ reseaux:[{id:"elec",type:"electricite",x1:0,z1:1.25,x2:5,z2:1.25,statut:"projet"}]
+}]);
+assert.equal(routeCross.issues.filter(issue=>issue.code==="croisement_reseau_reservation_a_examiner").length,1,"cross-trade route passing through a reservation must be flagged for review");
+assert.ok(routeCross.issues.find(issue=>issue.code==="croisement_reseau_reservation_a_examiner").message.includes("pas un conflit confirmé"));
+const sameTrade=context.albaAnalyserReservationsTechniques([{
+ id:"r",zone:"Local technique",longueur:5,largeur:4,
+ reservationsTechniques:[{id:"el",metier:"Électricité",designation:"Goulotte",x:2,y:1,length:.5,width:.5}],
+ reseaux:[{id:"elec",type:"electricite",x1:0,z1:1.25,x2:5,z2:1.25}]
+}]);
+assert.equal(sameTrade.issues.filter(issue=>issue.code==="croisement_reseau_reservation_a_examiner").length,0,"same-trade route should not be flagged");
+const distantCollinear=context.albaAnalyserReservationsTechniques([{
+ id:"r",zone:"Local technique",longueur:8,largeur:4,
+ reservationsTechniques:[{id:"pl",metier:"Plomberie",designation:"Passage EU",x:4,y:2,length:1,width:.5}],
+ reseaux:[{id:"elec",type:"electricite",x1:0,z1:1,x2:3,z2:1}]
+}]);
+assert.equal(distantCollinear.issues.filter(issue=>issue.code==="croisement_reseau_reservation_a_examiner").length,0,"non-intersecting parallel route must not be flagged");
+const invalidRoute=context.albaAnalyserReservationsTechniques([{
+ id:"r",zone:"Local technique",longueur:5,largeur:4,
+ reservationsTechniques:[{id:"pl",metier:"Plomberie",designation:"Passage EU",x:2,y:1,length:.5,width:.5}],
+ reseaux:[{id:"elec",type:"electricite",x1:-1,z1:1.25,x2:5,z2:1.25}]
+}]);
+assert.equal(invalidRoute.issues.filter(issue=>issue.code==="croisement_reseau_reservation_a_examiner").length,0,"invalid route geometry must not be analyzed");
+console.log("ALBA technical reservations register: 19 assertions passed.");
