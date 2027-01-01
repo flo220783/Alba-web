@@ -2454,9 +2454,11 @@ function albaAnalyserReservationsTechniques(items){
   if(inside(a)||inside(b))return true;
   const edges=[[{x:left,z:top},{x:right,z:top}],[{x:right,z:top},{x:right,z:bottom}],[{x:right,z:bottom},{x:left,z:bottom}],[{x:left,z:bottom},{x:left,z:top}]];
   const cross=(p,q,r)=>((q.x-p.x)*(r.z-p.z)-(q.z-p.z)*(r.x-p.x));
+  const onSegment=(p,q,r)=>q.x>=Math.min(p.x,r.x)-1e-9&&q.x<=Math.max(p.x,r.x)+1e-9&&q.z>=Math.min(p.z,r.z)-1e-9&&q.z<=Math.max(p.z,r.z)+1e-9;
   return edges.some(([c,d])=>{
    const d1=cross(a,b,c),d2=cross(a,b,d),d3=cross(c,d,a),d4=cross(c,d,b);
-   return ((d1===0||d2===0||d1<0&&d2>0||d1>0&&d2<0)&&(d3===0||d4===0||d3<0&&d4>0||d3>0&&d4<0));
+   if((d1>0&&d2<0||d1<0&&d2>0)&&(d3>0&&d4<0||d3<0&&d4>0))return true;
+   return (Math.abs(d1)<1e-9&&onSegment(a,c,b))||(Math.abs(d2)<1e-9&&onSegment(a,d,b))||(Math.abs(d3)<1e-9&&onSegment(c,a,d))||(Math.abs(d4)<1e-9&&onSegment(c,b,d));
   });
  };
  reservations.forEach(({zone,reservation})=>{
