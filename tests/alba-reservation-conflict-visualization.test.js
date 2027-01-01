@@ -11,7 +11,7 @@ vm.runInContext(html.slice(start,end),context);
 const zones=[{id:"room-a",zone:"Cuisine",longueur:5,largeur:4,position:{x:0,y:0},reservationsTechniques:[
  {id:"r1",metier:"Plomberie",designation:"EU",x:1,y:1,length:1,width:.3},
  {id:"r2",metier:"Électricité",designation:"Gaine",x:1.5,y:1.1,length:1,width:.3},
- {id:"r3",metier:"Plomberie",designation:"EF",x:1.2,y:1.15,length:.4,width:.1}
+ {id:"r3",metier:"Plomberie",designation:"EF",x:1.1,y:1.05,length:.3,width:.1}
 ]},{id:"room-b",zone:"Chambre",longueur:4,largeur:3,reservationsTechniques:[
  {id:"r4",metier:"Électricité",designation:"Gaine",x:1,y:1,length:.5,width:.5},
  {id:"r5",metier:"Plomberie",designation:"EF hors zone",x:3.8,y:1,length:.5,width:.5}
