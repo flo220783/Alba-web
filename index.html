@@ -4094,7 +4094,7 @@ function albaCostProject(){return projets.find(p=>String(p.id)===String(document
 function albaCostMoney(n){return Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});}
 function albaCostVisit3DSnapshot(wall){
  if(!wall)return '';
- return JSON.stringify({type:wall.type,length:Number(wall.length),height:Number(wall.height),thickness:Number(wall.thickness),material:wall.material||'',placement:wall.placement||{},openings:(wall.openings||wall.ouvertures||[]).map(o=>({type:o.type,width:Number(o.width),height:Number(o.height),position:o.position||o.offset||null}))});
+ return JSON.stringify({type:wall.type,length:Number(wall.length),height:Number(wall.height),thickness:Number(wall.thickness),material:wall.material||'',placement:wall.placement||{},openings:(wall.openings||wall.ouvertures||[]).map(o=>({type:o.type,width:Number(o.width),height:Number(o.height),sill:Number(o.sill)||0,position:o.position==null?null:Number(o.position)}))});
 }
 function albaCostVisit3DStatus(line){
  const ref=String(line?.sourceRef||''),parts=ref.split(':');
