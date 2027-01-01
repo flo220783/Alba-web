@@ -1373,6 +1373,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div><label for="albaReservationLength">Longueur X (m)</label><input id="albaReservationLength" type="number" min=".01" step=".01"></div>
 <div><label for="albaReservationWidth">Largeur Y (m)</label><input id="albaReservationWidth" type="number" min=".01" step=".01"></div>
 <div><label for="albaReservationHeight">Hauteur / diamètre (m, facultatif)</label><input id="albaReservationHeight" type="number" min=".001" step=".001"></div>
+<div><label for="albaReservationCote">Cote au-dessus du sol (m, facultatif)</label><input id="albaReservationCote" type="number" min="0" step=".01" placeholder="0 = niveau du sol"></div>
 <div><label for="albaReservationSource">Origine des données</label><select id="albaReservationSource"><option value="to_confirm">À confirmer</option><option value="measured">Mesurée</option><option value="plan">Issue d'un plan</option><option value="estimated">Estimée</option></select></div>
 <div><label for="albaReservationResponsible">Responsable / interlocuteur</label><input id="albaReservationResponsible" maxlength="100" placeholder="Nom ou entreprise"></div>
 </div>
@@ -2512,12 +2513,13 @@ function albaReservationSave(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[],zone=items.find(item=>String(item.id)===String(document.getElementById("albaReservationZone")?.value));
  if(!zone){alert("Sélectionne une zone enregistrée.");return;}
  const value=id=>document.getElementById(id)?.value?.trim()||"",number=id=>{const raw=value(id);return raw===""?null:Number(raw);};
- const x=number("albaReservationX"),y=number("albaReservationY"),length=number("albaReservationLength"),width=number("albaReservationWidth"),height=number("albaReservationHeight");
+ const x=number("albaReservationX"),y=number("albaReservationY"),length=number("albaReservationLength"),width=number("albaReservationWidth"),height=number("albaReservationHeight");const cote=number("albaReservationCote");
  if(!value("albaReservationName")){alert("Renseigne une désignation.");return;}
  if(![x,y,length,width].every(Number.isFinite)||x<0||y<0||length<=0||width<=0||x+length>Number(zone.longueur)+.001||y+width>Number(zone.largeur)+.001){alert("Dimensions ou position invalides : la réservation doit tenir dans la zone sélectionnée.");return;}
  if(height!==null&&(!Number.isFinite(height)||height<=0)){alert("La hauteur ou le diamètre doit être positif.");return;}
+ if(cote!==null&&(!Number.isFinite(cote)||cote<0||cote>Number(zone.hauteur))){alert("La cote doit être positive et rester dans la hauteur de la zone.");return;}
  zone.reservationsTechniques=Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[];
- const reservation={id:"reservation-"+Date.now(),metier:value("albaReservationTrade"),type:value("albaReservationType"),designation:value("albaReservationName"),reseau:value("albaReservationNetwork"),x,y,length,width,height,source:value("albaReservationSource"),responsable:value("albaReservationResponsible"),note:value("albaReservationNote"),statut:"À coordonner",creeLe:new Date().toISOString()};
+ const reservation={id:"reservation-"+Date.now(),metier:value("albaReservationTrade"),type:value("albaReservationType"),designation:value("albaReservationName"),reseau:value("albaReservationNetwork"),x,y,length,width,height,cote,source:value("albaReservationSource"),responsable:value("albaReservationResponsible"),note:value("albaReservationNote"),statut:"À coordonner",creeLe:new Date().toISOString()};
  zone.reservationsTechniques.push(reservation);all[pid]=items;
  try{albaVisit3DSaveAll(all);albaVisit3DRefresh();document.getElementById("albaReservationName").value="";document.getElementById("albaReservationNote").value="";alert("Réservation ajoutée au registre. Elle reste à coordonner et à vérifier sur le chantier.");}catch(e){alert("Enregistrement impossible : "+e.message);}
 }
@@ -2864,7 +2866,7 @@ function albaPVImplantationApply(){
 }
 function albaReservation3DMetadata(reservation,zone){
  const item=reservation&&typeof reservation==="object"?reservation:{},owner=zone&&typeof zone==="object"?zone:{},length=Number(item.length),width=Number(item.width);
- return {albaType:"technical-reservation",designation:String(item.designation||"Réservation"),trade:String(item.metier||"Métier non précisé"),status:String(item.statut||"À coordonner"),zone:String(owner.zone||"Zone"),type:String(item.type||"Type non précisé"),network:String(item.reseau||"Réseau non précisé"),dimensions:Number.isFinite(length)&&Number.isFinite(width)&&length>0&&width>0?length.toFixed(2)+" × "+width.toFixed(2)+" m":"",source:String(item.source||""),responsible:String(item.responsable||""),note:String(item.note||""),validatedBy:String(item.validePar||""),validatedAt:item.valideLe?new Date(item.valideLe).toLocaleString("fr-FR"):""};
+ return {albaType:"technical-reservation",designation:String(item.designation||"Réservation"),trade:String(item.metier||"Métier non précisé"),status:String(item.statut||"À coordonner"),zone:String(owner.zone||"Zone"),type:String(item.type||"Type non précisé"),network:String(item.reseau||"Réseau non précisé"),dimensions:Number.isFinite(length)&&Number.isFinite(width)&&length>0&&width>0?length.toFixed(2)+" × "+width.toFixed(2)+" m"+(Number.isFinite(Number(item.cote))?" · cote "+Number(item.cote).toFixed(2)+" m":""):"",source:String(item.source||""),responsible:String(item.responsable||""),note:String(item.note||""),validatedBy:String(item.validePar||""),validatedAt:item.valideLe?new Date(item.valideLe).toLocaleString("fr-FR"):""};
 }
 function alba3DConstruire(host,items){
  if(!host)return;
@@ -3044,7 +3046,7 @@ function alba3DConstruire(host,items){
     const x=Number(reservation.x),z=Number(reservation.y),length=Number(reservation.length),width=Number(reservation.width);
     if(![x,z,length,width].every(Number.isFinite)||x<0||z<0||length<=0||width<=0||x+length>Number(v.longueur)+.001||z+width>Number(v.largeur)+.001)return;
     const conflict=reservationConflicts.has(String(v.id)+"::"+String(reservation.id)),color=conflict?0xef4444:reservation.statut==="Validé par le responsable"?0x4ade80:(reservationColors[reservation.metier]||0xffffff),material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:conflict?.48:.38,side:THREE.DoubleSide,depthWrite:false}),plane=new THREE.Mesh(new THREE.PlaneGeometry(length,width),material);
-    plane.rotation.x=-Math.PI/2;plane.position.set((Number(v.position?.x)||0)+x+length/2-cx,(Number(v.elevationNiveau)||0)+.055,(Number(v.position?.y)||0)+z+width/2-cz);
+    plane.rotation.x=-Math.PI/2;plane.position.set((Number(v.position?.x)||0)+x+length/2-cx,(Number(v.elevationNiveau)||0)+(Number(reservation.cote)||0)+.055,(Number(v.position?.y)||0)+z+width/2-cz);
     plane.userData={...albaReservation3DMetadata(reservation,v),potentialCrossTradeOverlap:conflict};reservationGroup.add(plane);reservationPickMeshes.push(plane);
     const box=new THREE.BoxGeometry(length,.018,width),edges=new THREE.EdgesGeometry(box),line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));line.position.copy(plane.position);line.userData={...plane.userData};reservationGroup.add(line);
    });
