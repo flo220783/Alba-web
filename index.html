@@ -2700,7 +2700,7 @@ function albaVisit3DSectionData(items,cutY){
  const links=[];
  albaVisit3DVerticalLinkCoordinates(zones).forEach(link=>{
   const a=link.from,b=link.to,dy=b.z-a.z;
-  if(Math.abs(dy)<.0001){if(Math.abs(plane-a.z)>.001)return;links.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,label:link.label,type:link.type,status:link.status,passage:link.passage,note:link.note,fromLevel:link.fromLevel,toLevel:link.toLevel,heightKnown:link.heightKnown,sourceZoneId:link.sourceZoneId,sourceLinkId:link.sourceLinkId});return;}
+  if(Math.abs(dy)<.0001){if(Math.abs(plane-a.z)>.001)return;links.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,label:link.label,type:link.type,status:link.status,passage:link.passage,note:link.note,fromLevel:link.fromLevel,toLevel:link.toLevel,heightKnown:link.heightKnown,heightValue:link.heightValue,sourceZoneId:link.sourceZoneId,sourceLinkId:link.sourceLinkId});return;}
   const t=(plane-a.z)/dy;if(t<-.001||t>1.001)return;
   const ratio=Math.max(0,Math.min(1,t));
   links.push({x:a.x+(b.x-a.x)*ratio,y:a.y+(b.y-a.y)*ratio,label:link.label,type:link.type,status:link.status,passage:link.passage,note:link.note,fromLevel:link.fromLevel,toLevel:link.toLevel,heightKnown:link.heightKnown,sourceZoneId:link.sourceZoneId,sourceLinkId:link.sourceLinkId});
@@ -2720,7 +2720,7 @@ function albaVisit3DSectionSelection(items,cutY,kind,index){
  }
  if(kind==="link"){
   const l=data.links[i];if(!l)return null;
-  return {kind:"liaison réseau",title:l.label,type:l.type,status:l.status,passage:l.passage||"Non renseigné",note:l.note||"À compléter",from:l.fromLevel||"Non renseigné",to:l.toLevel||"Non renseigné",heightKnown:l.heightKnown===true?"Hauteur enregistrée":"Hauteur à renseigner"};
+  return {kind:"liaison réseau",title:l.label,type:l.type,status:l.status,passage:l.passage||"Non renseigné",note:l.note||"À compléter",from:l.fromLevel||"Non renseigné",to:l.toLevel||"Non renseigné",heightKnown:l.heightKnown===true?"Hauteur enregistrée":"Hauteur à renseigner",heightValue:l.heightValue??"",sourceZoneId:l.sourceZoneId,sourceLinkId:l.sourceLinkId};
  }
  return null;
 }
@@ -3873,7 +3873,7 @@ function albaVisit3DVerticalLinkCoordinates(items){
     from:{x:sx+x1,y:fromElevation+fromHeight,z:sz+z1},
     to:{x:tx+x2,y:toElevation+toHeight,z:tz+z2},
     fromLevel:String(source.niveau||"Rez-de-chaussée"),toLevel:String(target.niveau||"Rez-de-chaussée"),
-    fromElevation,toElevation,heightKnown,passage:String(link.passage||"non défini"),
+    fromElevation,toElevation,heightKnown,heightValue:heightKnown?rawHeight:null,passage:String(link.passage||"non défini"),
     note:String(link.passageNote||link.note||"")
    });
   });
