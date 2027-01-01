@@ -2694,7 +2694,7 @@ function albaVisit3DSectionData(items,cutY){
   const openings=(Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[]).filter(opening=>{
    const x=Number(opening.x),y=Number(opening.y),span=Number(opening.length),breadth=Number(opening.width);
    return [x,y,span,breadth].every(Number.isFinite)&&x>=0&&y>=0&&span>0&&breadth>0&&x+span<=length+.001&&y+breadth<=width+.001&&plane>=py+y-.001&&plane<=py+y+breadth+.001;
-  }).map(opening=>({x:px+Number(opening.x),length:Number(opening.length),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
+  }).map(opening=>({id:String(opening.id||""),x:px+Number(opening.x),length:Number(opening.length),width:Number(opening.width),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
   visible.push({id:String(zone.id),name:String(zone.zone||"Zone"),x:px,length,width,height,base,source:String(zone.source||""),level:String(zone.niveau||"Rez-de-chaussée"),openings});
  });
  const links=[];
