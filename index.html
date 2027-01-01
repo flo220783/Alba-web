@@ -2818,6 +2818,8 @@ function albaVisit3DSectionEditUndo(selected){
  const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
  const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind&&String(item.entityId)===entityId);
  if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
+ const changedSinceEdit=Object.keys(entry.after||{}).some(key=>JSON.stringify(target[key])!==JSON.stringify(entry.after[key]));
+ if(changedSinceEdit){alert("Annulation suspendue : cet élément a changé depuis la modification enregistrée. Recharge sa fiche et vérifie l’historique avant toute nouvelle action.");return;}
  if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
  const current={};Object.keys(entry.after).forEach(key=>current[key]=target[key]);
  Object.assign(target,entry.before);entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
