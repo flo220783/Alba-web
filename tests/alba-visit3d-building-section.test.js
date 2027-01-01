@@ -31,7 +31,7 @@ const context={Array,Number,String,Map,Math,Date,JSON,
 vm.createContext(context);
 vm.runInContext(html.slice(networkStart,networkEnd)+html.slice(sectionStart,sectionEnd),context);
 const zones=[
- {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
+ {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
  {id:"etage",zone:"Palier",niveau:"Étage 1",elevationNiveau:2.8,longueur:5,largeur:4,hauteur:2.4,position:{x:0,y:0},dalle:{ouvertures:[{id:"o1",name:"Trémie escalier",x:1,y:.5,length:1.2,width:1.5,stairId:"s1"}]},liaisonsReseaux:[]},
  {id:"garage",zone:"Garage",niveau:"RDC",elevationNiveau:0,longueur:4,largeur:3,hauteur:2.4,position:{x:8,y:5},liaisonsReseaux:[]}
 ];
@@ -130,6 +130,42 @@ Object.assign(inputValues,{albaSectionEditX:"99",albaSectionEditY:"0.5",albaSect
 context.albaVisit3DSectionEditSave(reservationSelected);
 assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"out-of-zone opening edits must be rejected");
 assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected edits must not create history");
+const linkSelected=context.albaVisit3DSectionSelection(zones,1,"link",0);
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Gaine principale modifiée",albaSectionEditType:"plomberie",albaSectionEditStatus:"existant",albaSectionEditPassage:"gaine technique",albaSectionEditNote:"Passage relevé à confirmer",albaSectionEditHeight:"1.4"});
+context.albaVisit3DSectionEditSave(linkSelected);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine principale modifiée","network designation should update");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].type,"plomberie","network trade should update");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].statut,"existant","network status should update");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].passage,"gaine technique");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].passageNote,"Passage relevé à confirmer");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.4);
+assert.equal(savedData.p1[0].albaSectionHistory.length,1,"network edit should be journalled");
+context.albaVisit3DSectionEditUndo(linkSelected);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].type,"electricite","network undo should restore trade");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.2,"network undo should restore height");
+assert.equal(savedData.p1[0].albaSectionHistory[0].undone,true,"network undo must preserve history");
+const historyHtml=context.albaVisit3DSectionHistoryHtml(linkSelected);
+assert.ok(historyHtml.includes("HISTORIQUE DE CET ÉLÉMENT"),"element history should be visible");
+assert.ok(historyHtml.includes("Version restaurée"),"restored edits should be labelled in history");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Réseau invalide",albaSectionEditType:"inconnu",albaSectionEditStatus:"inconnu",albaSectionEditPassage:"gaine",albaSectionEditNote:"",albaSectionEditHeight:"1"});
+context.albaVisit3DSectionEditSave(linkSelected);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine technique RDC étage","invalid network edits must be rejected");
+assert.equal(savedData.p1[0].albaSectionHistory,undefined,"invalid network edits must not create history");
+const twoOpeningZones=JSON.parse(JSON.stringify(zones));
+twoOpeningZones[1].dalle.ouvertures.push({id:"o2",name:"Réservation secondaire",x:2,y:2,length:.8,width:.8});
+const firstOpening=context.albaVisit3DSectionSelection(twoOpeningZones,1,"opening",0);
+const secondOpening=context.albaVisit3DSectionSelection(twoOpeningZones,1,"opening",1);
+savedData={p1:JSON.parse(JSON.stringify(twoOpeningZones))};
+Object.assign(inputValues,{albaSectionEditName:"Trémie première modifiée",albaSectionEditX:"1.2",albaSectionEditY:"0.5",albaSectionEditLength:"1.2",albaSectionEditWidth:"1.5"});
+context.albaVisit3DSectionEditSave(firstOpening);
+Object.assign(inputValues,{albaSectionEditName:"Réservation secondaire modifiée",albaSectionEditX:"2.4",albaSectionEditY:"2",albaSectionEditLength:"0.8",albaSectionEditWidth:"0.8"});
+context.albaVisit3DSectionEditSave(secondOpening);
+context.albaVisit3DSectionEditUndo(firstOpening);
+assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"undo must target the selected opening only");
+assert.equal(savedData.p1[1].dalle.ouvertures[1].x,2.4,"undo must not revert another opening of the same kind");
+
 
 // Network edits are versioned and undo targets the exact link, not merely its trade.
 zones[0].liaisonsReseaux.push({id:"riser-2",destinationId:"etage",parcours:"Gaine plomberie",type:"plomberie",statut:"projet",x1:3,z1:1,x2:3,z2:1,hauteur:1,passage:"réservation",passageNote:"À confirmer"});
