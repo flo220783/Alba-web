@@ -14,6 +14,7 @@ on:
       - "tests/alba-core-coactivity.test.js"
       - "tests/alba-core-visit3d-electrical.test.js"
       - "tests/alba-visit3d-network-plan.test.js"
+      - "tests/alba-visit3d-network-editor.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -23,6 +24,8 @@ on:
       - "tests/alba-visit3d-interior-adapter.test.js"
       - "index.html"
       - "tests/alba-index-syntax.test.js"
+      - "tests/alba-visit3d-network-plan.test.js"
+      - "tests/alba-visit3d-network-editor.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
 
 jobs:
@@ -47,5 +50,7 @@ jobs:
         run: node tests/alba-core-visit3d-electrical.test.js
       - name: Tester les tracés de réseaux sur le plan VISIT 3D
         run: node tests/alba-visit3d-network-plan.test.js
+      - name: Tester la modification des réseaux enregistrés
+        run: node tests/alba-visit3d-network-editor.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
