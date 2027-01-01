@@ -38,6 +38,7 @@ on:
       - "tests/alba-visit3d-building-network-audit.test.js"
       - "tests/alba-visit3d-building-levels.test.js"
       - "tests/alba-visit3d-vertical-coordination.test.js"
+      - "tests/alba-visit3d-vertical-network-rendering.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
 
 jobs:
