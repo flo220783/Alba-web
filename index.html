@@ -2885,7 +2885,7 @@ function albaVisit3DSectionEditSave(selected){
   if(!zone||!target||!selected.id||!["equipementsElectriques","equipementsTechniques"].includes(collection)){alert("Équipement source introuvable ou sans identifiant stable : modification refusée.");return;}
   const designation=val("albaSectionEditName").trim().slice(0,100),metier=val("albaSectionEditTrade").trim().slice(0,40),type=val("albaSectionEditType").trim().slice(0,60),statut=val("albaSectionEditStatus").trim(),x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),hauteur=Number(val("albaSectionEditHeight")),quantite=Number(val("albaSectionEditQuantity")),source=val("albaSectionEditSource").trim().slice(0,100);
   if(!designation||!metier||!type||!["projet","existant","a_verifier"].includes(statut)||![x,y,hauteur,quantite].every(Number.isFinite)||x<0||y<0||hauteur<0||quantite<1||!Number.isInteger(quantite)||x>Number(zone.longueur)||y>Number(zone.largeur)||hauteur>Number(zone.hauteur)){alert("Équipement invalide : vérifie la désignation, le métier, le type, les coordonnées, la hauteur et la quantité dans les limites de la zone.");return;}
-  before={designation:target.designation,metier:target.metier,type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source};
+  before={designation:target.designation??null,metier:target.metier??null,type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source};
   after={designation,metier,type,statut,x,y,hauteur,quantite,source};
   entityId=String(target.id);
  }else if(selected.kind==="ouverture de paroi"){
@@ -2946,7 +2946,7 @@ function albaVisit3DSectionEditUndo(selected){
  if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
  const current={};Object.keys(entry.after||{}).forEach(key=>current[key]=target[key]);
  if(entry.before===null){const collection=selected.collection,list=zone[collection];const index=list?.findIndex(item=>String(item.id||"")===entityId)??-1;if(index<0){alert("Équipement introuvable : restauration annulée.");return;}list.splice(index,1);}
- else Object.assign(target,entry.before);
+ else if(selected.kind==="équipement"){Object.keys(entry.before||{}).forEach(key=>{if((key==="designation"||key==="metier")&&entry.before[key]===null)delete target[key];else target[key]=entry.before[key];});}else Object.assign(target,entry.before);
  entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
  albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Version précédente restaurée. L’historique reste consultable dans les données du relevé.");
 }
