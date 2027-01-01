@@ -19,6 +19,7 @@ on:
       - "tests/alba-visit3d-building-levels.test.js"
       - "tests/alba-visit3d-vertical-coordination.test.js"
       - "tests/alba-technical-reservations.test.js"
+      - "tests/alba-visit3d-reservations-plan.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -67,5 +68,7 @@ jobs:
         run: node tests/alba-visit3d-vertical-coordination.test.js
       - name: Tester le registre des réservations techniques multi-métiers
         run: node tests/alba-technical-reservations.test.js
+      - name: Tester l’affichage des réservations sur le plan 2D
+        run: node tests/alba-visit3d-reservations-plan.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
