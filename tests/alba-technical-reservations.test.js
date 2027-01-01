@@ -32,4 +32,13 @@ assert.ok(codes.includes("identifiant_absent_ou_duplique"));
 assert.ok(codes.includes("geometrie_a_revoir"));
 assert.ok(codes.includes("informations_incompletes"));
 assert.equal(context.albaAnalyserReservationsTechniques([]).reservationCount,0);
-console.log("ALBA technical reservations register: 12 assertions passed.");
+const overlap=context.albaAnalyserReservationsTechniques([{id:"o",zone:"Local technique",longueur:4,largeur:4,reservationsTechniques:[
+ {id:"p",metier:"Plomberie",designation:"Collecteur EU",x:1,y:1,length:1,width:.5},
+ {id:"e",metier:"Électricité",designation:"Chemin de câble",x:1.5,y:1.2,length:1,width:.3},
+ {id:"v",metier:"Ventilation / CVC",designation:"Gaine VMC",x:3,y:3,length:.5,width:.5}
+]}]);
+const clash=overlap.issues.find(issue=>issue.code==="chevauchement_potentiel");
+assert.ok(clash,"overlapping cross-trade reservations must be flagged");
+assert.ok(clash.message.includes("pas un conflit confirmé"));
+assert.equal(overlap.issues.filter(issue=>issue.code==="chevauchement_potentiel").length,1,"non-overlapping reservation must not be flagged");
+console.log("ALBA technical reservations register: 15 assertions passed.");
