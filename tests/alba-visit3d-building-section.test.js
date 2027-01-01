@@ -65,6 +65,9 @@ assert.equal(selectedLink.status,"projet");
 assert.equal(selectedLink.from,"RDC");
 assert.equal(selectedLink.to,"Étage 1");
 assert.equal(selectedLink.heightKnown,"Hauteur enregistrée");
+assert.equal(selectedLink.sourceZoneId,"rdc");
+assert.equal(selectedLink.sourceLinkId,"riser");
+
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"zone",99),null);
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"other",0),null);
 assert.equal(selectedZone.sourceZoneIndex,0);
@@ -99,6 +102,21 @@ Object.assign(inputValues,{albaSectionEditX:"99",albaSectionEditY:"0.5",albaSect
 context.albaVisit3DSectionEditSave(reservationSelected);
 assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"out-of-zone opening edits must be rejected");
 assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected edits must not create history");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Gaine modifiée",albaSectionEditType:"electricite",albaSectionEditStatus:"projet",albaSectionEditPassage:"gaine technique",albaSectionEditNote:"Passage à confirmer",albaSectionEditHeight:"1.4"});
+context.albaVisit3DSectionEditSave(selectedLink);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine modifiée");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.4);
+assert.equal(savedData.p1[0].albaSectionHistory.length,1,"network edit should be journalled");
+context.albaVisit3DSectionEditUndo(selectedLink);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine technique RDC étage","network undo should restore previous label");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.2,"network undo should restore previous height");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditLength:"2",albaSectionEditWidth:"4",albaSectionEditHeight:"2.5",albaSectionEditAltitude:"0",albaSectionEditSource:"Réduction"});
+context.albaVisit3DSectionEditSave(selectedZone);
+assert.equal(savedData.p1[0].longueur,5,"zone resize must be rejected when it would exclude a saved opening");
+assert.equal(savedData.p1[0].albaSectionHistory,undefined,"rejected zone resize must not create history");
+
 
 assert.equal(JSON.stringify(zones),before,"section generation must not mutate project data");
 const empty=context.albaVisit3DSectionData(zones,99);
@@ -110,4 +128,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section, selection, editing and undo: 54 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 63 assertions passed.");
