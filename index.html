@@ -1320,6 +1320,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div class="plan-actions"><button type="button" class="primary" id="visit3dSave">ENREGISTRER LE RELEVÉ</button></div>
 <div id="visit3dList"><div class="empty">Aucun relevé 3D enregistré pour ce chantier.</div></div>
 <div class="visit" id="visit3dLevelsSummary"><strong>NIVEAUX DU BÂTIMENT</strong><p class="muted">Les niveaux seront listés après enregistrement des zones.</p></div>
+<div class="notice" id="albaVerticalCoordinationSummary"><strong>COORDINATION VERTICALE · ESCALIERS, TRÉMIES & RÉSEAUX</strong><p class="muted">Le bilan sera calculé depuis les données enregistrées du bâtiment.</p></div>
 <div class="notice" id="albaStairsPanel"><strong>ESCALIERS & TRÉMIES · LIAISONS VERTICALES</strong>
 <p class="muted">Décris une liaison entre deux altitudes. Les dimensions restent à relever et à valider sur le chantier. Le contour de trémie est un repère visuel : aucune dalle n’est encore découpée automatiquement.</p>
 <div class="form-grid">
@@ -2199,6 +2200,37 @@ function albaStairRemove(id){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
  items.forEach(z=>z.escaliers=(z.escaliers||[]).filter(s=>String(s.id)!==String(id)));all[pid]=items;albaVisit3DSaveAll(all);albaVisit3DRefresh();
 }
+function albaAnalyserCoordinationVerticale(items){
+ const zones=Array.isArray(items)?items:[],issues=[],stairs=zones.flatMap(zone=>(Array.isArray(zone?.escaliers)?zone.escaliers:[]).map(stair=>({stair,owner:zone})));
+ const byElevation=elevation=>zones.filter(zone=>Number.isFinite(Number(zone.elevationNiveau))&&Math.abs(Number(zone.elevationNiveau)-elevation)<=.15);
+ const add=(code,message,stair)=>issues.push({code,message,stair:String(stair?.name||"Escalier sans nom")});
+ let openingCount=0,crossLevelLinks=albaVisit3DPlanCrossLevelLinks(zones);
+ zones.forEach(zone=>(Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).forEach(opening=>{openingCount++;}));
+ stairs.forEach(({stair})=>{
+  const from=Number(stair.fromElevation),to=Number(stair.toElevation),width=Number(stair.width),run=Number(stair.run),openingLength=Number(stair.openingLength),openingWidth=Number(stair.openingWidth);
+  if(!Number.isFinite(from)||!Number.isFinite(to)||Math.abs(to-from)<.5)add("altitudes_invalides","Altitudes de départ et d’arrivée absentes ou incohérentes.",stair);
+  else{
+   if(!byElevation(from).length)add("niveau_depart_absent","Aucune zone enregistrée à proximité de l’altitude de départ.",stair);
+   if(!byElevation(to).length)add("niveau_arrivee_absent","Aucune zone enregistrée à proximité de l’altitude d’arrivée.",stair);
+  }
+  if(!(width>=.5&&width<=2&&run>=1&&run<=8))add("dimensions_escalier","Largeur ou développement horizontal à vérifier.",stair);
+  if(!(openingLength>=run&&openingWidth>=width))add("dimensions_tremie","Dimensions de trémie enregistrées inférieures au développement ou à la largeur de l’escalier.",stair);
+  const associated=zones.flatMap(zone=>(Array.isArray(zone?.dalle?.ouvertures)?zone.dalle.ouvertures:[]).map(opening=>({zone,opening}))).filter(item=>String(item.opening.stairId||"")===String(stair.id));
+  if(!associated.length)add("tremie_non_associee","Aucune réservation de dalle n’est associée à cet escalier ; vérifier si une trémie est nécessaire.",stair);
+  associated.forEach(({zone,opening})=>{
+   if(Number.isFinite(to)&&Math.abs((Number(zone.elevationNiveau)||0)-to)>.15)add("tremie_mauvais_niveau","La réservation associée n’est pas enregistrée sur une zone à l’altitude d’arrivée.",stair);
+   const x=Number(opening.x),y=Number(opening.y),length=Number(opening.length),breadth=Number(opening.width);
+   if(![x,y,length,breadth].every(Number.isFinite)||x<0||y<0||length<=0||breadth<=0||x+length>Number(zone.longueur)+.001||y+breadth>Number(zone.largeur)+.001)add("tremie_hors_zone","La géométrie de la réservation sort des dimensions enregistrées de la zone ou est incomplète.",stair);
+   if(length+0.001<openingLength||breadth+0.001<openingWidth)add("tremie_dimensions_a_revoir","La réservation associée est plus petite que les dimensions de trémie déclarées pour l’escalier.",stair);
+  });
+ });
+ return {zoneCount:zones.length,stairCount:stairs.length,openingCount,crossLevelLinks,issues};
+}
+function albaRendreCoordinationVerticale(items){
+ const host=document.getElementById("albaVerticalCoordinationSummary");if(!host)return;
+ const audit=albaAnalyserCoordinationVerticale(items);
+ host.innerHTML="<strong>COORDINATION VERTICALE · ESCALIERS, TRÉMIES & RÉSEAUX</strong><p>"+audit.stairCount+" escalier(s) · "+audit.openingCount+" réservation(s) de dalle · "+audit.crossLevelLinks+" liaison(s) de réseau entre niveaux · "+audit.issues.length+" point(s) à examiner.</p>"+(audit.issues.length?audit.issues.map(issue=>"<div><strong>"+echapper(issue.stair)+"</strong> · "+echapper(issue.message)+"</div>").join(""):"<p>Aucun point incohérent détecté dans les champs contrôlés.</p>")+"<p class=\"muted\">Analyse indicative des seules données enregistrées. Elle ne confirme ni la faisabilité structurelle, ni le dimensionnement, ni la conformité, ni la nécessité d’une trémie. Vérifier poutres, solives, réseaux existants, hauteurs libres, garde-corps et prescriptions applicables avec les responsables compétents.</p>";
+}
 function albaVisit3DLevelsRender(items){
  const host=document.getElementById("visit3dLevelsSummary");if(!host)return;
  const groups=new Map();
@@ -2449,6 +2481,7 @@ function albaVisit3DRefresh(){
  const all=albaVisit3DLoadAll(),items=all[sel.value]||[];
  albaVisit3DPlanLevelControls(items);
  albaVisit3DLevelsRender(items);
+ albaRendreCoordinationVerticale(items);
  albaPVImplantationRender();
  albaStairsRender(items);
  albaSlabsRender(items);
