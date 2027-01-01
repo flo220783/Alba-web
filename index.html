@@ -2496,13 +2496,52 @@ function albaAnalyserReservationsTechniques(items){
  });
  return {zoneCount:zones.length,reservationCount:reservations.length,validated,pending,issues};
 }
+function albaAnalyserReservationsBatiment(items){
+ const zones=Array.isArray(items)?items:[],byId=new Map(zones.map(zone=>[String(zone.id),zone])),issues=[],routeTrade={electricite:"Électricité",plomberie:"Plomberie",ventilation:"Ventilation / CVC",chauffage:"Chauffage",solaire:"Photovoltaïque"};
+ const point=(zone,x,y)=>({x:(Number(zone.position?.x)||0)+Number(x),y:(Number(zone.position?.y)||0)+Number(y)});
+ const segmentHitsRect=(a,b,r)=>{
+  const left=r.x,right=r.x+r.width,top=r.y,bottom=r.y+r.height;
+  const inside=p=>p.x>=left&&p.x<=right&&p.y>=top&&p.y<=bottom;
+  if(inside(a)||inside(b))return true;
+  const edges=[[{x:left,y:top},{x:right,y:top}],[{x:right,y:top},{x:right,y:bottom}],[{x:right,y:bottom},{x:left,y:bottom}],[{x:left,y:bottom},{x:left,y:top}]];
+  const cross=(p,q,v)=>(q.x-p.x)*(v.y-p.y)-(q.y-p.y)*(v.x-p.x);
+  const on=(p,q,v)=>q.x>=Math.min(p.x,v.x)-1e-9&&q.x<=Math.max(p.x,v.x)+1e-9&&q.y>=Math.min(p.y,v.y)-1e-9&&q.y<=Math.max(p.y,v.y)+1e-9;
+  return edges.some(([c,d])=>{const a1=cross(a,b,c),a2=cross(a,b,d),b1=cross(c,d,a),b2=cross(c,d,b);if((a1>0&&a2<0||a1<0&&a2>0)&&(b1>0&&b2<0||b1<0&&b2>0))return true;return Math.abs(a1)<1e-9&&on(a,c,b)||Math.abs(a2)<1e-9&&on(a,d,b)||Math.abs(b1)<1e-9&&on(c,a,d)||Math.abs(b2)<1e-9&&on(c,b,d);});
+ };
+ let checked=0,skippedNoPosition=0,skippedCrossLevel=0;
+ zones.forEach(source=>{
+  (Array.isArray(source.liaisonsReseaux)?source.liaisonsReseaux:[]).forEach(link=>{
+   const trade=routeTrade[link.type],target=byId.get(String(link.destinationId));if(!trade||!target)return;
+   const sourceLevel=String(source.niveau||"Rez-de-chaussée"),targetLevel=String(target.niveau||"Rez-de-chaussée");
+   if(sourceLevel!==targetLevel){skippedCrossLevel++;return;}
+   const sourcePos=source.position,targetPos=target.position;
+   if(!sourcePos||!targetPos||![sourcePos.x,sourcePos.y,targetPos.x,targetPos.y].every(v=>Number.isFinite(Number(v)))){skippedNoPosition++;return;}
+   const a=point(source,link.x1,link.z1),b=point(target,link.x2,link.z2);
+   if(![a.x,a.y,b.x,b.y].every(Number.isFinite)||Number(link.x1)<0||Number(link.z1)<0||Number(link.x2)<0||Number(link.z2)<0||Number(link.x1)>Number(source.longueur)||Number(link.z1)>Number(source.largeur)||Number(link.x2)>Number(target.longueur)||Number(link.z2)>Number(target.largeur))return;
+   checked++;
+   zones.filter(zone=>String(zone.niveau||"Rez-de-chaussée")===sourceLevel).forEach(zone=>{
+    (Array.isArray(zone.reservationsTechniques)?zone.reservationsTechniques:[]).forEach(reservation=>{
+     if(String(reservation.metier||"")===trade)return;
+     const x=Number(reservation.x),y=Number(reservation.y),width=Number(reservation.length),height=Number(reservation.width),px=Number(zone.position?.x),py=Number(zone.position?.y);
+     if(![x,y,width,height,px,py].every(Number.isFinite)||x<0||y<0||width<=0||height<=0||x+width>Number(zone.longueur)+.001||y+height>Number(zone.largeur)+.001)return;
+     const rect={x:px+x,y:py+y,width,height};
+     if(segmentHitsRect(a,b,rect)){
+      issues.push({code:"liaison_batiment_croise_reservation",parcours:String(link.parcours||"Liaison sans nom"),reseau:trade,zone:String(zone.zone||"Zone"),metier:String(reservation.metier||"Métier non précisé"),designation:String(reservation.designation||"Réservation sans désignation"),message:"Le segment direct indicatif "+trade+" (« "+String(link.parcours||"sans nom")+" ») traverse en projection la réservation « "+String(reservation.designation||"sans désignation")+" » ("+String(reservation.metier||"métier non précisé")+") dans "+String(zone.zone||"une zone")+". Vérifier le cheminement réel, les altitudes, les supports et les distances avec les responsables ; ce n’est pas un conflit confirmé."});
+     }
+    });
+   });
+  });
+ });
+ return {zoneCount:zones.length,checkedLinks:checked,issues,skippedNoPosition,skippedCrossLevel,scope:"liaisons inter-pièces en projection horizontale directe, même niveau uniquement"};
+}
 function albaTechnicalReservationsRender(items){
  const select=document.getElementById("albaReservationZone"),host=document.getElementById("albaTechnicalReservationsList");if(!select||!host)return;
  const zones=Array.isArray(items)?items:[],old=select.value;
  select.innerHTML=zones.map(zone=>'<option value="'+echapper(String(zone.id))+'">'+echapper(zone.zone||"Zone")+' · '+echapper(zone.niveau||"RDC")+'</option>').join("")||'<option value="">Aucune zone enregistrée</option>';
  if(zones.some(zone=>String(zone.id)===String(old)))select.value=old;
  const result=albaAnalyserReservationsTechniques(zones);
- host.innerHTML='<p><strong>'+result.reservationCount+' réservation(s)</strong> · '+result.pending+' à coordonner / confirmer · '+result.validated+' examinée(s) par un responsable · '+result.issues.length+' point(s) à revoir.</p>'+(result.issues.length?'<ul>'+result.issues.map(issue=>'<li>'+echapper(issue.message||issue.code)+' · '+echapper(issue.zone||'Zone')+'</li>').join('')+'</ul>':'')+
+ const buildingAudit=albaAnalyserReservationsBatiment(zones);
+ host.innerHTML='<div class="notice"><strong>ANALYSE À L’ÉCHELLE DU BÂTIMENT</strong><p>'+buildingAudit.zoneCount+' zone(s) · '+buildingAudit.checkedLinks+' liaison(s) inter-pièces analysée(s) · '+buildingAudit.issues.length+' croisement(s) potentiel(s) à examiner.</p>'+(buildingAudit.issues.length?'<ul>'+buildingAudit.issues.map(issue=>'<li>'+echapper(issue.message)+'</li>').join('')+'</ul>':'<p>Aucun croisement détecté dans les projections contrôlées.</p>')+'<small>'+buildingAudit.skippedNoPosition+' liaison(s) ignorée(s) faute de positionnement des pièces · '+buildingAudit.skippedCrossLevel+' liaison(s) entre niveaux exclue(s) de cette comparaison. '+buildingAudit.scope+'. Une projection ne décrit pas le chemin réel ni les altitudes.</small></div>'+'<p><strong>'+result.reservationCount+' réservation(s)</strong> · '+result.pending+' à coordonner / confirmer · '+result.validated+' examinée(s) par un responsable · '+result.issues.length+' point(s) à revoir.</p>'+(result.issues.length?'<ul>'+result.issues.map(issue=>'<li>'+echapper(issue.message||issue.code)+' · '+echapper(issue.zone||'Zone')+'</li>').join('')+'</ul>':'')+
  (zones.flatMap(zone=>(zone.reservationsTechniques||[]).map(reservation=>({zone,reservation}))).map(({zone,reservation})=>{
   const geometry='X '+reservation.x+' / Y '+reservation.y+' · '+reservation.length+' × '+reservation.width+' m'+(reservation.height?' · H/Ø '+reservation.height+' m':'');
   const status=reservation.statut||"À coordonner";
