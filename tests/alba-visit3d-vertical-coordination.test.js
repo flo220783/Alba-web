@@ -20,7 +20,7 @@ assert.equal(result.openingCount,1);
 assert.equal(result.crossLevelLinks,1);
 assert.equal(result.verticalLinksChecked,1,"cross-level network link should be included in the vertical audit");
 assert.equal(result.verticalLinksDocumented,1,"cross-level link with a passage type and note should count as documented");
-assert.equal(result.issues.length,0,"matching stair, levels and opening should pass recorded-data checks");
+assert.equal(result.issues.length,0,"matching stair, levels and opening should pass recorded-data checks: "+JSON.stringify(result.issues));
 assert.equal(JSON.stringify(zones),before,"analysis must not mutate saved data");
 const missing=zones.map(z=>({...z,escaliers:(z.escaliers||[]).map(s=>({...s,toElevation:4})),dalle:z.dalle?{ouvertures:[]}:undefined}));
 const issues=context.albaAnalyserCoordinationVerticale(missing).issues.map(x=>x.code);
