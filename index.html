@@ -3037,6 +3037,7 @@ function alba3DConstruire(host,items){
   });
   const networkGroup=new THREE.Group();scene.add(networkGroup);
   const reservationGroup=new THREE.Group();scene.add(reservationGroup);
+  const reservationPickMeshes=[];
   const reservationColors={"Électricité":0xff5b61,"Plomberie":0x35b8e8,"Ventilation / CVC":0xa78bfa,"Chauffage":0xf59e0b,"Photovoltaïque":0xfacc15,"Structure / maçonnerie":0xf97316,"Couverture / étanchéité":0x22c55e,"Menuiserie":0xe879f9,"Second œuvre":0xcbd5e1,"Multi-métiers":0xffffff},reservationConflicts=albaReservationCrossTradeConflictIds(valid);
   valid.forEach(v=>{
    (Array.isArray(v.reservationsTechniques)?v.reservationsTechniques:[]).forEach(reservation=>{
@@ -3044,7 +3045,7 @@ function alba3DConstruire(host,items){
     if(![x,z,length,width].every(Number.isFinite)||x<0||z<0||length<=0||width<=0||x+length>Number(v.longueur)+.001||z+width>Number(v.largeur)+.001)return;
     const conflict=reservationConflicts.has(String(v.id)+"::"+String(reservation.id)),color=conflict?0xef4444:reservation.statut==="Validé par le responsable"?0x4ade80:(reservationColors[reservation.metier]||0xffffff),material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:conflict?.48:.38,side:THREE.DoubleSide,depthWrite:false}),plane=new THREE.Mesh(new THREE.PlaneGeometry(length,width),material);
     plane.rotation.x=-Math.PI/2;plane.position.set((Number(v.position?.x)||0)+x+length/2-cx,(Number(v.elevationNiveau)||0)+.055,(Number(v.position?.y)||0)+z+width/2-cz);
-    plane.userData={albaType:"technical-reservation",designation:reservation.designation||"Réservation",trade:reservation.metier||"Métier non précisé",status:reservation.statut||"À coordonner",zone:v.zone||"Zone",potentialCrossTradeOverlap:conflict};reservationGroup.add(plane);
+    plane.userData={...albaReservation3DMetadata(reservation,v),potentialCrossTradeOverlap:conflict};reservationGroup.add(plane);reservationPickMeshes.push(plane);
     const box=new THREE.BoxGeometry(length,.018,width),edges=new THREE.EdgesGeometry(box),line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));line.position.copy(plane.position);line.userData={...plane.userData};reservationGroup.add(line);
    });
   });
