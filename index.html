@@ -2691,10 +2691,10 @@ function albaVisit3DSectionData(items,cutY){
   const px=Number(zone.position?.x),py=Number(zone.position?.y),length=Number(zone.longueur),width=Number(zone.largeur),base=Number(zone.elevationNiveau),height=Number(zone.hauteur);
   if(![px,py,length,width,base,height].every(Number.isFinite)||length<=0||width<=0||height<=0)return;
   if(plane<py-.001||plane>py+width+.001)return;
-  const openings=(Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[]).filter(opening=>{
+  const openings=(Array.isArray(zone.dalle?.ouvertures)?zone.dalle.ouvertures:[]).map((opening,sourceOpeningIndex)=>({opening,sourceOpeningIndex})).filter(({opening})=>{
    const x=Number(opening.x),y=Number(opening.y),span=Number(opening.length),breadth=Number(opening.width);
    return [x,y,span,breadth].every(Number.isFinite)&&x>=0&&y>=0&&span>0&&breadth>0&&x+span<=length+.001&&y+breadth<=width+.001&&plane>=py+y-.001&&plane<=py+y+breadth+.001;
-  }).map((opening,sourceOpeningIndex)=>({id:String(opening.id||""),sourceOpeningIndex,x:px+Number(opening.x),localX:Number(opening.x),localY:Number(opening.y),length:Number(opening.length),width:Number(opening.width),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
+  }).map(({opening,sourceOpeningIndex})=>({id:String(opening.id||""),sourceOpeningIndex,x:px+Number(opening.x),localX:Number(opening.x),localY:Number(opening.y),length:Number(opening.length),width:Number(opening.width),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
   visible.push({id:String(zone.id),sourceZoneIndex,name:String(zone.zone||"Zone"),x:px,length,width,height,base,source:String(zone.source||""),level:String(zone.niveau||"Rez-de-chaussée"),openings});
  });
  const links=[];
