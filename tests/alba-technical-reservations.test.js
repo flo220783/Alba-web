@@ -89,5 +89,8 @@ assert.ok(planSvg.includes("CHEVAUCHEMENT POTENTIEL ENTRE MÉTIERS"));
 assert.ok(planSvg.includes("Collecteur EU"));
 assert.ok(html.includes('potentialCrossTradeOverlap:conflict'),"3D reservation mesh must carry the potential-overlap state");
 assert.ok(html.includes("data.potentialCrossTradeOverlap"),"3D selection must expose the potential-overlap warning");
+assert.ok(html.includes('id="albaReservationCote"'),"reservation editor must capture a vertical elevation");
+assert.ok(html.includes('(Number(reservation.cote)||0)+.055'),"3D reservation marker must use its recorded elevation");
+assert.ok(html.includes('" · cote "+Number(item.cote).toFixed(2)+" m"'),"3D selection details must expose the reservation elevation");
 assert.ok(html.includes("chevauchement potentiel entre métiers à examiner"),"2D plan legend must explain the red warning");
 console.log("ALBA technical reservations and visual coordination: 27 assertions passed.");
