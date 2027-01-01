@@ -3351,15 +3351,18 @@ function albaVisit3DNetworkCoordinates(zone,net){
 function albaVisit3DNetworkRenderDraft(){
  const host=document.getElementById("visit3dNetworkDraftList");if(!host)return;
  const names={electricite:"Électricité",plomberie:"Plomberie",ventilation:"Ventilation",chauffage:"Chauffage / climatisation",solaire:"Solaire"};
- host.innerHTML=albaVisit3DNetworkDraft.length?'<strong>Segments préparés · '+albaVisit3DNetworkDraft.length+'</strong>'+albaVisit3DNetworkDraft.map((n,i)=>'<div class="section-heading"><span>'+names[n.type]+' · ('+n.x1+', '+n.z1+') → ('+n.x2+', '+n.z2+') m · '+n.statut+'</span><button type="button" class="secondary" onclick="albaVisit3DNetworkRemove('+i+')">RETIRER</button></div>').join(""):'<span class="muted">Aucun segment ajouté.</span>';
+ host.innerHTML=albaVisit3DNetworkDraft.length?'<strong>Segments préparés · '+albaVisit3DNetworkDraft.length+'</strong>'+albaVisit3DNetworkDraft.map((n,i)=>'<div class="section-heading"><span>'+names[n.type]+' · ('+n.x1+', '+n.z1+') → ('+n.x2+', '+n.z2+') m · '+n.statut+(n.points?.length?' · '+n.points.length+' point(s) de passage':' · direct')+'</span><button type="button" class="secondary" onclick="albaVisit3DNetworkRemove('+i+')">RETIRER</button></div>').join(""):'<span class="muted">Aucun segment ajouté.</span>';
 }
 function albaVisit3DNetworkAdd(){
  const val=id=>document.getElementById(id).value;
  const x1=Number(val("visit3dNetX1"))||0,z1=Number(val("visit3dNetZ1"))||0,x2=Number(val("visit3dNetX2")),z2=Number(val("visit3dNetZ2")),hauteur=Number(val("visit3dNetHeight"))||1.2;
  if(val("visit3dNetX2")===""||val("visit3dNetZ2")===""||!Number.isFinite(x2)||!Number.isFinite(z2)||x2<0||z2<0){alert("Renseigne un point d'arrivée X et Y valide.");return;}
  if(x1<0||z1<0){alert("Le point de départ ne peut pas être négatif.");return;}
+ const roomL=Number(val("visit3dLength")),roomW=Number(val("visit3dWidth"));
+ if((roomL>0&&(x1>roomL||x2>roomL))||(roomW>0&&(z1>roomW||z2>roomW))){alert("Les départs et arrivées doivent rester dans les dimensions de la pièce.");return;}
  const points=albaVisit3DParseWaypoints(val("visit3dNetWaypoints"),Number(val("visit3dLength")),Number(val("visit3dWidth")),hauteur);if(points===null){alert("Vérifie les points intermédiaires : X, Y et hauteur doivent être numériques et rester dans la pièce.");return;}
  albaVisit3DNetworkDraft.push({id:"net-"+Date.now()+"-"+albaVisit3DNetworkDraft.length,type:val("visit3dNetworkType"),statut:val("visit3dNetworkStatus"),x1,z1,x2,z2,hauteur,points,note:val("visit3dNetworkNote").trim()});
+ document.getElementById("visit3dNetWaypoints").value="";
  albaVisit3DNetworkRenderDraft();
 }
 function albaVisit3DNetworkRemove(index){albaVisit3DNetworkDraft.splice(index,1);albaVisit3DNetworkRenderDraft();}
