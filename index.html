@@ -2730,6 +2730,8 @@ function albaVisit3DSectionDetailsRender(items,kind,index){
  if(!selected){host.innerHTML="<strong>FICHE DE L’ÉLÉMENT</strong><p class='muted'>Élément indisponible dans les données enregistrées.</p>";return;}
  const rows=Object.entries(selected).map(([key,value])=>'<p><strong>'+echapper(key)+':</strong> '+echapper(String(value))+'</p>').join("");
  host.innerHTML="<strong>FICHE DE L’ÉLÉMENT</strong>"+rows+'<p class="muted">Informations issues du relevé enregistré. Une donnée absente reste à compléter ; cette fiche ne vaut ni contrôle de conformité ni validation d’exécution.</p>';
+ host.innerHTML += "<div id=\"albaBuildingSectionEdit\"></div>";
+ albaVisit3DSectionEditFormRender(selected);
 }
 function albaVisit3DSectionEditFormRender(selected){
  const host=document.getElementById("albaBuildingSectionEdit");if(!host)return;
