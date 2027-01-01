@@ -2731,6 +2731,18 @@ function albaVisit3DSectionDetailsRender(items,kind,index){
  const rows=Object.entries(selected).map(([key,value])=>'<p><strong>'+echapper(key)+':</strong> '+echapper(String(value))+'</p>').join("");
  host.innerHTML="<strong>FICHE DE L’ÉLÉMENT</strong>"+rows+'<p class="muted">Informations issues du relevé enregistré. Une donnée absente reste à compléter ; cette fiche ne vaut ni contrôle de conformité ni validation d’exécution.</p>';
 }
+function albaVisit3DSectionEditFormRender(selected){
+ const host=document.getElementById("albaBuildingSectionEdit");if(!host)return;
+ let fields="";
+ if(selected.kind==="zone"){
+  fields='<label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" step="0.01" value="'+selected.height+'"></label><label>Altitude (m)<input id="albaSectionEditAltitude" type="number" step="0.01" value="'+selected.altitudeValue+'"></label><label>Source du relevé<input id="albaSectionEditSource" value="'+echapper(selected.source)+'"></label>';
+ }else if(selected.kind==="réservation"){
+  fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Position X (m)<input id="albaSectionEditX" type="number" step="0.01" value="'+selected.x+'"></label><label>Position Y (m)<input id="albaSectionEditY" type="number" step="0.01" value="'+selected.y+'"></label><label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label>';
+ }else{host.innerHTML='<p class="muted">Modification non activée pour ce type de liaison.</p>';return;}
+ host.innerHTML='<div class="form-grid">'+fields+'</div><button type="button" class="secondary" id="albaSectionEditSave">ENREGISTRER LA MODIFICATION</button><button type="button" class="secondary" id="albaSectionEditUndo">ANNULER LA DERNIÈRE MODIFICATION</button><p class="muted">Confirmation obligatoire ; les valeurs avant/après sont conservées dans l’historique.</p>';
+ document.getElementById("albaSectionEditSave")?.addEventListener("click",()=>albaVisit3DSectionEditSave(selected));
+ document.getElementById("albaSectionEditUndo")?.addEventListener("click",()=>albaVisit3DSectionEditUndo(selected));
+}
 function albaVisit3DSectionRender(items){
  const host=document.getElementById("albaBuildingSection"),summary=document.getElementById("albaBuildingSectionSummary"),input=document.getElementById("albaSectionY");
  if(!host||!input)return;
