@@ -3235,7 +3235,7 @@ function albaInteriorWallRemove(id){
  try{window.ALBA_VISIT3D_INTERIOR_ADAPTER.removeWall(zone,id);albaVisit3DSaveAll(all);albaInteriorWallsRender();alba3DConstruire(document.getElementById("visit3dBuilding3D"),all[pid]);}catch(e){alert("Suppression impossible : "+(e.message||"erreur"));}
 }
 document.getElementById("albaInteriorWallAdd")?.addEventListener("click",albaInteriorWallAdd);
-document.getElementById("albaInteriorZone")?.addEventListener("change",()=>{albaInteriorWallsRender();albaVisit3DSavedNetworkRender();albaVisit3DNetworkEditingIndex=null;});
+document.getElementById("albaInteriorZone")?.addEventListener("change",()=>{albaVisit3DNetworkEditingIndex=null;albaInteriorWallsRender();albaVisit3DSavedNetworkRender();});
 
 let albaVisit3DOpeningsDraft=[];
 function albaVisit3DOpeningsRender(){
