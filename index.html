@@ -2474,7 +2474,7 @@ function albaTechnicalReservationsRender(items){
  select.innerHTML=zones.map(zone=>'<option value="'+echapper(String(zone.id))+'">'+echapper(zone.zone||"Zone")+' · '+echapper(zone.niveau||"RDC")+'</option>').join("")||'<option value="">Aucune zone enregistrée</option>';
  if(zones.some(zone=>String(zone.id)===String(old)))select.value=old;
  const result=albaAnalyserReservationsTechniques(zones);
- host.innerHTML='<p><strong>'+result.reservationCount+' réservation(s)</strong> · '+result.pending+' à coordonner / confirmer · '+result.validated+' examinée(s) par un responsable · '+result.issues.length+' point(s) à revoir.</p>'+
+ host.innerHTML='<p><strong>'+result.reservationCount+' réservation(s)</strong> · '+result.pending+' à coordonner / confirmer · '+result.validated+' examinée(s) par un responsable · '+result.issues.length+' point(s) à revoir.</p>'+(result.issues.length?'<ul>'+result.issues.map(issue=>'<li>'+echapper(issue.message||issue.code)+' · '+echapper(issue.zone||'Zone')+'</li>').join('')+'</ul>':'')+
  (zones.flatMap(zone=>(zone.reservationsTechniques||[]).map(reservation=>({zone,reservation}))).map(({zone,reservation})=>{
   const geometry='X '+reservation.x+' / Y '+reservation.y+' · '+reservation.length+' × '+reservation.width+' m'+(reservation.height?' · H/Ø '+reservation.height+' m':'');
   const status=reservation.statut||"À coordonner";
