@@ -2732,6 +2732,23 @@ function albaVisit3DSectionDetailsRender(items,kind,index){
  host.innerHTML="<strong>FICHE DE L’ÉLÉMENT</strong>"+rows+'<p class="muted">Informations issues du relevé enregistré. Une donnée absente reste à compléter ; cette fiche ne vaut ni contrôle de conformité ni validation d’exécution.</p>';
  host.innerHTML += "<div id=\"albaBuildingSectionEdit\"></div>";
  albaVisit3DSectionEditFormRender(selected);
+ host.innerHTML += albaVisit3DSectionHistoryHtml(selected);
+}
+function albaVisit3DSectionHistoryHtml(selected){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
+ const zid=selected.kind==="zone"?selected.id:selected.kind==="réservation"?selected.zoneId:selected.sourceZoneId;
+ const zone=items.find(z=>String(z.id)===String(zid)),history=Array.isArray(zone?.albaSectionHistory)?zone.albaSectionHistory:[];
+ let entityId=String(selected.id||"");
+ if(selected.kind==="réservation")entityId=entityId||"opening-index-"+selected.sourceOpeningIndex;
+ if(selected.kind==="liaison réseau")entityId=String(selected.sourceLinkId||"");
+ const entries=history.filter(entry=>entry.entityType===selected.kind&&String(entry.entityId)===entityId).slice(-8).reverse();
+ if(!entries.length)return '<div class="visit" style="margin-top:8px"><strong>HISTORIQUE DE CET ÉLÉMENT</strong><p class="muted">Aucune modification enregistrée.</p></div>';
+ const rows=entries.map(entry=>{
+  const date=entry.at?new Date(entry.at).toLocaleString("fr-FR"):"Date non renseignée";
+  const changes=Object.keys(entry.before||{}).map(key=>'<li><strong>'+echapper(key)+'</strong> : '+echapper(String(entry.before[key]??"—"))+' → '+echapper(String(entry.after?.[key]??"—"))+'</li>').join("");
+  return '<details style="margin-top:6px"><summary>'+echapper(date)+' · '+(entry.undone?"Version restaurée":"Modification enregistrée")+'</summary><ul>'+changes+'</ul></details>';
+ }).join("");
+ return '<div class="visit" style="margin-top:8px"><strong>HISTORIQUE DE CET ÉLÉMENT</strong>'+rows+'</div>';
 }
 function albaVisit3DSectionEditFormRender(selected){
  const host=document.getElementById("albaBuildingSectionEdit");if(!host)return;
