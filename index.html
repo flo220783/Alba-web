@@ -1007,6 +1007,20 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-core-ops-empty{font-size:11px;color:#b3d4e5;background:#0a2439;border-radius:10px;padding:12px;line-height:1.5}
 .alba-core-ops-foot{font-size:9px;color:#86a8bf;line-height:1.5;margin:11px 0 0}
 @media(max-width:600px){.alba-core-ops{padding:13px}.alba-core-ops-item{grid-template-columns:24px minmax(0,1fr)}.alba-core-ops-item button{grid-column:2;justify-self:start}}
+
+.alba-dependency{margin-top:14px;padding:14px;border:1px solid #315c78;border-radius:14px;background:#0b2237}
+.alba-dependency-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.alba-dependency-kicker{font-size:9px;letter-spacing:1.4px;color:#75d8ff;font-weight:850}
+.alba-dependency h3{margin:5px 0;color:#eaf7ff;font-size:16px}
+.alba-dependency-intro,.alba-dependency-foot{font-size:10px;line-height:1.5;color:#a9c5da}
+.alba-dependency-list{display:grid;gap:7px;margin-top:10px}
+.alba-dependency-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:start;padding:10px;background:#081b2d;border:1px solid #24445d;border-radius:10px}
+.alba-dependency-number{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#173c58;color:#9be3ff;font-size:10px;font-weight:850}
+.alba-dependency-item strong{display:block;color:#e5f2fb;font-size:11px}
+.alba-dependency-item p{margin:4px 0;color:#a9c2d6;font-size:10px;line-height:1.45}
+.alba-dependency-item small{display:block;color:#86a8bf;font-size:9px;line-height:1.4}
+.alba-dependency-state{font-size:8px;color:#bfe7ff;border:1px solid #326080;border-radius:20px;padding:5px 7px;white-space:nowrap}
+@media(max-width:600px){.alba-dependency{padding:11px}.alba-dependency-item{grid-template-columns:25px minmax(0,1fr)}.alba-dependency-state{grid-column:2;justify-self:start}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -3463,6 +3477,28 @@ function albaAnalyserCoreOperationnel(p){
  const unique=[];const seen=new Set();for(const a of actions){const k=a.titre+"|"+a.detail;if(!seen.has(k)){seen.add(k);unique.push(a);}}
  return unique.sort((a,b)=>a.priorite-b.priorite).slice(0,5);
 }
+function albaAnalyserDependancesMultiMetiers(p){
+ const points=albaPointsCoordinationProjet(p),coordination=Array.isArray(p.coordination)?p.coordination:[],planning=Array.isArray(p.planningInterventions)?p.planningInterventions:[];
+ return points.map((point,index)=>{
+  const suivi=coordination.find(x=>String(x.id)===String(point.id));
+  const intervention=planning.find(x=>String(x.id)===String(point.id));
+  const valide=!!(suivi&&suivi.statut==="Validé par le responsable");
+  let etat="À examiner";
+  if(valide)etat="Validé par le responsable";
+  else if(intervention&&intervention.statut==="Réalisée — à valider")etat="Réalisée · validation attendue";
+  else if(intervention&&intervention.statut==="Planifiée")etat="Planifiée";
+  else if(intervention)etat="Inscrite · "+(intervention.statut||"À planifier");
+  return {ordre:index+1,titre:point.titre,etape:point.etape,question:point.question,etat,intervention:intervention||null,prioritaire:!valide};
+ });
+}
+function albaRendreDependancesMultiMetiersTest(p){
+ if(String(p.id)!=="ALBA-TEST-001")return "";
+ const dependances=albaAnalyserDependancesMultiMetiers(p);
+ if(!dependances.length)return "";
+ const ouvertes=dependances.filter(x=>x.prioritaire).length;
+ const lignes=dependances.map(x=>'<article class="alba-dependency-item"><span class="alba-dependency-number">'+x.ordre+'</span><div><strong>'+echapper(x.titre)+'</strong><p>'+echapper(x.question)+'</p><small>Étape indicative : '+echapper(x.etape)+(x.intervention?' · Planning : '+echapper(x.intervention.statut||"À planifier")+(x.intervention.responsable?' · Responsable : '+echapper(x.intervention.responsable):"")+(x.intervention.datePrevue?' · Date : '+echapper(x.intervention.datePrevue):""):" · Aucune intervention liée au planning")+'</small></div><span class="alba-dependency-state">'+echapper(x.etat)+'</span></article>').join("");
+ return '<section class="alba-dependency"><div class="alba-dependency-head"><div><div class="alba-dependency-kicker">ALBA CORE · CHAÎNE DE DÉPENDANCES</div><h3>Interfaces entre métiers à coordonner</h3></div><span class="alba-dependency-state">'+ouvertes+' point(s) à examiner</span></div><p class="alba-dependency-intro">ALBA rapproche les interfaces identifiées pour les métiers sélectionnés, leur état de coordination et les interventions éventuellement liées. L’ordre affiché est un fil de lecture, pas un ordre d’exécution imposé.</p><div class="alba-dependency-list">'+lignes+'</div><p class="alba-dependency-foot">Une interface marquée « Validé par le responsable » reflète uniquement le statut enregistré dans le dossier. Les prérequis, l’ordre réel, les risques de coactivité et les autorisations restent à confirmer par les responsables concernés.</p></section>';
+}
 function albaRendreCoreOperationnelTest(p){
  if(String(p.id)!=="ALBA-TEST-001")return "";
  const actions=albaAnalyserCoreOperationnel(p),total=actions.length;
@@ -3510,6 +3546,7 @@ ${albaRendreDashboardDossier(p,alertesDossier)}
 ${albaRendreLaboratoireTest(p)}
 ${albaRendreSuiviOperationnelTest(p)}
 ${albaRendreCoreOperationnelTest(p)}
+${albaRendreDependancesMultiMetiersTest(p)}
 ${albaRendreProchaineAction(p)}
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
