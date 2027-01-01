@@ -5,11 +5,11 @@ const html=fs.readFileSync("index.html","utf8");
 const start=html.indexOf("function albaAnalyserCoordinationVerticale(items){");
 const end=html.indexOf("function albaRendreCoordinationVerticale(items){",start);
 assert.ok(start>=0&&end>start,"vertical coordination analyzer must exist");
-const context={Array,Number,String,Math,albaVisit3DPlanCrossLevelLinks:items=>items.reduce((n,z)=>n+(z.liaisonsReseaux||[]).filter(l=>items.some(t=>String(t.id)===String(l.destinationId)&&String(t.niveau||"RDC")!==String(z.niveau||"RDC"))).length,0)};
+const context={Array,Number,String,Math,Map,albaVisit3DPlanCrossLevelLinks:items=>items.reduce((n,z)=>n+(z.liaisonsReseaux||[]).filter(l=>items.some(t=>String(t.id)===String(l.destinationId)&&String(t.niveau||"RDC")!==String(z.niveau||"RDC"))).length,0)};
 vm.createContext(context);
 vm.runInContext(html.slice(start,end),context);
 const zones=[
- {id:"r",zone:"Séjour",niveau:"RDC",elevationNiveau:0,longueur:6,largeur:5,escaliers:[{id:"s1",name:"Escalier RDC-étage",fromElevation:0,toElevation:2.8,width:.9,run:3.2,openingLength:3.4,openingWidth:1, x:1,y:1}],liaisonsReseaux:[{destinationId:"e"}]},
+ {id:"r",zone:"Séjour",niveau:"RDC",elevationNiveau:0,longueur:6,largeur:5,escaliers:[{id:"s1",name:"Escalier RDC-étage",fromElevation:0,toElevation:2.8,width:.9,run:3.2,openingLength:3.4,openingWidth:1, x:1,y:1}],liaisonsReseaux:[{id:"net-1",parcours:"Réseau technique RDC → étage",destinationId:"e",type:"electricite",x1:1,z1:1,x2:1,z2:1,passage:"gaine",passageNote:"Gaine technique verticale à confirmer sur site."}]},
  {id:"e",zone:"Palier",niveau:"Étage",elevationNiveau:2.8,longueur:5,largeur:4,dalle:{ouvertures:[{id:"o1",stairId:"s1",x:1,y:1,length:3.5,width:1.1}]},liaisonsReseaux:[]}
 ];
 const before=JSON.stringify(zones);
@@ -18,6 +18,8 @@ assert.equal(result.zoneCount,2);
 assert.equal(result.stairCount,1);
 assert.equal(result.openingCount,1);
 assert.equal(result.crossLevelLinks,1);
+assert.equal(result.verticalLinksChecked,1,"cross-level network link should be included in the vertical audit");
+assert.equal(result.verticalLinksDocumented,1,"cross-level link with a passage type and note should count as documented");
 assert.equal(result.issues.length,0,"matching stair, levels and opening should pass recorded-data checks");
 assert.equal(JSON.stringify(zones),before,"analysis must not mutate saved data");
 const missing=zones.map(z=>({...z,escaliers:(z.escaliers||[]).map(s=>({...s,toElevation:4})),dalle:z.dalle?{ouvertures:[]}:undefined}));
@@ -34,7 +36,16 @@ assert.ok(integrityCodes.includes("escalier_reference_absente"),"orphaned stair 
 assert.ok(integrityCodes.includes("reservations_chevauchantes"),"overlapping slab reservations must be flagged");
 const outside=zones.map(z=>({...z,dalle:z.dalle?{ouvertures:[{id:"bad",name:"Réservation hors zone",x:4.8,y:3.8,length:1,width:1}]}:undefined}));
 assert.ok(context.albaAnalyserCoordinationVerticale(outside).issues.some(x=>x.code==="reservation_hors_zone"));
+const undocumented=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).map(link=>({...link,passage:"non défini",passageNote:""}))}));
+const undocumentedAudit=context.albaAnalyserCoordinationVerticale(undocumented);
+const undocumentedCodes=undocumentedAudit.issues.map(issue=>issue.code);
+assert.ok(undocumentedCodes.includes("liaison_verticale_passage_a_definir"),"cross-level link without a passage type must be flagged");
+assert.equal(undocumentedAudit.verticalLinksDocumented,0);
+const missingElevation=zones.map(z=>({...z,elevationNiveau:z.id==="e"?undefined:z.elevationNiveau}));
+assert.ok(context.albaAnalyserCoordinationVerticale(missingElevation).issues.some(issue=>issue.code==="liaison_verticale_altitudes_absentes"),"missing floor elevation must be flagged");
+const badCoordinates=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).map(link=>({...link,x1:99}))}));
+assert.ok(context.albaAnalyserCoordinationVerticale(badCoordinates).issues.some(issue=>issue.code==="liaison_verticale_coordonnees_a_verifier"),"out-of-zone inter-level endpoints must be flagged");
 const empty=context.albaAnalyserCoordinationVerticale([]);
 assert.equal(empty.stairCount,0);
 assert.equal(empty.openingCount,0);
-console.log("ALBA vertical coordination audit: 16 assertions passed.");
+console.log("ALBA vertical coordination audit: 22 assertions passed.");
