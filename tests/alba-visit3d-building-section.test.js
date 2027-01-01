@@ -32,7 +32,7 @@ const context={Array,Number,String,Map,Math,Date,JSON,
 vm.createContext(context);
 vm.runInContext(html.slice(networkStart,networkEnd)+html.slice(sectionStart,sectionEnd),context);
 const zones=[
- {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},parois:[{id:"wall-1",name:"Cloison technique",type:"technical",length:3,height:2.2,thickness:.1,material:"Ossature",source:"measured",placement:{axis:"x",start:.5,offset:1,baseHeight:0},openings:[{id:"window-1",name:"Fenêtre atelier",type:"window",width:1.2,height:1,position:.8,sill:.9,source:"measured"},{id:"door-1",name:"Porte atelier",type:"door",width:.9,height:2,position:2,sill:0,source:"plan"}]}],dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
+ {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},equipementsElectriques:[{id:"panel-1",type:"tableau",statut:"existant",x:1,y:1,hauteur:1.4,quantite:1}],equipementsTechniques:[{id:"ecs-1",designation:"Ballon ECS",metier:"plomberie",type:"ballon",statut:"projet",x:2,y:1,hauteur:1.8,quantite:1,source:"plan"}],parois:[{id:"wall-1",name:"Cloison technique",type:"technical",length:3,height:2.2,thickness:.1,material:"Ossature",source:"measured",placement:{axis:"x",start:.5,offset:1,baseHeight:0},openings:[{id:"window-1",name:"Fenêtre atelier",type:"window",width:1.2,height:1,position:.8,sill:.9,source:"measured"},{id:"door-1",name:"Porte atelier",type:"door",width:.9,height:2,position:2,sill:0,source:"plan"}]}],dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
  {id:"etage",zone:"Palier",niveau:"Étage 1",elevationNiveau:2.8,longueur:5,largeur:4,hauteur:2.4,position:{x:0,y:0},dalle:{ouvertures:[{id:"o1",name:"Trémie escalier",x:1,y:.5,length:1.2,width:1.5,stairId:"s1"}]},liaisonsReseaux:[]},
  {id:"garage",zone:"Garage",niveau:"RDC",elevationNiveau:0,longueur:4,largeur:3,hauteur:2.4,position:{x:8,y:5},liaisonsReseaux:[]}
 ];
@@ -45,6 +45,18 @@ assert.equal(cut.walls[0].x,.5);
 assert.equal(cut.walls[0].length,3);
 assert.equal(cut.walls[0].base,0);
 assert.equal(cut.wallOpenings.length,2,"recorded wall openings on the intersected wall should be included");
+assert.equal(cut.equipements.length,2,"only positioned equipment intersecting the section plane should be shown");
+assert.equal(cut.equipements[0].designation,"Tableau électrique");
+assert.equal(cut.equipements[0].trade,"electricite");
+assert.equal(cut.equipements[0].elevation,1.4);
+assert.equal(cut.equipements[1].designation,"Ballon ECS");
+assert.equal(cut.equipements[1].trade,"plomberie");
+const selectedEquipment=context.albaVisit3DSectionSelection(zones,1,"equipment",1);
+assert.equal(selectedEquipment.kind,"équipement");
+assert.equal(selectedEquipment.id,"ecs-1");
+assert.equal(selectedEquipment.collection,"equipementsTechniques");
+assert.equal(selectedEquipment.height,1.8);
+
 assert.equal(cut.wallOpenings[0].name,"Fenêtre atelier");
 assert.equal(cut.wallOpenings[0].base,.9);
 assert.equal(cut.wallOpenings[0].height,1);
@@ -94,11 +106,38 @@ assert.equal(selectedLink.heightKnown,"Hauteur enregistrée");
 assert.equal(selectedLink.sourceZoneId,"rdc");
 assert.equal(selectedLink.sourceLinkId,"riser-1");
 
+
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Ballon ECS déplacé",albaSectionEditTrade:"plomberie",albaSectionEditType:"ballon thermodynamique",albaSectionEditStatus:"projet",albaSectionEditX:"2.4",albaSectionEditY:"1",albaSectionEditHeight:"1.9",albaSectionEditQuantity:"1",albaSectionEditSource:"Plan de conception"});
+context.albaVisit3DSectionEditSave(selectedEquipment);
+assert.equal(savedData.p1[0].equipementsTechniques[0].x,2.4,"technical equipment position should update");
+assert.equal(savedData.p1[0].equipementsTechniques[0].type,"ballon thermodynamique");
+assert.equal(savedData.p1[0].albaSectionHistory[0].entityType,"équipement");
+context.albaVisit3DSectionEditUndo(selectedEquipment);
+assert.equal(savedData.p1[0].equipementsTechniques[0].x,2,"equipment undo should restore its previous position");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Équipement hors pièce",albaSectionEditTrade:"plomberie",albaSectionEditType:"ballon",albaSectionEditStatus:"projet",albaSectionEditX:"99",albaSectionEditY:"1",albaSectionEditHeight:"1",albaSectionEditQuantity:"1",albaSectionEditSource:"Plan"});
+context.albaVisit3DSectionEditSave(selectedEquipment);
+assert.equal(savedData.p1[0].equipementsTechniques[0].x,2,"out-of-zone equipment edits must be rejected");
+assert.equal(savedData.p1[0].albaSectionHistory,undefined,"rejected equipment edits must not create history");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEquipmentName:"Onduleur photovoltaïque",albaSectionEquipmentTrade:"solaire",albaSectionEquipmentType:"onduleur hybride",albaSectionEquipmentStatus:"projet",albaSectionEquipmentX:"3",albaSectionEquipmentY:"1",albaSectionEquipmentHeight:"1.2",albaSectionEquipmentQuantity:"1",albaSectionEquipmentSource:"Implantation proposée"});
+context.albaVisit3DSectionEquipmentAdd("rdc");
+assert.equal(savedData.p1[0].equipementsTechniques.length,2,"new multi-trade equipment should be added to the zone");
+const addedEquipment=savedData.p1[0].equipementsTechniques[1];
+assert.equal(addedEquipment.metier,"solaire");
+assert.equal(addedEquipment.designation,"Onduleur photovoltaïque");
+const addedSelection=context.albaVisit3DSectionSelection(savedData.p1,1,"equipment",2);
+assert.equal(addedSelection.id,addedEquipment.id);
+context.albaVisit3DSectionEditUndo(addedSelection);
+assert.equal(savedData.p1[0].equipementsTechniques.length,1,"undo of a newly added equipment should remove only that equipment");
+assert.equal(savedData.p1[0].albaSectionHistory[1].undone,true,"equipment addition undo should remain in history");
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"zone",99),null);
 assert.equal(context.albaVisit3DSectionSelection(zones,1,"other",0),null);
 assert.equal(selectedZone.sourceZoneIndex,0);
 assert.equal(selectedOpening.zoneId,"etage");
 assert.equal(selectedOpening.sourceOpeningIndex,0);
+const addEquipmentStart=html.indexOf("function albaVisit3DSectionEquipmentAdd(zoneId){");
 const editStart=html.indexOf("function albaVisit3DSectionEditSave(selected){");
 const editEnd=html.indexOf("function albaVisit3DSectionEditUndo(selected){",editStart);
 assert.ok(editStart>=0&&editEnd>editStart,"section edit save handler must exist");
@@ -240,4 +279,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section, selection, editing and undo: 81 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 96 assertions passed.");

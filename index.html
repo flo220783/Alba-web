@@ -2686,7 +2686,7 @@ function albaVisit3DPlanLevelControls(items){
 function albaVisit3DSectionData(items,cutY){
  const zones=Array.isArray(items)?items:[],plane=Number(cutY);
  if(!Number.isFinite(plane))return {zones:[],openings:[],links:[],walls:[],cutY:null};
- const visible=[],walls=[],wallOpenings=[];
+ const visible=[],walls=[],wallOpenings=[],equipements=[];
  zones.forEach((zone,sourceZoneIndex)=>{
   const px=Number(zone.position?.x),py=Number(zone.position?.y),length=Number(zone.longueur),width=Number(zone.largeur),base=Number(zone.elevationNiveau),height=Number(zone.hauteur);
   if(![px,py,length,width,base,height].every(Number.isFinite)||length<=0||width<=0||height<=0)return;
@@ -2696,6 +2696,15 @@ function albaVisit3DSectionData(items,cutY){
    return [x,y,span,breadth].every(Number.isFinite)&&x>=0&&y>=0&&span>0&&breadth>0&&x+span<=length+.001&&y+breadth<=width+.001&&plane>=py+y-.001&&plane<=py+y+breadth+.001;
   }).map(({opening,sourceOpeningIndex})=>({id:String(opening.id||""),sourceOpeningIndex,x:px+Number(opening.x),localX:Number(opening.x),localY:Number(opening.y),length:Number(opening.length),width:Number(opening.width),name:String(opening.name||"Réservation"),stairId:String(opening.stairId||"")}));
   visible.push({id:String(zone.id),sourceZoneIndex,name:String(zone.zone||"Zone"),x:px,length,width,height,base,source:String(zone.source||""),level:String(zone.niveau||"Rez-de-chaussée"),openings});
+  const equipmentCollections=[{name:"equipementsElectriques",items:Array.isArray(zone.equipementsElectriques)?zone.equipementsElectriques:[]},{name:"equipementsTechniques",items:Array.isArray(zone.equipementsTechniques)?zone.equipementsTechniques:[]}];
+  equipmentCollections.forEach(collection=>collection.items.forEach((item,sourceEquipmentIndex)=>{
+   const ex=Number(item.x),ey=Number(item.y),eh=Number(item.hauteur),quantity=Number(item.quantite||1);
+   if(![ex,ey,eh,quantity].every(Number.isFinite)||ex<0||ey<0||eh<0||ex>length||ey>width||eh>height||quantity<1)return;
+   if(Math.abs((py+ey)-plane)>.12)return;
+   const electrical=collection.name==="equipementsElectriques",type=String(item.type||item.categorie||"autre"),trade=String(item.metier||(electrical?"electricite":"autre"));
+   equipements.push({id:String(item.id||""),sourceEquipmentId:String(item.id||""),sourceEquipmentIndex,collection:collection.name,zoneId:String(zone.id),zone:String(zone.zone||"Zone"),x:px+ex,localX:ex,localY:ey,y:py+ey,height:eh,elevation:base+eh,type,trade,status:String(item.statut||"a_verifier"),quantity,designation:String(item.designation||albaElecNames[type]||type),source:String(item.source||"à confirmer")});
+  }));
+
   (Array.isArray(zone.parois)?zone.parois:[]).forEach((wall,sourceWallIndex)=>{
    const p=wall.placement;if(!p||!["x","y"].includes(p.axis))return;
    const wallLength=Number(wall.length),wallHeight=Number(wall.height),thickness=Number(wall.thickness),start=Number(p.start),offset=Number(p.offset),baseHeight=Number(p.baseHeight||0);
@@ -2728,7 +2737,7 @@ function albaVisit3DSectionData(items,cutY){
   const ratio=Math.max(0,Math.min(1,t));
   links.push({x:a.x+(b.x-a.x)*ratio,y:a.y+(b.y-a.y)*ratio,label:link.label,type:link.type,status:link.status,passage:link.passage,note:link.note,fromLevel:link.fromLevel,toLevel:link.toLevel,heightKnown:link.heightKnown,sourceZoneId:link.sourceZoneId,sourceLinkId:link.sourceLinkId});
  });
- return {zones:visible,openings:visible.flatMap(zone=>zone.openings.map(opening=>({...opening,zoneId:zone.id,zone:zone.name,base:zone.base}))),links,walls,wallOpenings,wallsOpenings:wallOpenings,cutY:plane};
+ return {zones:visible,openings:visible.flatMap(zone=>zone.openings.map(opening=>({...opening,zoneId:zone.id,zone:zone.name,base:zone.base}))),links,walls,wallOpenings,wallsOpenings:wallOpenings,equipements,cutY:plane};
 }
 function albaVisit3DSectionSelection(items,cutY,kind,index){
  const data=albaVisit3DSectionData(items,cutY),i=Number(index);
@@ -2740,6 +2749,10 @@ function albaVisit3DSectionSelection(items,cutY,kind,index){
  if(kind==="opening"){
   const o=data.openings[i];if(!o)return null;
   return {kind:"réservation",title:o.name,zone:o.zone,dimensions:o.length+" × "+o.width+" m",stairId:o.stairId||"Non renseigné",id:o.id,zoneId:o.zoneId,x:o.localX,y:o.localY,length:o.length,width:o.width,sourceOpeningIndex:o.sourceOpeningIndex};
+ }
+ if(kind==="equipment"){
+  const e=data.equipements[i];if(!e)return null;
+  return {kind:"équipement",title:e.designation,designation:e.designation,trade:e.trade,type:e.type,status:e.status,zone:e.zone,zoneId:e.zoneId,id:e.sourceEquipmentId,collection:e.collection,sourceEquipmentIndex:e.sourceEquipmentIndex,x:e.localX,y:e.localY,height:e.height,quantity:e.quantity,source:e.source};
  }
  if(kind==="wall-opening"){
   const o=data.wallOpenings[i];if(!o)return null;
@@ -2767,11 +2780,12 @@ function albaVisit3DSectionDetailsRender(items,kind,index){
 }
 function albaVisit3DSectionHistoryHtml(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
- const zid=selected.kind==="zone"?selected.id:(selected.kind==="réservation"||selected.kind==="ouverture de paroi")?selected.zoneId:selected.sourceZoneId;
+ const zid=selected.kind==="zone"?selected.id:(selected.kind==="réservation"||selected.kind==="ouverture de paroi"||selected.kind==="équipement")?selected.zoneId:selected.sourceZoneId;
  const zone=items.find(z=>String(z.id)===String(zid)),history=Array.isArray(zone?.albaSectionHistory)?zone.albaSectionHistory:[];
  let entityId=String(selected.id||"");
  if(selected.kind==="réservation")entityId=entityId||"opening-index-"+selected.sourceOpeningIndex;
  if(selected.kind==="liaison réseau")entityId=String(selected.sourceLinkId||"");
+ if(selected.kind==="équipement")entityId=String(selected.id||"");
  const entries=history.filter(entry=>entry.entityType===selected.kind&&String(entry.entityId)===entityId).slice(-8).reverse();
  if(!entries.length)return '<div class="visit" style="margin-top:8px"><strong>HISTORIQUE DE CET ÉLÉMENT</strong><p class="muted">Aucune modification enregistrée.</p></div>';
  const rows=entries.map(entry=>{
@@ -2786,8 +2800,11 @@ function albaVisit3DSectionEditFormRender(selected){
  let fields="";
  if(selected.kind==="zone"){
   fields='<label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" step="0.01" value="'+selected.height+'"></label><label>Altitude (m)<input id="albaSectionEditAltitude" type="number" step="0.01" value="'+selected.altitudeValue+'"></label><label>Source du relevé<input id="albaSectionEditSource" value="'+echapper(selected.source)+'"></label>';
+  fields+='<div class="notice" style="grid-column:1/-1"><strong>AJOUTER UN ÉQUIPEMENT TECHNIQUE</strong><label>Désignation<input id="albaSectionEquipmentName" placeholder="Ex. Tableau électrique, ballon ECS, onduleur..."></label><label>Métier<select id="albaSectionEquipmentTrade"><option value="electricite">Électricité</option><option value="plomberie">Plomberie</option><option value="ventilation">Ventilation</option><option value="chauffage">Chauffage</option><option value="solaire">Photovoltaïque</option><option value="menuiserie">Menuiserie</option><option value="structure">Structure</option><option value="autre">Autre métier</option></select></label><label>Type / catégorie<input id="albaSectionEquipmentType" placeholder="Ex. tableau, radiateur, VMC, ballon..."></label><label>Statut<select id="albaSectionEquipmentStatus"><option value="projet">Projet</option><option value="existant">Existant</option><option value="a_verifier">À vérifier</option></select></label><label>Position X dans la zone (m)<input id="albaSectionEquipmentX" type="number" min="0" step="0.01"></label><label>Position Y dans la zone (m)<input id="albaSectionEquipmentY" type="number" min="0" step="0.01"></label><label>Hauteur au-dessus du sol (m)<input id="albaSectionEquipmentHeight" type="number" min="0" step="0.01"></label><label>Quantité<input id="albaSectionEquipmentQuantity" type="number" min="1" step="1" value="1"></label><label>Source<input id="albaSectionEquipmentSource" placeholder="Mesure, plan, photo, hypothèse..."></label><button type="button" class="secondary" id="albaSectionEquipmentAdd">AJOUTER À LA MAQUETTE</button><p class="muted">L’équipement est positionné uniquement avec des coordonnées saisies et confirmées. La coupe ne l’affichera que si son emplacement croise le plan.</p></div>';
  }else if(selected.kind==="réservation"){
   fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Position X (m)<input id="albaSectionEditX" type="number" step="0.01" value="'+selected.x+'"></label><label>Position Y (m)<input id="albaSectionEditY" type="number" step="0.01" value="'+selected.y+'"></label><label>Longueur (m)<input id="albaSectionEditLength" type="number" step="0.01" value="'+selected.length+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" step="0.01" value="'+selected.width+'"></label>';
+ }else if(selected.kind==="équipement"){
+  fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.designation)+'"></label><label>Métier<input id="albaSectionEditTrade" value="'+echapper(selected.trade)+'"></label><label>Type / catégorie<input id="albaSectionEditType" value="'+echapper(selected.type)+'"></label><label>Statut<input id="albaSectionEditStatus" value="'+echapper(selected.status)+'"></label><label>Position X dans la zone (m)<input id="albaSectionEditX" type="number" min="0" step="0.01" value="'+selected.x+'"></label><label>Position Y dans la zone (m)<input id="albaSectionEditY" type="number" min="0" step="0.01" value="'+selected.y+'"></label><label>Hauteur au-dessus du sol (m)<input id="albaSectionEditHeight" type="number" min="0" step="0.01" value="'+selected.height+'"></label><label>Quantité<input id="albaSectionEditQuantity" type="number" min="1" step="1" value="'+selected.quantity+'"></label><label>Source<input id="albaSectionEditSource" value="'+echapper(selected.source)+'"></label>';
  }else if(selected.kind==="ouverture de paroi"){
   fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Type<input id="albaSectionEditType" value="'+echapper(selected.type)+'"></label><label>Largeur (m)<input id="albaSectionEditWidth" type="number" min="0.01" step="0.01" value="'+selected.width+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" min="0.01" step="0.01" value="'+selected.height+'"></label><label>Position le long de la paroi (m)<input id="albaSectionEditPosition" type="number" min="0" step="0.01" value="'+selected.position+'"></label><label>Seuil / allège (m)<input id="albaSectionEditSill" type="number" min="0" step="0.01" value="'+selected.sill+'"></label><label>Source<input id="albaSectionEditSource" value="'+echapper(selected.source)+'"></label>';
  }else if(selected.kind==="paroi"){
@@ -2798,6 +2815,7 @@ function albaVisit3DSectionEditFormRender(selected){
   fields='<label>Désignation<input id="albaSectionEditName" value="'+echapper(selected.title)+'"></label><label>Métier<input id="albaSectionEditType" value="'+echapper(selected.type)+'"></label><label>État (projet, existant, verifie)<input id="albaSectionEditStatus" value="'+echapper(selected.status)+'"></label><label>Type de passage<input id="albaSectionEditPassage" value="'+echapper(selected.passage)+'"></label><label>Note / précision<input id="albaSectionEditNote" value="'+echapper(selected.note)+'"></label><label>Hauteur (m)<input id="albaSectionEditHeight" type="number" min="0" step="0.01" value="'+echapper(String(selected.heightValue))+'"></label>';
  }else return;
  host.innerHTML='<div class="form-grid">'+fields+'</div><button type="button" class="secondary" id="albaSectionEditSave">ENREGISTRER LA MODIFICATION</button><button type="button" class="secondary" id="albaSectionEditUndo">ANNULER LA DERNIÈRE MODIFICATION</button><p class="muted">Confirmation obligatoire ; les valeurs avant/après sont conservées dans l’historique.</p>';
+ document.getElementById("albaSectionEquipmentAdd")?.addEventListener("click",()=>albaVisit3DSectionEquipmentAdd(selected.id));
  document.getElementById("albaSectionEditSave")?.addEventListener("click",()=>albaVisit3DSectionEditSave(selected));
  document.getElementById("albaSectionEditUndo")?.addEventListener("click",()=>albaVisit3DSectionEditUndo(selected));
 }
@@ -2823,6 +2841,21 @@ function albaVisit3DSectionOpenWallEditor(selected){
  albaInteriorWallsRender();
  albaInteriorWallEdit(selected.id);
 }
+function albaVisit3DSectionEquipmentAdd(zoneId){
+ const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid],val=id=>document.getElementById(id)?.value??"";
+ const zone=Array.isArray(items)?items.find(z=>String(z.id)===String(zoneId)):null;
+ if(!zone){alert("Zone introuvable.");return;}
+ const designation=val("albaSectionEquipmentName").trim().slice(0,100),metier=val("albaSectionEquipmentTrade"),type=val("albaSectionEquipmentType").trim().slice(0,60),statut=val("albaSectionEquipmentStatus"),x=Number(val("albaSectionEquipmentX")),y=Number(val("albaSectionEquipmentY")),hauteur=Number(val("albaSectionEquipmentHeight")),quantite=Number(val("albaSectionEquipmentQuantity")),source=val("albaSectionEquipmentSource").trim().slice(0,100);
+ const trades=["electricite","plomberie","ventilation","chauffage","solaire","menuiserie","structure","autre"],statuses=["projet","existant","a_verifier"];
+ if(!designation||!type||!trades.includes(metier)||!statuses.includes(statut)||![x,y,hauteur,quantite].every(Number.isFinite)||x<0||y<0||hauteur<0||quantite<1||!Number.isInteger(quantite)||x>Number(zone.longueur)||y>Number(zone.largeur)||hauteur>Number(zone.hauteur)){alert("Équipement invalide : renseigne sa désignation, son métier, son type, ses coordonnées dans la zone et sa hauteur. Les coordonnées doivent rester dans les dimensions enregistrées.");return;}
+ if(!confirm("Ajouter cet équipement à la maquette ? Sa position et sa source seront conservées."))return;
+ zone.equipementsTechniques=Array.isArray(zone.equipementsTechniques)?zone.equipementsTechniques:[];
+ const item={id:"tech-"+Date.now()+"-"+zone.equipementsTechniques.length,designation,metier,type,statut,x,y,hauteur,quantite,source:source||"À confirmer"};
+ zone.equipementsTechniques.push(item);
+ zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
+ zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:"équipement",entityId:String(item.id),at:new Date().toISOString(),before:null,after:JSON.parse(JSON.stringify(item)),undone:false});
+ albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Équipement ajouté. Il apparaîtra dans la coupe si son emplacement croise le plan sélectionné.");
+}
 function albaVisit3DSectionEditSave(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid],val=id=>document.getElementById(id)?.value??"";
  if(!Array.isArray(items)){alert("Chantier introuvable.");return;}
@@ -2845,6 +2878,16 @@ function albaVisit3DSectionEditSave(selected){
   before={name:target.name,x:target.x,y:target.y,length:target.length,width:target.width};
   after={name,x,y,length,width};
   entityId=String(target.id||"opening-index-"+selected.sourceOpeningIndex);
+ }else if(selected.kind==="équipement"){
+  zone=items.find(z=>String(z.id)===String(selected.zoneId));
+  const collection=selected.collection,targetList=Array.isArray(zone?.[collection])?zone[collection]:[];
+  target=targetList.find(e=>String(e.id||"")===String(selected.id));
+  if(!zone||!target||!selected.id||!["equipementsElectriques","equipementsTechniques"].includes(collection)){alert("Équipement source introuvable ou sans identifiant stable : modification refusée.");return;}
+  const designation=val("albaSectionEditName").trim().slice(0,100),metier=val("albaSectionEditTrade").trim().slice(0,40),type=val("albaSectionEditType").trim().slice(0,60),statut=val("albaSectionEditStatus").trim(),x=Number(val("albaSectionEditX")),y=Number(val("albaSectionEditY")),hauteur=Number(val("albaSectionEditHeight")),quantite=Number(val("albaSectionEditQuantity")),source=val("albaSectionEditSource").trim().slice(0,100);
+  if(!designation||!metier||!type||!["projet","existant","a_verifier"].includes(statut)||![x,y,hauteur,quantite].every(Number.isFinite)||x<0||y<0||hauteur<0||quantite<1||!Number.isInteger(quantite)||x>Number(zone.longueur)||y>Number(zone.largeur)||hauteur>Number(zone.hauteur)){alert("Équipement invalide : vérifie la désignation, le métier, le type, les coordonnées, la hauteur et la quantité dans les limites de la zone.");return;}
+  before=collection==="equipementsElectriques"?{type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source}:{designation:target.designation,metier:target.metier,type:target.type,statut:target.statut,x:target.x,y:target.y,hauteur:target.hauteur,quantite:target.quantite,source:target.source};
+  after=collection==="equipementsElectriques"?{type,statut,x,y,hauteur,quantite,source}:{designation,metier,type,statut,x,y,hauteur,quantite,source};
+  entityId=String(target.id);
  }else if(selected.kind==="ouverture de paroi"){
   zone=items.find(z=>String(z.id)===String(selected.zoneId));
   const wall=zone?.parois?.find(w=>String(w.id)===String(selected.sourceWallId));
@@ -2870,18 +2913,22 @@ function albaVisit3DSectionEditSave(selected){
  if(!confirm("Confirmer cette modification ? Les anciennes valeurs seront conservées dans l’historique."))return;
  zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
  zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:selected.kind,entityId,at:new Date().toISOString(),before:JSON.parse(JSON.stringify(before)),after:JSON.parse(JSON.stringify(after)),undone:false});
- if(selected.kind==="ouverture de paroi")Object.assign(target,after);else Object.assign(selected.kind==="zone"?zone:target,after);
+ if(selected.kind==="ouverture de paroi"||selected.kind==="équipement")Object.assign(target,after);else Object.assign(selected.kind==="zone"?zone:target,after);
  albaVisit3DSaveAll(all);albaVisit3DRefresh();
  alert("Modification enregistrée avec historique. Vérification humaine sur site requise.");
 }
 function albaVisit3DSectionEditUndo(selected){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid];if(!Array.isArray(items))return;
- const zid=selected.kind==="zone"?selected.id:selected.kind==="réservation"?selected.zoneId:selected.sourceZoneId;
+ const zid=selected.kind==="zone"?selected.id:(selected.kind==="réservation"||selected.kind==="ouverture de paroi"||selected.kind==="équipement")?selected.zoneId:selected.sourceZoneId;
  const zone=items.find(z=>String(z.id)===String(zid));if(!zone)return;
  let target=zone,entityId=String(selected.id);
  if(selected.kind==="réservation"){
   target=selected.id?zone.dalle?.ouvertures?.find(opening=>String(opening.id)===String(selected.id)):zone.dalle?.ouvertures?.[selected.sourceOpeningIndex];
   entityId=String(target?.id||"opening-index-"+selected.sourceOpeningIndex);
+ }else if(selected.kind==="équipement"){
+  const collection=selected.collection,targetList=Array.isArray(zone[collection])?zone[collection]:[];
+  target=targetList.find(item=>String(item.id||"")===String(selected.id));
+  entityId=String(selected.id||"");
  }else if(selected.kind==="ouverture de paroi"){
   const wall=zone.parois?.find(w=>String(w.id)===String(selected.sourceWallId));
   target=wall?.openings?.find(opening=>String(opening.id||"")===String(selected.id));
@@ -2894,11 +2941,13 @@ function albaVisit3DSectionEditUndo(selected){
  const history=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
  const entry=[...history].reverse().find(item=>!item.undone&&item.entityType===selected.kind&&String(item.entityId)===entityId);
  if(!entry){alert("Aucune modification annulable pour cet élément.");return;}
- const changedSinceEdit=Object.keys(entry.after||{}).some(key=>JSON.stringify(target[key])!==JSON.stringify(entry.after[key]));
+ const changedSinceEdit=entry.before===null?JSON.stringify(target)!==JSON.stringify(entry.after):Object.keys(entry.after||{}).some(key=>JSON.stringify(target[key])!==JSON.stringify(entry.after[key]));
  if(changedSinceEdit){alert("Annulation suspendue : cet élément a changé depuis la modification enregistrée. Recharge sa fiche et vérifie l’historique avant toute nouvelle action.");return;}
  if(!confirm("Restaurer les valeurs précédentes ? L’historique sera conservé."))return;
- const current={};Object.keys(entry.after).forEach(key=>current[key]=target[key]);
- Object.assign(target,entry.before);entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
+ const current={};Object.keys(entry.after||{}).forEach(key=>current[key]=target[key]);
+ if(entry.before===null){const collection=selected.collection,list=zone[collection];const index=list?.findIndex(item=>String(item.id||"")===entityId)??-1;if(index<0){alert("Équipement introuvable : restauration annulée.");return;}list.splice(index,1);}
+ else Object.assign(target,entry.before);
+ entry.undone=true;entry.undoneAt=new Date().toISOString();entry.restoredFrom=current;
  albaVisit3DSaveAll(all);albaVisit3DRefresh();alert("Version précédente restaurée. L’historique reste consultable dans les données du relevé.");
 }
 function albaVisit3DSectionRender(items){
@@ -2917,12 +2966,13 @@ function albaVisit3DSectionRender(items){
   shapes.push('<line x1="'+x+'" y1="'+bottom+'" x2="'+(x+w)+'" y2="'+bottom+'" stroke="#d5e0e9" stroke-width="3"/>');
  });
  data.walls.forEach((wall,wallIndex)=>{const x=sx(wall.x),w=wall.length*scale,top=sy(wall.base+wall.height),bottom=sy(wall.base);shapes.push('<rect x="'+x+'" y="'+top+'" width="'+Math.max(3,w)+'" height="'+(bottom-top)+'" fill="#b18bd4" fill-opacity=".72" stroke="#e1c4fa" stroke-width="1.5" role="button" tabindex="0" data-section-kind="wall" data-section-index="'+wallIndex+'" aria-label="Sélectionner la paroi '+echapper(wall.name)+'" style="cursor:pointer"/>');shapes.push('<text x="'+(x+Math.max(3,w)/2)+'" y="'+(top+12)+'" fill="#fff" font-size="9" text-anchor="middle" pointer-events="none">'+echapper(wall.name)+'</text>');});
+ data.equipements.forEach((item,itemIndex)=>{const x=sx(item.x),y=sy(item.elevation),color=palette[item.trade]||"#ffffff";shapes.push('<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+color+'" stroke="#ffffff" stroke-width="2" role="button" tabindex="0" data-section-kind="equipment" data-section-index="'+itemIndex+'" aria-label="Sélectionner '+echapper(item.designation)+'" style="cursor:pointer"><title>'+echapper(item.designation)+' · '+echapper(item.trade)+' · '+echapper(item.status)+'</title></circle>');shapes.push('<text x="'+(x+10)+'" y="'+(y-8)+'" fill="'+color+'" font-size="9" pointer-events="none">'+echapper(item.designation)+'</text>');});
  data.wallOpenings.forEach((opening,openingIndex)=>{const x=sx(opening.x),w=opening.length*scale,top=sy(opening.base+opening.height),bottom=sy(opening.base);shapes.push('<rect x="'+x+'" y="'+top+'" width="'+Math.max(3,w)+'" height="'+Math.max(3,bottom-top)+'" fill="#152b3c" fill-opacity=".72" stroke="'+(opening.type==="door"?"#f5c46a":"#7ed6ff")+'" stroke-width="2" role="button" tabindex="0" data-section-kind="wall-opening" data-section-index="'+openingIndex+'" aria-label="Sélectionner '+echapper(opening.name)+'" style="cursor:pointer"/>');shapes.push('<text x="'+(x+w/2)+'" y="'+(top+10)+'" fill="#fff" font-size="8" text-anchor="middle" pointer-events="none">'+echapper(opening.name)+'</text>');});
  data.openings.forEach((opening,openingIndex)=>{const x=sx(opening.x),w=opening.length*scale,y=sy(opening.base);shapes.push('<line x1="'+x+'" y1="'+y+'" x2="'+(x+w)+'" y2="'+y+'" stroke="#ffb347" stroke-width="7" role="button" tabindex="0" data-section-kind="opening" data-section-index="'+openingIndex+'" style="cursor:pointer"/><text x="'+(x+w/2)+'" y="'+(y-7)+'" fill="#ffca78" font-size="9" text-anchor="middle" pointer-events="none">'+echapper(opening.name)+'</text>');});
  data.links.forEach((link,linkIndex)=>{const color=palette[link.type]||"#ffffff";if(Number.isFinite(link.x1)){shapes.push('<line x1="'+sx(link.x1)+'" y1="'+sy(link.y1)+'" x2="'+sx(link.x2)+'" y2="'+sy(link.y2)+'" stroke="transparent" stroke-width="18" pointer-events="stroke" role="button" tabindex="0" data-section-kind="link" data-section-index="'+linkIndex+'" aria-label="Sélectionner le réseau '+echapper(link.label)+'" style="cursor:pointer"/>');shapes.push('<line x1="'+sx(link.x1)+'" y1="'+sy(link.y1)+'" x2="'+sx(link.x2)+'" y2="'+sy(link.y2)+'" stroke="'+color+'" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>');}else shapes.push('<circle cx="'+sx(link.x)+'" cy="'+sy(link.y)+'" r="6" fill="'+color+'" stroke="#fff" stroke-width="1.5" role="button" tabindex="0" data-section-kind="link" data-section-index="'+linkIndex+'" style="cursor:pointer"><title>'+echapper(link.label)+' · '+echapper(link.passage)+'</title></circle>');});
  const ticks=[];for(let elevation=Math.ceil(minY*2)/2;elevation<=maxY+.001;elevation+=.5){const y=sy(elevation);ticks.push('<line x1="0" y1="'+y+'" x2="'+width+'" y2="'+y+'" stroke="#456078" stroke-opacity=".35" stroke-dasharray="3 5"/><text x="4" y="'+(y-4)+'" fill="#a9bfd3" font-size="10">'+elevation.toFixed(1)+' m</text>');}
- host.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="Coupe verticale indicative du bâtiment. Les zones, parois, réservations et réseaux sont sélectionnables." style="display:block;width:100%;min-width:420px;height:auto">'+ticks.join("")+shapes.join("")+'</svg><div class="muted" style="font-size:11px;margin-top:6px">Coupe Y = '+data.cutY.toFixed(2)+' m · rectangles bleus : volumes des zones · rectangles violets : parois · fenêtres cyan et portes ambre : ouvertures sélectionnables · traits orange : réservations · pointillés colorés : liaisons réseau traversant le plan. Les liaisons obliques sont représentées à leur intersection géométrique avec le plan, pas comme un cheminement réel.</div>';
- if(summary)summary.textContent=zones.length+" zone(s) coupée(s) · "+data.walls.length+" paroi(s) intersectée(s) · "+data.wallOpenings.length+" ouverture(s) de paroi · "+data.openings.length+" réservation(s) intersectée(s) · "+data.links.length+" liaison(s) réseau croisant le plan.";
+ host.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="Coupe verticale indicative du bâtiment. Les zones, parois, équipements, réservations et réseaux sont sélectionnables." style="display:block;width:100%;min-width:420px;height:auto">'+ticks.join("")+shapes.join("")+'</svg><div class="muted" style="font-size:11px;margin-top:6px">Coupe Y = '+data.cutY.toFixed(2)+' m · rectangles bleus : volumes des zones · rectangles violets : parois · fenêtres cyan et portes ambre : ouvertures · pastilles colorées : équipements par métier · traits orange : réservations · pointillés colorés : liaisons réseau traversant le plan. Les liaisons obliques sont représentées à leur intersection géométrique avec le plan, pas comme un cheminement réel.</div>';
+ if(summary)summary.textContent=zones.length+" zone(s) coupée(s) · "+data.walls.length+" paroi(s) intersectée(s) · "+data.wallOpenings.length+" ouverture(s) de paroi · "+data.equipements.length+" équipement(s) · "+data.openings.length+" réservation(s) intersectée(s) · "+data.links.length+" liaison(s) réseau croisant le plan.";
  const chooser=document.getElementById("albaBuildingSectionSelect");
  host.querySelectorAll('svg [data-section-kind]').forEach(element=>{
   const selectElement=()=>albaVisit3DSectionDetailsRender(items,element.getAttribute('data-section-kind'),element.getAttribute('data-section-index'));
@@ -2934,6 +2984,7 @@ function albaVisit3DSectionRender(items){
   data.zones.forEach((zone,index)=>options.push({kind:"zone",index,label:"Zone · "+zone.name+" · "+zone.level}));
   data.walls.forEach((wall,index)=>options.push({kind:"wall",index,label:"Paroi · "+wall.name+" · "+wall.zone}));
   data.wallOpenings.forEach((opening,index)=>options.push({kind:"wall-opening",index,label:"Ouverture · "+opening.name+" · "+opening.wallName}));
+  data.equipements.forEach((item,index)=>options.push({kind:"equipment",index,label:"Équipement · "+item.designation+" · "+item.trade}));
   data.openings.forEach((opening,index)=>options.push({kind:"opening",index,label:"Réservation · "+opening.name+" · "+opening.zone}));
   data.links.forEach((link,index)=>options.push({kind:"link",index,label:"Réseau · "+link.label+" · "+link.status}));
   chooser.innerHTML=options.length?options.map((option,i)=>'<button type="button" class="secondary" data-section-kind="'+option.kind+'" data-section-index="'+option.index+'" style="text-align:left">'+echapper(option.label)+'</button>').join(""):'<p class="muted">Aucun élément sélectionnable dans cette coupe.</p>';
