@@ -47,4 +47,4 @@ assert.ok(!svg.includes("bad"),"out-of-room path is not drawn");
 assert.equal(JSON.stringify(zones),before,"rendering must not mutate source data");
 assert.equal(context.albaVisit3DPlanNetworkLines([],20,0,0),"");
 assert.equal(context.albaVisit3DPlanNetworkLines([{id:"a",longueur:0,largeur:0,reseaux:[{x1:0,z1:0,x2:1,z2:1}]}],20,0,0),"");
-console.log("ALBA VISIT 3D multi-point network plan rendering: 19 assertions passed.");
+console.log("ALBA VISIT 3D multi-point network plan rendering: 22 assertions passed.");
