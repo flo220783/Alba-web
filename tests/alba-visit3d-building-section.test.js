@@ -32,7 +32,7 @@ const context={Array,Number,String,Map,Math,Date,JSON,
 vm.createContext(context);
 vm.runInContext(html.slice(networkStart,networkEnd)+html.slice(sectionStart,sectionEnd),context);
 const zones=[
- {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},parois:[{id:"wall-1",name:"Cloison technique",type:"technical",length:3,height:2.2,thickness:.1,material:"Ossature",source:"measured",placement:{axis:"x",start:.5,offset:1,baseHeight:0},openings:[]}],dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
+ {id:"rdc",zone:"Local technique",niveau:"RDC",elevationNiveau:0,longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},parois:[{id:"wall-1",name:"Cloison technique",type:"technical",length:3,height:2.2,thickness:.1,material:"Ossature",source:"measured",placement:{axis:"x",start:.5,offset:1,baseHeight:0},openings:[{id:"window-1",name:"Fenêtre atelier",type:"window",width:1.2,height:1,position:.8,sill:.9,source:"measured"},{id:"door-1",name:"Porte atelier",type:"door",width:.9,height:2,position:2,sill:0,source:"plan"}]}],dalle:{ouvertures:[]},liaisonsReseaux:[{id:"riser-1",parcours:"Gaine technique RDC étage",destinationId:"etage",type:"electricite",statut:"projet",x1:2,z1:1,x2:2,z2:1,hauteur:1.2,passage:"gaine",passageNote:"À confirmer"}]},
  {id:"etage",zone:"Palier",niveau:"Étage 1",elevationNiveau:2.8,longueur:5,largeur:4,hauteur:2.4,position:{x:0,y:0},dalle:{ouvertures:[{id:"o1",name:"Trémie escalier",x:1,y:.5,length:1.2,width:1.5,stairId:"s1"}]},liaisonsReseaux:[]},
  {id:"garage",zone:"Garage",niveau:"RDC",elevationNiveau:0,longueur:4,largeur:3,hauteur:2.4,position:{x:8,y:5},liaisonsReseaux:[]}
 ];
@@ -44,6 +44,19 @@ assert.equal(cut.walls[0].name,"Cloison technique");
 assert.equal(cut.walls[0].x,.5);
 assert.equal(cut.walls[0].length,3);
 assert.equal(cut.walls[0].base,0);
+assert.equal(cut.wallOpenings.length,2,"recorded wall openings on the intersected wall should be included");
+assert.equal(cut.wallOpenings[0].name,"Fenêtre atelier");
+assert.equal(cut.wallOpenings[0].base,.9);
+assert.equal(cut.wallOpenings[0].height,1);
+assert.equal(cut.wallOpenings[1].type,"door");
+const selectedWallOpening=context.albaVisit3DSectionSelection(zones,1,"wall-opening",0);
+assert.equal(selectedWallOpening.kind,"ouverture de paroi");
+assert.equal(selectedWallOpening.id,"window-1");
+assert.equal(selectedWallOpening.sourceWallId,"wall-1");
+assert.equal(selectedWallOpening.position,.8);
+const outsideOpening=zones.map(z=>z.id==="rdc"?{...z,parois:[{...z.parois[0],openings:[{id:"bad",width:1,height:1,position:9,sill:0}]}]}:z);
+assert.equal(context.albaVisit3DSectionData(outsideOpening,1).wallOpenings.length,0,"invalid wall openings must not be assigned geometry");
+
 const selectedWall=context.albaVisit3DSectionSelection(zones,1,"wall",0);
 assert.equal(selectedWall.kind,"paroi");
 assert.equal(selectedWall.id,"wall-1");
@@ -227,4 +240,4 @@ const invalid=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DSectionData(invalid,1).zones.length,1,"unpositioned zones must not be assigned invented geometry");
 const noOpenings=zones.map(z=>({...z,dalle:{ouvertures:[{x:99,y:0,length:1,width:1}]}}));
 assert.equal(context.albaVisit3DSectionData(noOpenings,1).openings.length,0,"invalid or out-of-zone openings must not appear");
-console.log("ALBA vertical building section, selection, editing and undo: 71 assertions passed.");
+console.log("ALBA vertical building section, selection, editing and undo: 81 assertions passed.");
