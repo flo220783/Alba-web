@@ -102,6 +102,31 @@ Object.assign(inputValues,{albaSectionEditX:"99",albaSectionEditY:"0.5",albaSect
 context.albaVisit3DSectionEditSave(reservationSelected);
 assert.equal(savedData.p1[1].dalle.ouvertures[0].x,1,"out-of-zone opening edits must be rejected");
 assert.equal(savedData.p1[1].albaSectionHistory,undefined,"rejected edits must not create history");
+
+// Network edits are versioned and undo targets the exact link, not merely its trade.
+zones[0].liaisonsReseaux.push({id:"riser-2",destinationId:"etage",parcours:"Gaine plomberie",type:"plomberie",statut:"projet",x1:3,z1:1,x2:3,z2:1,hauteur:1,passage:"réservation",passageNote:"À confirmer"});
+const selectedLinkOne=context.albaVisit3DSectionSelection(zones,1,"link",0);
+const selectedLinkTwo=context.albaVisit3DSectionSelection(zones,1,"link",1);
+assert.equal(selectedLinkOne.sourceLinkId,"riser");
+assert.equal(selectedLinkTwo.sourceLinkId,"riser-2");
+savedData={p1:JSON.parse(JSON.stringify(zones))};
+Object.assign(inputValues,{albaSectionEditName:"Gaine électrique modifiée",albaSectionEditType:"electricite",albaSectionEditStatus:"existant",albaSectionEditPassage:"chemin de câble",albaSectionEditNote:"Passage confirmé sur plan",albaSectionEditHeight:"1.5"});
+context.albaVisit3DSectionEditSave(selectedLinkOne);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine électrique modifiée");
+assert.equal(savedData.p1[0].liaisonsReseaux[0].hauteur,1.5);
+assert.equal(savedData.p1[0].albaSectionHistory[0].entityId,"riser");
+Object.assign(inputValues,{albaSectionEditName:"Gaine plomberie modifiée",albaSectionEditType:"plomberie",albaSectionEditStatus:"projet",albaSectionEditPassage:"gaine",albaSectionEditNote:"Note modifiée",albaSectionEditHeight:"1.3"});
+context.albaVisit3DSectionEditSave(selectedLinkTwo);
+assert.equal(savedData.p1[0].liaisonsReseaux[1].parcours,"Gaine plomberie modifiée");
+assert.equal(savedData.p1[0].albaSectionHistory.length,2);
+context.albaVisit3DSectionEditUndo(selectedLinkOne);
+assert.equal(savedData.p1[0].liaisonsReseaux[0].parcours,"Gaine technique RDC étage","undo must restore the selected network");
+assert.equal(savedData.p1[0].liaisonsReseaux[1].parcours,"Gaine plomberie modifiée","undo must not change another network");
+assert.equal(savedData.p1[0].albaSectionHistory[0].undone,true);
+assert.equal(savedData.p1[0].albaSectionHistory[1].undone,false);
+context.albaVisit3DSectionEditUndo(selectedLinkTwo);
+assert.equal(savedData.p1[0].liaisonsReseaux[1].parcours,"Gaine plomberie","second network undo should restore its own previous value");
+assert.equal(savedData.p1[0].albaSectionHistory[1].undone,true);
 savedData={p1:JSON.parse(JSON.stringify(zones))};
 Object.assign(inputValues,{albaSectionEditName:"Gaine modifiée",albaSectionEditType:"electricite",albaSectionEditStatus:"projet",albaSectionEditPassage:"gaine technique",albaSectionEditNote:"Passage à confirmer",albaSectionEditHeight:"1.4"});
 context.albaVisit3DSectionEditSave(selectedLink);
