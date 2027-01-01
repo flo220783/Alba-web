@@ -21,6 +21,7 @@ on:
       - "tests/alba-technical-reservations.test.js"
       - "tests/alba-reservation-conflict-visualization.test.js"
       - "tests/alba-visit3d-reservations-plan.test.js"
+      - "tests/alba-visit3d-reservations-3d.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -73,5 +74,7 @@ jobs:
         run: node tests/alba-reservation-conflict-visualization.test.js
       - name: Tester l’affichage des réservations sur le plan 2D
         run: node tests/alba-visit3d-reservations-plan.test.js
+      - name: Tester les détails des réservations sélectionnées en 3D
+        run: node tests/alba-visit3d-reservations-3d.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
