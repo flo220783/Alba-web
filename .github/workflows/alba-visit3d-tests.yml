@@ -16,6 +16,7 @@ on:
       - "tests/alba-visit3d-network-plan.test.js"
       - "tests/alba-visit3d-network-editor.test.js"
       - "tests/alba-visit3d-building-network-audit.test.js"
+      - "tests/alba-visit3d-building-levels.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
@@ -28,6 +29,7 @@ on:
       - "tests/alba-visit3d-network-plan.test.js"
       - "tests/alba-visit3d-network-editor.test.js"
       - "tests/alba-visit3d-building-network-audit.test.js"
+      - "tests/alba-visit3d-building-levels.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
 
 jobs:
@@ -56,5 +58,7 @@ jobs:
         run: node tests/alba-visit3d-network-editor.test.js
       - name: Tester le contrôle des réseaux à l’échelle du bâtiment
         run: node tests/alba-visit3d-building-network-audit.test.js
+      - name: Tester la vue du bâtiment par niveau
+        run: node tests/alba-visit3d-building-levels.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
