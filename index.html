@@ -4101,14 +4101,15 @@ function albaCostVisit3DStatus(line){
  let pid,zid,wallId,kind='';
  if(ref.startsWith('visit3d-wall:')&&parts.length===4){kind='direct';[,pid,zid,wallId]=parts;}
  else if((ref.startsWith('visit3d-lining:')||ref.startsWith('visit3d-partition:'))&&parts.length>=5){kind='decomposition';[,pid,zid,wallId]=parts;}
- else if(ref.startsWith('visit3d-paint:')&&parts.length>=5&&parts[2]==='wall'){kind='decomposition';pid=parts[1];zid=line.sourceZoneId;wallId=parts[3];}
+ else if(ref.startsWith('visit3d-paint:')&&parts.length>=5&&parts[2]==='wall'){kind='decomposition';pid=parts[1];zid=line.sourceZoneId;wallId=parts[3];if(!zid)return 'SOURCE NON VERSIONNÉE — ancienne ligne peinture sans identifiant de zone ; contrôle manuel nécessaire';}
  else return '';
  const all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
  const wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));
  if(!wall)return 'MÉTRÉ OBSOLÈTE — paroi supprimée du relevé';
  const metric=window.ALBA_VISIT3D_INTERIOR?.calculateWall(wall);
  if(!metric||!metric.valid)return 'MÉTRÉ À REVOIR — géométrie de la paroi invalide';
- if(kind==='decomposition'&&line.sourceSnapshot&&line.sourceSnapshot!==albaCostVisit3DSnapshot(wall))return 'MÉTRÉ À ACTUALISER — la paroi ou ses ouvertures ont changé depuis la décomposition';
+ if(kind==='decomposition'&&!line.sourceSnapshot)return 'SOURCE NON VERSIONNÉE — ancienne décomposition sans photographie technique ; contrôle manuel nécessaire';
+ if(kind==='decomposition'&&line.sourceSnapshot!==albaCostVisit3DSnapshot(wall))return 'MÉTRÉ À ACTUALISER — la paroi ou ses ouvertures ont changé depuis la décomposition';
  if(kind==='direct'){
   const current=Number(metric.netArea.toFixed(2)),stored=Number(Number(line.quantite).toFixed(2));
   if(Math.abs(current-stored)>0.01)return 'MÉTRÉ À ACTUALISER — relevé '+current.toFixed(2)+' m² / ligne '+stored.toFixed(2)+' m²';
