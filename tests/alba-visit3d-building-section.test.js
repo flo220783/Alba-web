@@ -35,7 +35,7 @@ const zones=[
  {id:"etage",zone:"Palier",niveau:"Étage 1",elevationNiveau:2.8,longueur:5,largeur:4,hauteur:2.4,position:{x:0,y:0},dalle:{ouvertures:[{id:"o1",name:"Trémie escalier",x:1,y:.5,length:1.2,width:1.5,stairId:"s1"}]},liaisonsReseaux:[]},
  {id:"garage",zone:"Garage",niveau:"RDC",elevationNiveau:0,longueur:4,largeur:3,hauteur:2.4,position:{x:8,y:5},liaisonsReseaux:[]}
 ];
-const before=JSON.stringify(zones);
+let before=JSON.stringify(zones);
 const cut=context.albaVisit3DSectionData(zones,1);
 assert.equal(cut.zones.length,2,"only zones intersecting the selected horizontal cut should be shown");
 assert.equal(cut.zones[0].name,"Local technique");
@@ -148,6 +148,7 @@ assert.equal(savedData.p1[1].dalle.ouvertures[1].x,2.4,"undo must not revert ano
 
 // Network edits are versioned and undo targets the exact link, not merely its trade.
 zones[0].liaisonsReseaux.push({id:"riser-2",destinationId:"etage",parcours:"Gaine plomberie",type:"plomberie",statut:"projet",x1:3,z1:1,x2:3,z2:1,hauteur:1,passage:"réservation",passageNote:"À confirmer"});
+before=JSON.stringify(zones);
 const beforeAdditionalLinks=JSON.stringify(zones);
 const selectedLinkOne=context.albaVisit3DSectionSelection(zones,1,"link",0);
 const selectedLinkTwo=context.albaVisit3DSectionSelection(zones,1,"link",1);
