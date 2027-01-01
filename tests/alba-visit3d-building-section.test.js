@@ -135,7 +135,7 @@ assert.equal(savedData.p1[0].albaSectionHistory,undefined,"invalid network edits
 const twoOpeningZones=JSON.parse(JSON.stringify(zones));
 twoOpeningZones[1].dalle.ouvertures.push({id:"o2",name:"Réservation secondaire",x:2,y:.8,length:.8,width:.8});
 const firstOpening=context.albaVisit3DSectionSelection(twoOpeningZones,1,"opening",0);
-const secondOpening=context.albaVisit3DSectionSelection(twoOpeningZones,1.2,"opening",1);
+const secondOpening=context.albaVisit3DSectionSelection(twoOpeningZones,1,"opening",1);
 savedData={p1:JSON.parse(JSON.stringify(twoOpeningZones))};
 Object.assign(inputValues,{albaSectionEditName:"Trémie première modifiée",albaSectionEditX:"1.2",albaSectionEditY:"0.5",albaSectionEditLength:"1.2",albaSectionEditWidth:"1.5"});
 context.albaVisit3DSectionEditSave(firstOpening);
