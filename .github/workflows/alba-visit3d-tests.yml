@@ -6,11 +6,15 @@ on:
     paths:
       - "modules/alba-visit3d-interior.js"
       - "tests/alba-visit3d-interior.test.js"
+      - "modules/alba-visit3d-interior-adapter.js"
+      - "tests/alba-visit3d-interior-adapter.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
   pull_request:
     paths:
       - "modules/alba-visit3d-interior.js"
       - "tests/alba-visit3d-interior.test.js"
+      - "modules/alba-visit3d-interior-adapter.js"
+      - "tests/alba-visit3d-interior-adapter.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
 
 jobs:
@@ -25,3 +29,5 @@ jobs:
           node-version: "20"
       - name: Exécuter les tests des parois et ouvertures
         run: node tests/alba-visit3d-interior.test.js
+      - name: Exécuter les tests de persistance des parois
+        run: node tests/alba-visit3d-interior-adapter.test.js
