@@ -13,7 +13,8 @@ const base=[
  {id:"b",zone:"Atelier",niveau:"RDC",longueur:2,largeur:2,position:{x:6,y:0}},
  {id:"c",zone:"Couloir",niveau:"RDC",longueur:2,largeur:2,position:{x:3,y:0},reservationsTechniques:[
   {id:"pl",metier:"Plomberie",designation:"Passage EU",x:0,y:0,length:1,width:2},
-  {id:"el",metier:"Électricité",designation:"Goulotte électrique",x:0,y:0,length:1,width:2}
+  {id:"el",metier:"Électricité",designation:"Goulotte électrique",x:0,y:0,length:1,width:2},
+  {id:"vent",metier:"Ventilation / CVC",designation:"Gaine VMC",x:0,y:0,length:1,width:2}
  ]}
 ];
 const before=JSON.stringify(base);
