@@ -2228,7 +2228,8 @@ function albaPaintDecomposeCost(kind,id){
  if(primerRaw.trim()==="1")specs.push(["Impression / primaire — rendement fabricant saisi","material",Number(primerLitres.toFixed(2)),"L","primer"]);
  specs.push(["Peinture de finition — "+coats+" couche(s), rendement saisi "+coverage+" m²/L","material",Number((area*coats/coverage).toFixed(2)),"L","paint"]);
  specs.push(["Main-d’œuvre — application peinture ("+coats+" couche(s))","labor",area,"m²","paint-labor"]);
- const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Peinture / finitions",designation:x[0]+" — "+sourceLabel,quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4]}));
+ const wallSource=kind==="wall"?(zone?.parois||[]).find(w=>String(w.id)===String(id)):null;
+ const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Peinture / finitions",designation:x[0]+" — "+sourceLabel,quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+(zone.zone||"Zone"),fiabilite:note,sourceRef:base+":"+x[4],...(wallSource?{sourceZoneId:String(zone.id),sourceSnapshot:albaCostVisit3DSnapshot(wallSource)}:{})}));
  if(!confirm("Ajouter "+added.length+" lignes peinture ? Surface traitée : "+area.toFixed(2)+" m² ; impression : "+(primerRaw.trim()==="1"?"oui":"non")+" ; finition : "+coats+" couche(s), soit "+(area*coats/coverage).toFixed(2)+" L estimés. Prix nuls, rendement à confirmer."))return;
  p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
  const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
@@ -3041,7 +3042,7 @@ function albaInteriorWallDecomposeCost(id){
   ["Main-d’œuvre — pose ossature","Plâtrerie / isolation","labor",track+studs,"ml","labor-frame"],
   ["Main-d’œuvre — pose des parements","Plâtrerie / isolation","labor",board,"m²","labor-boards"]
  ];
- const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[2],lot:x[1],designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[3].toFixed(2)),unite:x[4],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[5]}));
+ const idBase=Date.now()+p.chiffrage.length,added=specs.map((x,i)=>({id:idBase+i,type:x[2],lot:x[1],designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[3].toFixed(2)),unite:x[4],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[5],sourceSnapshot:albaCostVisit3DSnapshot(wall)}));
  if(!confirm("Ajouter "+added.length+" lignes au chiffrage ?\nParements : "+board.toFixed(2)+" m² · isolant : "+metric.netArea.toFixed(2)+" m² · rails : "+track.toFixed(2)+" ml · montants : "+studs.toFixed(2)+" ml.\nPrix nuls et quantités indicatives à vérifier."))return;
  p.chiffrage.push(...added);if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
  const cost=document.getElementById("albaCostProject");if(cost)cost.value=String(pid);albaNaviguer("#alba-cost");albaCostRender();
@@ -3076,7 +3077,7 @@ function albaInteriorLiningDecomposeCost(id){
  ["Main-d’œuvre — joints et finitions","labor",area,"m²","labor-finish"]
  ];
  const idBase=Date.now()+p.chiffrage.length;
- const added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Plâtrerie / isolation",designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[4]}));
+ const added=specs.map((x,i)=>({id:idBase+i,type:x[1],lot:"Plâtrerie / isolation",designation:x[0]+" — "+(wall.name||zone.zone),quantite:Number(x[2].toFixed(2)),unite:x[3],prix:0,tva:20,source:"ALBA VISIT 3D · "+zone.zone+" · "+wall.name,fiabilite:note,sourceRef:base+":"+x[4],sourceSnapshot:albaCostVisit3DSnapshot(wall)}));
  if(!confirm("Ajouter "+added.length+" lignes ? Surface nette : "+area.toFixed(2)+" m² ; rails : "+rails.toFixed(2)+" ml ; montants : "+studs.toFixed(2)+" ml. Prix nuls et quantités indicatives."))return;
  p.chiffrage.push(...added);
  if(!sauvegarder()){p.chiffrage.splice(-added.length,added.length);return;}
@@ -4091,18 +4092,27 @@ function albaCostInit(){
 }
 function albaCostProject(){return projets.find(p=>String(p.id)===String(document.getElementById("albaCostProject")?.value));}
 function albaCostMoney(n){return Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});}
+function albaCostVisit3DSnapshot(wall){
+ if(!wall)return '';
+ return JSON.stringify({type:wall.type,length:Number(wall.length),height:Number(wall.height),thickness:Number(wall.thickness),material:wall.material||'',placement:wall.placement||{},openings:(wall.openings||wall.ouvertures||[]).map(o=>({type:o.type,width:Number(o.width),height:Number(o.height),position:o.position||o.offset||null}))});
+}
 function albaCostVisit3DStatus(line){
- const ref=String(line?.sourceRef||'');
- if(!ref.startsWith('visit3d-wall:'))return '';
- const parts=ref.split(':');if(parts.length!==4)return 'Source VISIT 3D à contrôler';
- const pid=parts[1],zid=parts[2],wallId=parts[3],all=albaVisit3DLoadAll();
- const zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
+ const ref=String(line?.sourceRef||''),parts=ref.split(':');
+ let pid,zid,wallId,kind='';
+ if(ref.startsWith('visit3d-wall:')&&parts.length===4){kind='direct';[,pid,zid,wallId]=parts;}
+ else if((ref.startsWith('visit3d-lining:')||ref.startsWith('visit3d-partition:'))&&parts.length>=5){kind='decomposition';[,pid,zid,wallId]=parts;}
+ else if(ref.startsWith('visit3d-paint:')&&parts.length>=5&&parts[2]==='wall'){kind='decomposition';pid=parts[1];zid=line.sourceZoneId;wallId=parts[3];}
+ else return '';
+ const all=albaVisit3DLoadAll(),zone=(all[pid]||[]).find(z=>String(z.id)===String(zid));
  const wall=(zone?.parois||[]).find(w=>String(w.id)===String(wallId));
  if(!wall)return 'MÉTRÉ OBSOLÈTE — paroi supprimée du relevé';
  const metric=window.ALBA_VISIT3D_INTERIOR?.calculateWall(wall);
  if(!metric||!metric.valid)return 'MÉTRÉ À REVOIR — géométrie de la paroi invalide';
- const current=Number(metric.netArea.toFixed(2)),stored=Number(Number(line.quantite).toFixed(2));
- if(Math.abs(current-stored)>0.01)return 'MÉTRÉ À ACTUALISER — relevé '+current.toFixed(2)+' m² / ligne '+stored.toFixed(2)+' m²';
+ if(kind==='decomposition'&&line.sourceSnapshot&&line.sourceSnapshot!==albaCostVisit3DSnapshot(wall))return 'MÉTRÉ À ACTUALISER — la paroi ou ses ouvertures ont changé depuis la décomposition';
+ if(kind==='direct'){
+  const current=Number(metric.netArea.toFixed(2)),stored=Number(Number(line.quantite).toFixed(2));
+  if(Math.abs(current-stored)>0.01)return 'MÉTRÉ À ACTUALISER — relevé '+current.toFixed(2)+' m² / ligne '+stored.toFixed(2)+' m²';
+ }
  return '';
 }
 function albaCostRender(){
