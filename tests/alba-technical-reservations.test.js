@@ -2,6 +2,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
+const s=html;
 const start=html.indexOf("function albaAnalyserReservationsTechniques(items){");
 const end=html.indexOf("function albaTechnicalReservationsRender(items){",start);
 assert.ok(start>=0&&end>start,"technical reservation analyzer must exist");
