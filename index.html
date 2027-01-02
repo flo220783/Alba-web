@@ -5473,9 +5473,12 @@ async function enregistrerDocument(e,pid){
  e.preventDefault();
  const file=document.getElementById("docFichier").files[0];
  if(!file)return;
+ if(file.size<=0){alert("Le fichier est vide. Choisis un PDF ou une image valide.");return;}
  if(file.size>15*1024*1024){alert("Le fichier dépasse la limite de 15 Mo.");return;}
  if(!(file.type==="application/pdf"||file.type.startsWith("image/"))){alert("Format non pris en charge. Choisis un PDF ou une image.");return;}
- const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre:document.getElementById("docTitre").value.trim(),categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),lot:document.getElementById("docLot").value,origine:document.getElementById("docOrigine").value,datePiece:document.getElementById("docDatePiece").value,reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
+ const titre=document.getElementById("docTitre").value.trim();
+ if(!titre){alert("Ajoute un titre au document.");return;}
+ const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre,categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),lot:document.getElementById("docLot").value,origine:document.getElementById("docOrigine").value,datePiece:document.getElementById("docDatePiece").value,reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
  const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
  try{
   const db=await ouvrirBaseDocuments();
@@ -5535,9 +5538,22 @@ function fermerApercuDocument(){
  const z=document.getElementById("apercuDocument");if(z){z.classList.add("hidden");z.innerHTML="";}
  if(albaApercuUrl){URL.revokeObjectURL(albaApercuUrl);albaApercuUrl=null;}
 }
+async function albaLireDocument(db,id){
+ return new Promise((resolve,reject)=>{
+  let resultat,erreur=null;
+  try{
+   const tx=db.transaction("documents","readonly");
+   const attente=albaAttendreTransactionDocuments(tx);
+   const req=tx.objectStore("documents").get(id);
+   req.onsuccess=()=>{resultat=req.result;};
+   req.onerror=()=>{erreur=req.error||new Error("Lecture du document impossible");};
+   attente.then(()=>{if(erreur)reject(erreur);else resolve(resultat);},reject);
+  }catch(e){reject(e);}
+ });
+}
 async function recupererDocument(id){
  const db=await ouvrirBaseDocuments();
- return new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+ return albaLireDocument(db,id);
 }
 async function ouvrirDocument(id){
  try{const d=await recupererDocument(id);if(!d)return;const url=URL.createObjectURL(d.fichier);window.open(url,"_blank");}
