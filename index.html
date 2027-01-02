@@ -4446,7 +4446,7 @@ function albaRendreSuiviOperationnelTest(p){
  const suivi=p.laboratoireSuivi&&typeof p.laboratoireSuivi==="object"?p.laboratoireSuivi:{};
  const observations=scenario.map(c=>({cas:c,trace:suivi["cas:"+c.id]})).filter(x=>x.trace&&x.trace.statut==="Examiné"&&String(x.trace.note||"").trim());
  const observationRecent=observations.slice(-3).reverse();
- const observationLine=observationRecent.length?'<div class="alba-test-followup-list"><div class="alba-test-lab-note"><strong>Observations fictives du laboratoire · '+observations.length+'</strong><br>Suivi séparé des réserves et de la coordination. Ces notes ne sont pas des constats terrain.</div>'+observationRecent.map(x=>'<div class="alba-test-followup-line"><span><b>TEST 1 · '+echapper(x.cas.id)+'</b><br>'+echapper(String(x.trace.note).slice(0,180))+'<br><small>Par '+echapper(x.trace.responsable||"Responsable non renseigné")+' · '+echapper(x.trace.date||"Date non renseignée")+'</small></span><em>À reprendre</em></div>').join("")+'</div>':'<p class="alba-test-lab-note">Aucune observation écrite n’est encore enregistrée dans les cas examinés du laboratoire.</p>';
+ const observationLine=observationRecent.length?'<div class="alba-test-followup-list"><div class="alba-test-lab-note"><strong>Observations fictives du laboratoire · '+observations.length+'</strong><br>Suivi séparé des réserves et de la coordination. Ces notes ne sont pas des constats terrain.</div>'+observationRecent.map(x=>'<div class="alba-test-followup-line"><span><b>TEST 1 · '+echapper(x.cas.id)+'</b><br>'+echapper(String(x.trace.note).slice(0,180))+'<br><small>Par '+echapper(x.trace.responsable||"Responsable non renseigné")+' · '+echapper(x.trace.date||"Date non renseignée")+'</small></span>'+(x.trace.convertieEnAnomalieId?'<em>Réserve créée</em>':'<button type="button" class="secondary" onclick="albaConvertirObservationTestEnReserve(\''+echapper(p.id)+\',\''+echapper(x.cas.id)+\')">CRÉER UNE RÉSERVE</button>')+'</div>').join("")+'</div>':'<p class="alba-test-lab-note">Aucune observation écrite n’est encore enregistrée dans les cas examinés du laboratoire.</p>';
  const aOpen=anomalies.filter(x=>x.statut==="À traiter").length;
  const aReview=anomalies.filter(x=>x.statut==="Traitée — à valider").length;
  const aDone=anomalies.filter(x=>x.statut==="Validée par le responsable").length;
@@ -4578,6 +4578,29 @@ function albaTestLabExaminer(id,key){
  if(!p.laboratoireSuivi||typeof p.laboratoireSuivi!=="object")p.laboratoireSuivi={};
  p.laboratoireSuivi[key]={statut:"Examiné",responsable:responsable.trim(),date:new Date().toLocaleString("fr-FR"),note:note.trim()};
  albaJournaliser(p,"Point du laboratoire pris en compte : "+key,"suivi laboratoire",responsable.trim());
+ if(sauvegarder())voir(id);
+}
+
+function albaConvertirObservationTestEnReserve(id,casId){
+ const p=projets.find(x=>String(x.id)===String(id));
+ if(!p||String(id)!=="ALBA-TEST-001")return;
+ const cas=(p.scenarioALBA?.casDeTest||[]).find(x=>String(x.id)===String(casId));
+ const key="cas:"+String(casId),trace=p.laboratoireSuivi?.[key];
+ if(!cas||!trace||trace.statut!=="Examiné"||!String(trace.note||"").trim())return;
+ if(trace.convertieEnAnomalieId&&(p.anomalies||[]).some(a=>String(a.id)===String(trace.convertieEnAnomalieId))){
+  alert("Cette observation a déjà été transformée en réserve.");return;
+ }
+ const responsable=prompt("Nom du responsable qui décide de créer cette réserve :");
+ if(!responsable?.trim())return;
+ const texte="Observation issue du laboratoire fictif TEST 1 — "+cas.id+" (« "+cas.titre+" ») : "+String(trace.note).trim();
+ if(!confirm("Créer une réserve distincte à partir de cette observation fictive ?\\n\\n"+texte+"\\n\\nCette action ne valide ni le constat terrain, ni une conformité."))return;
+ if(!Array.isArray(p.anomalies))p.anomalies=[];
+ const reserve={id:Date.now(),texte,niveau:"À suivre",statut:"À traiter",auteur:responsable.trim(),lot:"À qualifier par le responsable",emplacement:"À préciser",source:"declaration",date:new Date().toLocaleString("fr-FR"),origine:"Observation laboratoire TEST 1",referenceCasTest:String(casId),observationSource:{responsable:trace.responsable||"",date:trace.date||"",note:String(trace.note).trim()}};
+ p.anomalies.push(reserve);
+ trace.convertieEnAnomalieId=reserve.id;
+ trace.convertiePar=responsable.trim();
+ trace.dateConversion=reserve.date;
+ albaJournaliser(p,"Observation fictive "+casId+" transformée en réserve à la demande de "+responsable.trim(),"réserve issue du laboratoire TEST 1",responsable.trim());
  if(sauvegarder())voir(id);
 }
 
