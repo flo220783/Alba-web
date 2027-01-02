@@ -42,6 +42,7 @@ on:
       - "index.html"
       - "tests/alba-index-syntax.test.js"
       - "tests/alba-backup-readiness.test.js"
+      - "tests/alba-home-entry.test.js"
       - "tests/alba-visit3d-network-plan.test.js"
       - "tests/alba-visit3d-network-editor.test.js"
       - "tests/alba-visit3d-building-network-audit.test.js"
