@@ -1981,6 +1981,16 @@ function albaOuvrirLaboratoireTest(){
 }
 window.albaOuvrirLaboratoireTest=albaOuvrirLaboratoireTest;
 async function albaCreerTestNumero1(){
+ // Précontrôle : ne jamais initialiser le laboratoire si un stockage source est illisible.
+ if(albaStockageProjetsCorrompu){
+  alert("TEST NUMÉRO 1 bloqué : les données des chantiers sont illisibles. Restaure une sauvegarde valide avant toute modification.");
+  return;
+ }
+ const all=albaVisit3DLoadAll();
+ if(albaStockagesObjetsCorrompus[ALBA_VISIT3D_KEY]){
+  alert("TEST NUMÉRO 1 bloqué : les données de maquette 3D sont illisibles. Restaure une sauvegarde valide avant toute modification.");
+  return;
+ }
  const nom="TEST NUMÉRO 1";
  let p=projets.find(x=>x.nom===nom);
  try{
@@ -1989,7 +1999,7 @@ async function albaCreerTestNumero1(){
    p={id,nom,client:"Client fictif — démonstration",adresse:"Site fictif — aucune adresse réelle",metier:"Photovoltaïque",metiers:["Photovoltaïque","Électricité","Couverture"],statut:"À préparer",notes:"CHANTIER DE DÉMONSTRATION : données entièrement fictives, à ne pas utiliser pour une étude ou une exécution réelle.",visites:[],anomalies:[],journal:[{date:new Date().toISOString(),texte:"Création du jeu d’essai TEST NUMÉRO 1."}],coordination:[],planningInterventions:[],localisation:null};
    projets.unshift(p);
   }
-  const id=p.id, all=albaVisit3DLoadAll();
+  const id=p.id;
   if(!Array.isArray(all[id])||!all[id].length){
    const date=new Date().toISOString();
    const zones=[
@@ -2164,9 +2174,9 @@ async function albaCreerTestNumero1(){
     avancement:"Scénario de référence à enrichir progressivement avec les fonctions testées et validées."
    };
   }
-  // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
-  localStorage.setItem(CLE,JSON.stringify(projets));
-  albaVisit3DSaveAll(all);
+  // Utiliser les fonctions de sauvegarde protégées, sans contourner leurs contrôles.
+  if(!sauvegarder())return;
+  if(!albaVisit3DSaveAll(all))return;
  }catch(e){
   console.error("ALBA TEST 1 — enregistrement",e);
   alert("L’enregistrement du test a échoué : "+(e?.message||"erreur inconnue")+". Aucune suppression de données existantes n’a été effectuée.");
