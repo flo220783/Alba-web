@@ -28,12 +28,13 @@ const alerts = [];
 const confirmations = [];
 const views = [];
 let saves = 0;
+let failSave = false;
 const context = {
   projets: [project],
   prompt: (message) => prompts.shift() ?? null,
   alert: (message) => alerts.push(String(message)),
   confirm: (message) => { confirmations.push(String(message)); return true; },
-  sauvegarder: () => { saves++; return true; },
+  sauvegarder: () => { saves++; return !failSave; },
   voir: (id) => views.push(id),
   albaJournaliser: (p, texte, source, auteur) => {
     p.journal.unshift({ texte, source, auteur });
@@ -41,6 +42,8 @@ const context = {
   Date
 };
 vm.createContext(context);
+
+vm.runInContext(extract("albaFinaliserModificationProjet", "albaPlanifierIntervention"), context);
 
 for (const [name, nextName] of [
   ["albaPlanifierIntervention", "albaMarquerInterventionRealisee"],
@@ -140,5 +143,43 @@ assert.equal(saves, 4);
 customPoint.statut = "Validé par le responsable";
 context.albaAjouterCoordinationTestAuPlanning(project.id, "T1-IF-02");
 assert.equal(saves, 4);
+
+
+ // A failed persistence operation must restore the project and must not refresh the UI.
+const beforeFailedSaveViews = views.length;
+const failedItem = {
+  id: "T1-IF-FAIL",
+  titre: "Test de sauvegarde",
+  etape: "Contrôle",
+  statut: "À planifier"
+};
+project.planningInterventions.push(failedItem);
+failSave = true;
+prompts.push("Responsable test", "16/02/2027");
+context.albaPlanifierIntervention(project.id, failedItem.id);
+failSave = false;
+const restoredFailedItem = project.planningInterventions.find(x => x.id === failedItem.id);
+assert.equal(restoredFailedItem.statut, "À planifier");
+assert.equal(restoredFailedItem.responsable, undefined);
+assert.equal(views.length, beforeFailedSaveViews);
+assert.match(alerts.at(-1), /sauvegarde a échoué/);
+
+// A failed TEST 1 handoff must also remove the provisional planning entry.
+const failedPoint = {
+  id: "COORD-T1-FAIL",
+  titre: "Test de transfert",
+  statut: "À examiner",
+  origine: "Observation laboratoire TEST 1",
+  referenceCasTest: "T1-IF-FAIL",
+  decisionAttendue: "Décision test"
+};
+project.coordination.push(failedPoint);
+const beforeFailedHandoffSaves = saves;
+failSave = true;
+context.albaAjouterCoordinationTestAuPlanning(project.id, "T1-IF-FAIL");
+failSave = false;
+assert.equal(project.planningInterventions.some(x => x.id === failedPoint.id), false);
+assert.equal(saves, beforeFailedHandoffSaves + 1);
+assert.match(alerts.at(-1), /sauvegarde a échoué/);
 
 console.log("ALBA intervention lifecycle runtime tests: OK");
