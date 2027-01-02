@@ -1574,7 +1574,7 @@ function albaAjouterAuPlanning(id,pointId){
  p.planningInterventions.push({id:point.id,titre:point.titre,etape:point.etape,statut:"À planifier",dateAjout:new Date().toLocaleDateString("fr-FR")});
  p.journal=Array.isArray(p.journal)?p.journal:[];
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape ajoutée au planning : "+point.titre});
- sauvegarder();voir(id);
+ if(sauvegarder())voir(id);
 }
 function albaFinaliserModificationProjet(p,avant){
  let resultat=false;
@@ -5202,7 +5202,7 @@ function albaAjouterAnomalie(id){
  }
  p.anomalies.push({id:Date.now(),texte,niveau,statut:"À traiter",auteur,lot,emplacement,source,documentId,documentTitre,photoRef,date:new Date().toLocaleString("fr-FR")});
  albaJournaliser(p,"Observation ajoutée : "+texte.slice(0,100));
- sauvegarder();voir(id);
+ if(sauvegarder())voir(id);
 }
 function albaCloreAnomalie(id,anomalieId){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
@@ -5211,7 +5211,7 @@ function albaCloreAnomalie(id,anomalieId){
  if(!confirm("Confirmer que cette observation a été traitée ? Elle restera à valider par un responsable."))return;
  a.statut="Traitée — à valider";a.traiteePar=intervenant.trim();a.dateTraitement=new Date().toLocaleString("fr-FR");
  albaJournaliser(p,"Observation traitée par "+a.traiteePar+" : "+a.texte.slice(0,100));
- sauvegarder();voir(id);
+ if(sauvegarder())voir(id);
 }
 function albaValiderAnomalie(id,anomalieId){
  const p=projets.find(x=>String(x.id)===String(id));if(!p)return;
@@ -5220,7 +5220,7 @@ function albaValiderAnomalie(id,anomalieId){
  if(!confirm("Confirmer la validation humaine de cette observation ?"))return;
  a.statut="Validée par le responsable";a.valideePar=responsable.trim();a.dateValidation=new Date().toLocaleString("fr-FR");
  albaJournaliser(p,"Traitement validé par "+a.valideePar+" : "+a.texte.slice(0,100));
- sauvegarder();voir(id);
+ if(sauvegarder())voir(id);
 }
 function fermerDetails(){document.getElementById("details").classList.add("hidden")}
 function modifier(id){
