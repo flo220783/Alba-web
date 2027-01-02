@@ -23,7 +23,8 @@ function makeContext(raw) {
     afficher: () => {},
     JSON,
     Array,
-    Error
+    Error,
+    albaStockagesObjetsCorrompus: { alba_plans_v01: false, alba_visit3d_v01: false }
   };
   vm.createContext(context);
   vm.runInContext(source, context);
