@@ -5050,7 +5050,42 @@ function albaImprimerFicheMetier(projectId,index){
  if(!w){alert("Fenêtre bloquée. Autorise les fenêtres contextuelles pour ALBA puis réessaie.");return;}
  const css="body{font-family:Arial,sans-serif;color:#172b3a;margin:24px;line-height:1.45}header{border-bottom:3px solid #287da5;padding-bottom:12px;margin-bottom:18px}header strong{font-size:22px;letter-spacing:2px;color:#176184}h1{font-size:20px;margin:10px 0 4px}.meta,.muted,.alba-trade-disclaimer,.alba-trade-card-foot{font-size:10px;color:#586d7b}.alba-trade-card{border:1px solid #cbd8df;border-radius:12px;padding:18px}.alba-trade-card-head{display:flex;gap:12px;align-items:flex-start}.alba-trade-icon{font-size:24px}.alba-trade-card-head h4{font-size:19px;margin:4px 0}.alba-trade-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.alba-trade-columns section{border:1px solid #dce5ea;border-radius:8px;padding:12px;break-inside:avoid}.alba-trade-columns section>b{font-size:10px}.alba-trade-list{padding-left:17px;font-size:11px}.alba-trade-list li{margin:5px 0}.alba-trade-source{color:#176184;font-size:9px}.alba-trade-disclaimer{border-top:1px solid #dce5ea;padding-top:10px;margin-top:14px}@media print{body{margin:12mm}}";
  w.document.open();
- w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+echapper(title)+" · ALBA</title><style>"+css+"</style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
+ w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+echapper(title)+" · ALBA</title><style>"+css+"
+/* ALBA v117 — accueil architectural : profondeur, hiérarchie et confort tactile */
+#accueil.hero{position:relative;isolation:isolate;overflow:hidden}
+#accueil.hero:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 92% 8%,rgba(72,190,239,.13),transparent 34%),linear-gradient(135deg,rgba(24,78,111,.10),transparent 55%)}
+.alba-simple-welcome{position:relative;isolation:isolate;overflow:hidden;border-color:rgba(91,174,215,.34);box-shadow:inset 0 1px 0 rgba(220,245,255,.07),0 16px 34px rgba(0,8,18,.18)}
+.alba-simple-welcome:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:linear-gradient(rgba(121,205,239,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(121,205,239,.055) 1px,transparent 1px),radial-gradient(circle at 88% 18%,rgba(55,174,225,.19),transparent 34%);background-size:28px 28px,28px 28px,auto;mask-image:linear-gradient(110deg,black,rgba(0,0,0,.7) 58%,transparent)}
+.alba-simple-welcome:after{content:"";position:absolute;right:-58px;top:-82px;width:190px;height:190px;border:1px solid rgba(112,211,247,.16);border-radius:34px;transform:rotate(32deg);box-shadow:0 0 0 18px rgba(112,211,247,.025),0 0 0 38px rgba(112,211,247,.02);pointer-events:none}
+.alba-simple-welcome>*{position:relative}
+.alba-simple-welcome .hero-kicker{display:flex;align-items:center;gap:9px}
+.alba-simple-welcome .alba-eyebrow{font-weight:750}
+.alba-simple-welcome h2{letter-spacing:-1.1px}
+.alba-simple-actions{gap:11px}
+.alba-simple-action{position:relative;overflow:hidden;min-height:82px;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;box-shadow:0 5px 16px rgba(0,8,18,.10)}
+.alba-simple-action:hover{transform:translateY(-2px);border-color:rgba(92,190,231,.62);box-shadow:0 10px 24px rgba(0,8,18,.18)}
+.alba-simple-primary{box-shadow:inset 0 1px 0 rgba(226,247,255,.10),0 8px 20px rgba(0,8,18,.16)}
+.alba-simple-primary .alba-simple-icon{background:linear-gradient(145deg,#79dcff,#2588bc);color:#06243a;box-shadow:0 4px 14px rgba(51,177,226,.20)}
+.alba-simple-test{transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.alba-simple-test:hover{background:#10334d;border-color:#68bde2;transform:translateY(-1px)}
+.alba-simple-more summary{position:relative;padding-right:42px}
+.alba-simple-more summary:after{right:16px}
+@media(max-width:520px){
+ #accueil.hero{padding:12px}
+ .alba-simple-home{gap:11px}
+ .alba-simple-welcome{padding:21px 18px;border-radius:17px}
+ .alba-simple-welcome:after{width:140px;height:140px;right:-56px;top:-60px}
+ .alba-simple-welcome h2{font-size:29px;line-height:1.04}
+ .alba-simple-actions{gap:8px}
+ .alba-simple-action{min-height:70px;padding:11px 12px;border-radius:13px}
+ .alba-simple-icon{flex-basis:38px;height:38px}
+ .alba-simple-action b{font-size:14px}
+ .alba-simple-action small{font-size:11px}
+ .alba-simple-test{padding:12px;border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){.alba-simple-action,.alba-simple-test{transition:none}}
+
+</style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
  w.document.body.appendChild(w.document.importNode(copy,true));
  w.document.close();w.onload=()=>{w.focus();w.print();};
 }
