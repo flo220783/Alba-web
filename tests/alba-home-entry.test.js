@@ -65,7 +65,7 @@ assert.match(html, /Reprendre une observation du scénario fictif/, "ALBA CORE m
 assert.match(html, /aucune réserve n’est créée automatiquement/, "test observations must never create reservations automatically");
 assert.match(html, /!String\(observation\.note\|\|""\)\.trim\(\)/, "only non-empty recorded observations may feed ALBA CORE");
 assert.match(html, /destinations\[c\.id\]\|\|"3d"/, "TEST 1 observations must retain their relevant ALBA workspace destination");
-assert.match(html, /albaPreparerProjet\(\+albaInlineId\(p\.id\)/, "CORE follow-up actions from TEST 1 must open the associated ALBA workspace");
+assert.ok(html.includes("albaPreparerProjet('+albaInlineId(p.id)"), "CORE follow-up actions from TEST 1 must open the associated ALBA workspace");
 
 
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
