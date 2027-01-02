@@ -1255,6 +1255,64 @@ html[data-theme="light"] .alba-command-secondary{background:rgba(245,250,252,.82
 @media(prefers-reduced-motion:reduce){
  .alba-command-metric,.alba-command-workspace,.alba-home-recent-row,.alba-command-lab button{transition:none}
 }
+
+/* ALBA VISUAL SYSTEM v129 — cohérence premium sur tous les espaces */
+:root{--alba-glass:rgba(13,35,54,.78);--alba-line:rgba(112,181,211,.22);--alba-glow:rgba(46,169,218,.16);--alba-radius:19px}
+body{background:radial-gradient(ellipse at 86% 7%,rgba(31,128,171,.13),transparent 30%),radial-gradient(ellipse at 8% 42%,rgba(22,87,126,.10),transparent 34%),linear-gradient(145deg,#061321 0%,#091d30 52%,#0a2238 100%);background-attachment:fixed}
+header{position:relative;isolation:isolate;border-bottom:1px solid rgba(104,174,205,.24);background:linear-gradient(100deg,rgba(5,19,32,.97),rgba(8,29,47,.94));box-shadow:0 8px 26px rgba(0,0,0,.16)}
+.brand-mark{box-shadow:0 0 0 5px rgba(62,183,231,.08),0 8px 22px rgba(20,147,200,.22);border:1px solid rgba(157,226,250,.32)}
+.brand .logo{letter-spacing:3.5px;text-shadow:0 0 22px rgba(82,196,239,.18)}
+.header-tag{background:rgba(21,77,107,.22);border-color:rgba(91,179,218,.27)}
+main{scroll-behavior:smooth}
+main>.card,main>section.card{position:relative;border:1px solid var(--alba-line);border-radius:var(--alba-radius);background:linear-gradient(148deg,rgba(16,43,66,.96),rgba(8,27,45,.97));box-shadow:0 15px 38px rgba(0,7,16,.22),inset 0 1px 0 rgba(220,244,255,.035);padding:clamp(16px,2.4vw,25px)}
+main>.card:before,main>section.card:before{content:"";position:absolute;inset:0 14px auto;height:1px;background:linear-gradient(90deg,transparent,rgba(122,207,238,.32),transparent);pointer-events:none}
+.section-heading{padding-bottom:13px;border-bottom:1px solid rgba(116,177,204,.16);margin-bottom:15px}
+.section-heading h2{font-size:clamp(19px,2.3vw,23px);letter-spacing:-.55px}
+.section-heading .hero-kicker,.hero-kicker{color:#7ed7f5;letter-spacing:1.55px}
+.section-count{background:rgba(39,142,184,.10);border-color:rgba(90,183,220,.25)}
+button{border-radius:12px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #65d3fb;outline-offset:3px}
+button.primary{background:linear-gradient(120deg,#65d5f7,#269bd0);box-shadow:0 7px 22px rgba(24,151,202,.22),inset 0 1px 0 rgba(255,255,255,.32)}
+button.secondary{background:linear-gradient(135deg,rgba(30,75,105,.95),rgba(16,49,74,.98));border-color:rgba(113,181,211,.28)}
+button.danger{background:linear-gradient(135deg,#704354,#512f40);border-color:rgba(222,139,166,.24)}
+button:not(:disabled):hover{filter:brightness(1.08);box-shadow:0 8px 20px rgba(0,0,0,.16)}
+input,select,textarea{border-color:rgba(103,159,190,.34);border-radius:12px;background:rgba(5,21,35,.76);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+input:focus,select:focus,textarea:focus{border-color:#54c9f3;box-shadow:0 0 0 3px rgba(54,184,245,.13),0 5px 16px rgba(0,0,0,.10)}
+label{letter-spacing:.15px}
+.project,.visit{border-color:rgba(105,174,207,.23);border-radius:15px;background:linear-gradient(145deg,rgba(12,37,59,.96),rgba(8,27,45,.98));box-shadow:0 7px 19px rgba(0,0,0,.12)}
+.status{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.main-nav{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:rgba(95,173,207,.23);box-shadow:0 12px 32px rgba(0,0,0,.24)}
+.main-nav a{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.main-nav a.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 16px rgba(0,0,0,.12)}
+.main-nav .nav-create{border:1px solid rgba(168,233,255,.34);box-shadow:0 7px 20px rgba(22,155,204,.24),inset 0 1px 0 rgba(255,255,255,.32)}
+.alba-command-workspace{border-color:rgba(105,181,211,.23);box-shadow:0 10px 24px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.045)}
+.alba-command-workspace:hover{border-color:rgba(101,205,241,.48);box-shadow:0 14px 28px rgba(0,0,0,.19),0 0 0 1px rgba(68,177,219,.08)}
+.alba-project-card{box-shadow:0 12px 26px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.035)}
+.alba-project-facts>div{background:rgba(105,163,192,.075);border-color:rgba(125,181,207,.18)}
+html[data-theme="light"] body{background:radial-gradient(ellipse at 90% 0%,rgba(65,164,203,.10),transparent 30%),linear-gradient(145deg,#f4f8fa,#eaf1f5 65%,#f7fafb);background-attachment:fixed}
+html[data-theme="light"] header{background:rgba(250,253,254,.94);border-color:#d5e3e9;box-shadow:0 8px 24px rgba(28,64,83,.07)}
+html[data-theme="light"] main>.card,html[data-theme="light"] main>section.card{background:linear-gradient(150deg,rgba(255,255,255,.98),rgba(244,249,251,.98));border-color:#d5e4eb;box-shadow:0 12px 30px rgba(35,68,85,.07),inset 0 1px 0 #fff}
+html[data-theme="light"] main>.card:before,html[data-theme="light"] main>section.card:before{background:linear-gradient(90deg,transparent,#c8e2ec,transparent)}
+html[data-theme="light"] .section-heading{border-color:#e1ebef}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff;border-color:#cbdde5;color:#1b3444;box-shadow:inset 0 1px 2px rgba(22,53,70,.04)}
+html[data-theme="light"] .project,html[data-theme="light"] .visit{background:linear-gradient(145deg,#fff,#f4f8fa);border-color:#d6e4eb;box-shadow:0 6px 16px rgba(28,59,75,.06)}
+html[data-theme="light"] .main-nav{background:rgba(250,253,255,.94);border-color:#d5e3e9;box-shadow:0 10px 30px rgba(30,65,84,.13)}
+html[data-theme="light"] .main-nav a{color:#577284}
+html[data-theme="light"] .main-nav a.active{background:linear-gradient(120deg,#e1f4fb,#f4fbfd);border-color:#b9dce9;color:#176b91}
+@media(max-width:520px){
+ header{padding:12px 15px;gap:10px}
+ .brand-mark{width:40px;height:40px;border-radius:13px}
+ .brand .logo{font-size:23px}
+ main{padding-left:12px;padding-right:12px}
+ main>.card,main>section.card{padding:16px;border-radius:17px;margin-bottom:14px}
+ .section-heading{align-items:flex-start}
+ .section-heading .primary,.section-heading button{width:auto;max-width:48%;font-size:10px;padding:10px}
+ .main-nav{padding:7px 9px calc(7px + env(safe-area-inset-bottom));background:rgba(4,17,29,.94)}
+ .main-nav .nav-create{border-radius:15px}
+ html[data-theme="light"] .main-nav{background:rgba(250,253,255,.96)}
+}
+@media(prefers-reduced-motion:reduce){button,.main-nav a,.alba-command-workspace{transition:none!important}}
+/* FIN ALBA VISUAL SYSTEM v129 */
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
