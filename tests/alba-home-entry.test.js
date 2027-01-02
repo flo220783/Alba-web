@@ -107,4 +107,26 @@ assert.match(html, /Ce point n’est ni validé ni planifié/, "created coordina
 
 
 
+
+assert.ok(html.includes("function albaQualifierCoordinationTest(id,casId)"), "TEST 1 coordination points must support human qualification");
+const qualificationStart = html.indexOf("function albaQualifierCoordinationTest");
+const qualificationEnd = html.indexOf("\n}\n", qualificationStart);
+assert.ok(qualificationStart >= 0 && qualificationEnd > qualificationStart, "coordination qualification function must be complete");
+const qualificationFunction = html.slice(qualificationStart, qualificationEnd);
+for (const required of [
+  'String(id)!=="ALBA-TEST-001"',
+  'x.origine==="Observation laboratoire TEST 1"',
+  'Métiers à associer à ce point',
+  'Quelle décision ou quel arbitrage est attendu',
+  'Nom du responsable qui qualifie ce point',
+  'point.metiersConcernes=metiers.trim()',
+  'point.decisionAttendue=decision.trim()',
+  'point.statut="À examiner"'
+]) assert.ok(qualificationFunction.includes(required), "coordination qualification must preserve safeguard: " + required);
+assert.match(html, /Métiers concernés :/, "coordination renderer must display the trades concerned");
+assert.match(html, /Décision attendue :/, "coordination renderer must display the expected decision");
+assert.match(html, /COMPLÉTER LES MÉTIERS ET LA DÉCISION/, "unqualified coordination points must expose a qualification action");
+assert.match(html, /Qualifier un point de coordination du laboratoire/, "ALBA CORE must surface custom TEST 1 coordination points for follow-up");
+assert.match(html, /Coordination issue du laboratoire fictif TEST 1/, "ALBA CORE must identify the fictional coordination source");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
