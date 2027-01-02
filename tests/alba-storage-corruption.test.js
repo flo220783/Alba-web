@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const start = html.indexOf('const CLE="alba_projects_v02";');
 const end = html.indexOf("function echapper(v)", start);
 assert.ok(start >= 0 && end > start, "project storage functions must be present");
-const source = html.slice(start, end);
+const source = `const ALBA_PLAN_KEY="alba_plans_v01"; const ALBA_VISIT3D_KEY="alba_visit3d_v01"; const albaStockagesObjetsCorrompus={};\n` + html.slice(start, end);
 
 function makeContext(raw) {
   const values = new Map(raw === undefined ? [] : [["alba_projects_v02", raw]]);
