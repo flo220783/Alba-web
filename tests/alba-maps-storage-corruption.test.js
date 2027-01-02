@@ -4,7 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const start = html.indexOf("let albaMapsStockageCorrompu=false");
+const start = html.indexOf("function albaValiderRepereMaps");
 const end = html.indexOf("function albaMapsRafraichirProjets", start);
 assert.ok(start >= 0 && end > start, "safe MAPS storage helpers must exist");
 
@@ -36,6 +36,14 @@ assert.equal(wrongShape.context.albaMapsLire().length, 0);
 assert.equal(vm.runInContext('albaMapsStockageCorrompu', wrongShape.context), true);
 assert.equal(wrongShape.context.albaMapsEcrire([]), false);
 assert.equal(wrongShape.values.get("alba_maps_v01"), '{"id":1}');
+
+const duplicateIds = contextWith('[{"id":1,"nom":"A","lat":43.5,"lon":6.2},{"id":1,"nom":"B","lat":43.6,"lon":6.3}]');
+assert.equal(duplicateIds.context.albaMapsLire().length, 0);
+assert.equal(vm.runInContext("albaMapsStockageCorrompu", duplicateIds.context), true);
+
+const invalidCoordinates = contextWith('[{"id":1,"nom":"A","lat":120,"lon":6.2}]');
+assert.equal(invalidCoordinates.context.albaMapsLire().length, 0);
+assert.equal(vm.runInContext("albaMapsStockageCorrompu", invalidCoordinates.context), true);
 
 const malformedItem = contextWith('[null]');
 assert.equal(malformedItem.context.albaMapsLire().length, 0);
