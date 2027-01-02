@@ -19,6 +19,9 @@ for (const icon of manifest.icons) {
 }
 
 assert.match(html, /rel=["']manifest["']/i, "application must link its PWA manifest");
+const leafletStylesheet = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+assert.equal(html.split(leafletStylesheet).length - 1, 1, "Leaflet stylesheet must be loaded only once");
+
 assert.match(html, /serviceWorker\.register\(["']\.\/sw\.js["']\)/, "application must register its service worker");
 assert.match(serviceWorker, /const CACHE_NAME = ["']alba-mobile-v\d+["']/);
 assert.match(serviceWorker, /\.\/icons\/alba-icon\.svg/, "offline cache must include the app icon");
