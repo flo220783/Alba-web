@@ -18,13 +18,13 @@ assert.match(homeActions, /href="#alba-visit3d"/, "home must link to the 3D visi
 assert.match(homeActions, /<b>Préparer un relevé 3D<\/b>/, "3D workspace action must be clearly distinguished from a field visit");
 assert.match(html, /id="chantiers"/, "project-list destination must exist");
 assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
-assert.match(html, /id="albaOpenFieldTestButton"/, "home must expose a separate field-test project");
-assert.match(html, /albaOuvrirTestTerrainPV\(\)/, "field-test action must open its dedicated project");
-assert.match(html, /id:"ALBA-TEST-TERRAIN-PV-001"/, "field-test project must use a dedicated stable ID");
-assert.match(html, /nom:"TEST TERRAIN PV — TOITURE"/, "field-test project must be clearly named");
-assert.match(html, /albaTestFictif:true/, "field-test project must be explicitly marked fictitious");
-assert.match(html, /DOSSIER D’ESSAI ENTIÈREMENT FICTIF/, "field-test project must carry a clear fictitious-data warning");
-assert.match(html, /if\(!sauvegarder\(\)\)\{\s*projets=avant;\s*return;/, "field-test project must roll back if persistence fails");
+assert.ok(html.includes('id="albaOpenFieldTestButton"'), "home must expose a separate field-test project");
+assert.ok(html.includes("albaOuvrirTestTerrainPV()"), "field-test action must open its dedicated project");
+assert.ok(html.includes('const id="ALBA-TEST-TERRAIN-PV-001"'), "field-test project must use a dedicated stable ID");
+assert.ok(html.includes('nom:"TEST TERRAIN PV — TOITURE"'), "field-test project must be clearly named");
+assert.ok(html.includes("albaTestFictif:true"), "field-test project must be explicitly marked fictitious");
+assert.ok(html.includes("DOSSIER D’ESSAI ENTIÈREMENT FICTIF"), "field-test project must carry a clear fictitious-data warning");
+assert.ok(html.includes("if(!sauvegarder()){\n   projets=avant;\n   return;"), "field-test project must roll back if persistence fails");
 
 const projectSubmitStart = html.indexOf('document.getElementById("projectForm").addEventListener("submit",e=>{');
 const projectSubmitEnd = html.indexOf("\n});", projectSubmitStart);
