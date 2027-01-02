@@ -18,6 +18,13 @@ assert.match(homeActions, /href="#alba-visit3d"/, "home must link to the 3D visi
 assert.match(homeActions, /<b>Préparer un relevé 3D<\/b>/, "3D workspace action must be clearly distinguished from a field visit");
 assert.match(html, /id="chantiers"/, "project-list destination must exist");
 assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
+const projectSubmitStart = html.indexOf('document.getElementById("projectForm").addEventListener("submit",e=>{');
+const projectSubmitEnd = html.indexOf("\\n});", projectSubmitStart);
+assert.ok(projectSubmitStart >= 0 && projectSubmitEnd > projectSubmitStart, "project form submit handler must exist");
+const projectSubmit = html.slice(projectSubmitStart, projectSubmitEnd);
+assert.match(projectSubmit, /const projetsAvant=projets\\.slice\\(\\);/, "project save must snapshot the previous in-memory list");
+assert.match(projectSubmit, /if\\(sauvegarder\\(\\)\\)\\{\\s*fermerForm\\(\\);\\s*voir\\(p\\.id\\);\\s*\\}else\\{\\s*projets=projetsAvant;/, "failed project save must restore data and keep the form available");
+
 
 const demoButton = html.match(/<button[^>]*class="alba-simple-test"[^>]*>[\s\S]*?<\/button>/);
 assert.ok(demoButton, "home must keep a dedicated TEST NUMÉRO 1 entry");
