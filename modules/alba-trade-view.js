@@ -1,6 +1,6 @@
 /**
  * ALBA — vue volumétrique de repérage par métier
- * v0.2.0 — projection axonométrique à partir des zones réellement enregistrées.
+ * v0.3.0 — volumes axonométriques extrudés depuis les dimensions et hauteurs réellement enregistrées.
  * Schéma de coordination : ne remplace ni la maquette 3D interactive, ni un plan d'exécution.
  */
 (function(root){
