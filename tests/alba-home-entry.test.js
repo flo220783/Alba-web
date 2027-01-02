@@ -129,4 +129,27 @@ assert.match(html, /COMPLÉTER LES MÉTIERS ET LA DÉCISION/, "unqualified coord
 assert.match(html, /Qualifier un point de coordination du laboratoire/, "ALBA CORE must surface custom TEST 1 coordination points for follow-up");
 assert.match(html, /Coordination issue du laboratoire fictif TEST 1/, "ALBA CORE must identify the fictional coordination source");
 
+
+assert.ok(html.includes("function albaAjouterCoordinationTestAuPlanning(id,casId)"), "TEST 1 coordination points must support an explicit planning handoff");
+const planningCoordStart = html.indexOf("function albaAjouterCoordinationTestAuPlanning");
+const planningCoordEnd = html.indexOf("\n}\n", planningCoordStart);
+assert.ok(planningCoordStart >= 0 && planningCoordEnd > planningCoordStart, "coordination planning function must be complete");
+const planningCoordFunction = html.slice(planningCoordStart, planningCoordEnd);
+for (const required of [
+  'String(id)!=="ALBA-TEST-001"',
+  'x.origine==="Observation laboratoire TEST 1"',
+  'x.statut==="Validé par le responsable"',
+  'p.planningInterventions.some',
+  'if(!confirm(',
+  'statut:"À planifier"',
+  'origine:"Observation laboratoire TEST 1"',
+  'referenceCasTest:String(casId)'
+]) assert.ok(planningCoordFunction.includes(required), "planning handoff must preserve safeguard: " + required);
+assert.match(html, /AJOUTER AU PLANNING/, "unplanned TEST 1 coordination points must expose an explicit planning action");
+assert.match(html, /function albaAnalyserDependancesMultiMetiers\(p\)[\s\S]*?const personnalises=String\(p\.id\)==="ALBA-TEST-001"/, "multi-trade dependency analysis must include TEST 1 coordination points");
+assert.match(html, /metiersConcernes:point\.metiersConcernes\|\|"À préciser"/, "custom coordination trade assignments must be carried into dependency analysis");
+assert.match(html, /decisionAttendue:point\.decisionAttendue\|\|"À définir"/, "custom coordination expected decisions must be carried into dependency analysis");
+assert.match(html, /<b>Métiers concernés :<\/b>/, "dependency view must display trades involved");
+assert.match(html, /<b>Décision attendue :<\/b>/, "dependency view must display the expected decision");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
