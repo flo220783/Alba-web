@@ -1985,14 +1985,23 @@ function sauvegarder(){
   alert("Sauvegarde bloquée : les données locales des chantiers sont corrompues ou illisibles. Restaure d'abord une sauvegarde ALBA valide ; les données existantes sont protégées.");
   return false;
  }
+ // Confirmer l'écriture avant de lancer le rafraîchissement de l'interface.
  try{
-  localStorage.setItem(CLE,JSON.stringify(projets));
-  afficher();
-  return true;
+  const contenu=JSON.stringify(projets);
+  localStorage.setItem(CLE,contenu);
+  if(localStorage.getItem(CLE)!==contenu)throw new Error("Vérification après écriture impossible");
  }catch(e){
-  alert("Stockage plein ou indisponible. Certaines données n'ont pas pu être enregistrées. Fais une copie de tes informations.");
+  alert("Stockage plein ou indisponible. Les dernières modifications n'ont pas pu être confirmées comme enregistrées. Fais une copie de tes informations.");
   return false;
  }
+ // Une erreur d'affichage ne doit jamais faire croire que l'écriture a échoué.
+ try{
+  afficher();
+ }catch(e){
+  console.error("ALBA : données enregistrées, mais actualisation de l'interface impossible.",e);
+  alert("Les données du chantier ont bien été enregistrées sur cet appareil, mais l'écran n'a pas pu être actualisé. Recharge ALBA pour retrouver le dossier.");
+ }
+ return true;
 }
 function echapper(v){
 return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
