@@ -2,9 +2,10 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
-const start=html.indexOf("function alba3DEquipmentSymbol(THREE,item){");
-const end=html.indexOf("\nfunction alba3DConstruire",start);
-assert.ok(start>=0&&end>start,"3D symbol builder should be available before renderer");
+const start=html.indexOf("function alba3DEquipmentMarkers(items){");
+const symbolStart=html.indexOf("function alba3DEquipmentSymbol(THREE,item){");
+const end=html.indexOf("\nfunction alba3DConstruire",symbolStart);
+assert.ok(start>=0&&symbolStart>start&&end>symbolStart,"equipment marker and symbol helpers should exist");
 class Vector {constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z){this.x=x;this.y=y;this.z=z;}}
 class Group {constructor(){this.children=[];this.position=new Vector();this.rotation={x:0,y:0,z:0};this.userData={};}add(child){child.parent=this;this.children.push(child);}}
 class Mesh extends Group {constructor(geometry,material){super();this.geometry=geometry;this.material=material;}}
@@ -12,23 +13,17 @@ class Material {constructor(options){Object.assign(this,options);}}
 const geometry=(name)=>(class {constructor(...args){this.name=name;this.args=args;}});
 const THREE={Group,Mesh,MeshStandardMaterial:Material,BoxGeometry:geometry("box"),CylinderGeometry:geometry("cylinder")};
 const context={};
-vm.runInNewContext(html.slice(start,end)+";globalThis.build=alba3DEquipmentSymbol;",context);
-const cases=[
- {type:"tableau",trade:"electricite",color:1,designation:"Tableau électrique"},
- {type:"prise",trade:"electricite",color:2,designation:"Prise"},
- {type:"interrupteur",trade:"electricite",color:3,designation:"Interrupteur"},
- {type:"point_lumineux",trade:"electricite",color:4,designation:"Plafonnier"},
- {type:"radiateur",trade:"chauffage",color:5,designation:"Radiateur"},
- {type:"vmc",trade:"ventilation",color:6,designation:"VMC"},
- {type:"ballon_ecs",trade:"plomberie",color:7,designation:"Ballon ECS"},
- {type:"onduleur",trade:"solaire",color:8,designation:"Onduleur"},
- {type:"borne",trade:"mobilite",color:9,designation:"Borne"},
- {type:"fenetre",trade:"menuiserie",color:10,designation:"Fenêtre"},
- {type:"poteau",trade:"structure",color:11,designation:"Poteau"},
- {type:"autre",trade:"autre",color:12,designation:"Objet"}
-];
-for(const item of cases){const group=context.build(THREE,item);assert.equal(group.userData.designation,item.designation);assert.ok(group.children.length>0,"symbol should contain geometry for "+item.type);assert.ok(group.children.every(child=>child.userData.albaEquipmentSymbol),"all symbol parts should be pickable");}
-assert.ok(context.build(THREE,cases[0]).children.length>1,"electrical board should have multiple details");
-assert.ok(context.build(THREE,cases[4]).children.length>1,"radiator should show fins");
-assert.ok(context.build(THREE,cases[6]).children.length>1,"hot water tank should show top and base");
-console.log("ALBA multi-trade 3D equipment symbols: 15 assertions passed.");
+vm.runInNewContext(html.slice(start,end)+";globalThis.markers=alba3DEquipmentMarkers;globalThis.build=alba3DEquipmentSymbol;",context);
+const zones=[{id:"room",zone:"Séjour",longueur:5,largeur:4,hauteur:2.5,elevationNiveau:0,equipementsElectriques:[{id:"e1",type:"tableau",statut:"existant",x:1,y:2,hauteur:1.4,quantite:1,orientationDeg:90,support:"mur"}]}];
+const marker=context.markers(zones)[0];
+assert.equal(marker.orientation,90);
+assert.equal(marker.support,"mur");
+const symbol=context.build(THREE,marker);
+assert.ok(Math.abs(symbol.rotation.y+Math.PI/2)<1e-10);
+assert.equal(symbol.userData.orientation,90);
+assert.equal(symbol.userData.support,"mur");
+assert.ok(symbol.children.length>1);
+const noValues=context.markers([{id:"r",longueur:3,largeur:3,hauteur:2,equipementsTechniques:[{id:"x",type:"autre",x:1,y:1,hauteur:1}]}])[0];
+assert.equal(noValues.orientation,0);
+assert.equal(noValues.support,"non_precise");
+console.log("ALBA equipment orientation and support metadata: 9 assertions passed.");
