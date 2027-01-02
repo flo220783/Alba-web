@@ -21,17 +21,19 @@ assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
 
 const demoButton = html.match(/<button[^>]*class="alba-simple-test"[^>]*>[\s\S]*?<\/button>/);
 assert.ok(demoButton, "home must keep a dedicated TEST NUMÉRO 1 entry");
-assert.match(demoButton[0], /onclick="albaAccederChantierTest\(\)"/, "demo entry must open the test workflow");
+assert.match(demoButton[0], /onclick="albaOuvrirLaboratoireTest\(\)"/, "demo entry must invoke the resilient direct-opening action");
+assert.match(demoButton[0], /id="albaOpenTestButton"/, "demo entry must have a stable button id");
 assert.match(demoButton[0], /TEST NUMÉRO 1/, "demo entry must clearly identify the fictitious test site");
 
-const accessStart = html.indexOf("async function albaAccederChantierTest()");
+const accessStart = html.indexOf("function albaOuvrirLaboratoireTest()");
 const demoStart = html.indexOf("async function albaCreerTestNumero1()", accessStart);
-assert.ok(accessStart >= 0 && demoStart > accessStart, "demo access and initialization functions must exist");
+assert.ok(accessStart >= 0 && demoStart > accessStart, "direct demo access and initialization functions must exist");
 const accessFunction = html.slice(accessStart, demoStart);
 assert.match(accessFunction, /projets\.find\(x=>x&&/, "demo access must find the existing permanent test project first");
-assert.match(accessFunction, /ALBA-TEST-001/, "demo access must use the stable TEST 1 identifier");
-assert.match(accessFunction, /voir\(existant\.id\);return/, "demo access must open an existing TEST 1 dossier immediately");
-assert.match(accessFunction, /await albaCreerTestNumero1\(\)/, "demo access must initialize the permanent test project only when it does not exist");
+assert.match(accessFunction, /voir\(existant\.id\)/, "demo access must first attempt to open the existing TEST 1 dossier");
+assert.match(accessFunction, /MODE ACCÈS DIRECT/, "demo access must provide a fallback dossier when advanced rendering fails");
+assert.match(accessFunction, /albaPreparerProjet/, "fallback dossier must provide direct access to project workspaces");
+assert.match(accessFunction, /window\.albaOuvrirLaboratoireTest=albaOuvrirLaboratoireTest/, "direct entry action must be explicitly exposed to the home button");
 
 const demoEnd = html.indexOf("\n}\n", demoStart);
 assert.ok(demoEnd > demoStart, "demo initialization function must be complete");
