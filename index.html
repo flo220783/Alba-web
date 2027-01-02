@@ -1059,13 +1059,21 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-route-step small,.alba-route-total small{display:block;color:var(--muted,#64748b);line-height:1.45}
 .alba-route-total{display:flex;align-items:baseline;gap:9px;padding:10px 0;border-top:1px solid var(--border,#d8e0e8)}
 .alba-route-total strong{font-size:20px;color:var(--text,#123b5a)}
+/* ALBA v120 · contexte d’écran : repère logiciel, pas navigation de site */
+.alba-screen-context{display:flex;align-items:center;gap:14px;max-width:1240px;margin:0 auto 16px;padding:13px 17px;border:1px solid rgba(89,164,201,.2);border-radius:16px;background:linear-gradient(110deg,rgba(13,42,65,.92),rgba(8,27,44,.72));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.alba-screen-context-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(105,207,245,.25);border-radius:13px;background:rgba(48,137,178,.14);color:#83dcff;font-size:21px;font-weight:800}
+.alba-screen-context>div:nth-child(2){min-width:0;flex:1}.alba-screen-context-kicker{font-size:9px;letter-spacing:1.6px;color:#75c9ed;font-weight:850}.alba-screen-context h1{margin:3px 0 2px;font-size:19px;letter-spacing:-.3px;color:#edf7ff}.alba-screen-context p{margin:0;color:#9eb8cb;font-size:11px;line-height:1.4}
+.alba-screen-context-state{font-size:8px;letter-spacing:.8px;font-weight:800;color:#8ebbd2;border:1px solid rgba(105,170,202,.22);border-radius:30px;padding:7px 9px;white-space:nowrap}
+html[data-theme="light"] .alba-screen-context{background:linear-gradient(110deg,#f3f9fc,#fff);border-color:#d6e5ec;box-shadow:0 5px 16px rgba(31,61,79,.05)}html[data-theme="light"] .alba-screen-context h1{color:#193d52}html[data-theme="light"] .alba-screen-context p{color:#607d8e}html[data-theme="light"] .alba-screen-context-state{color:#39728c;border-color:#cfe0e8}
+@media(max-width:520px){.alba-screen-context{margin:0 0 12px;padding:11px 12px;gap:10px;border-radius:13px}.alba-screen-context-mark{width:37px;height:37px;flex-basis:37px;border-radius:11px}.alba-screen-context h1{font-size:17px}.alba-screen-context p{font-size:10px}.alba-screen-context-state{display:none}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <header><div class="brand"><div class="brand-mark" aria-hidden="true"><span class="brand-roof"></span><span class="brand-window"></span><span class="brand-energy"></span></div><div><div class="logo">ALBA</div><strong>PLATEFORME TECHNIQUE</strong></div></div><p>L’intelligence au service du terrain</p><div class="header-tools"><button type="button" class="theme-switch" id="albaThemeToggle" aria-label="Activer le thème clair" title="Changer de thème"><span class="theme-switch-icon" aria-hidden="true">☼</span><span id="albaThemeLabel">Mode clair</span></button><div class="header-tag"><span class="header-status-dot"></span> ESPACE PROFESSIONNEL</div></div></header>
-<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon" aria-hidden="true">▦</span><span>Chantiers</span></a><button type="button" class="nav-create" onclick="nouveauProjet()" aria-label="Créer un chantier" title="Créer un chantier"><span aria-hidden="true">＋</span><small>Créer</small></button><a href="#alba-visit3d"><span class="nav-icon" aria-hidden="true">⌖</span><span>Visite</span></a><a href="#espaces"><span class="nav-icon" aria-hidden="true">◫</span><span>Plus</span></a></nav>
+<nav class="main-nav" aria-label="Navigation principale"><a href="#accueil" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span>Accueil</span></a><a href="#chantiers"><span class="nav-icon" aria-hidden="true">▦</span><span>Chantiers</span></a><button type="button" class="nav-create" onclick="nouveauProjet()" aria-label="Créer un chantier" title="Créer un chantier"><span aria-hidden="true">＋</span><small>Créer</small></button><a href="#alba-visit3d"><span class="nav-icon" aria-hidden="true">⌖</span><span>Terrain</span></a><a href="#espaces"><span class="nav-icon" aria-hidden="true">◫</span><span>Espaces</span></a></nav>
 <main>
+<div id="albaScreenContext" class="alba-screen-context" aria-live="polite"><div class="alba-screen-context-mark">A</div><div><div class="alba-screen-context-kicker">ENVIRONNEMENT DE TRAVAIL</div><h1>Accueil</h1><p>Votre espace de travail ALBA.</p></div><span class="alba-screen-context-state">ESPACE PROFESSIONNEL</span></div>
 <section id="accueil" class="card hero">
 <div class="alba-simple-home">
  <div class="alba-simple-welcome">
@@ -6218,16 +6226,16 @@ document.getElementById("albaCostAdd")?.addEventListener("click",albaCostAdd);
 
 /* Navigation par espaces : les ancres existantes restent compatibles. */
 const ALBA_ROUTES={
- accueil:{sections:["accueil"],nav:"#accueil"},
- plus:{sections:["espaces"],nav:"#espaces"},
- smart:{sections:["veille"],nav:"#espaces"},
- sauvegarde:{sections:["sauvegarde"],nav:"#accueil"},
- chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers"},
- plan:{sections:["alba-plan"],nav:"#alba-plan"},
- cost:{sections:["alba-cost"],nav:"#alba-cost"},
- maps:{sections:["alba-maps"],nav:"#alba-maps"},
- visites:{sections:["alba-visit3d","espace-visites"],nav:"#espace-visites"},
- documents:{sections:["espace-documents"],nav:"#espace-documents"}
+ accueil:{sections:["accueil"],nav:"#accueil",title:"Accueil",subtitle:"Votre cockpit de travail : retrouvez vos dossiers et vos actions essentielles.",icon:"⌂"},
+ plus:{sections:["espaces"],nav:"#espaces",title:"Espaces de travail",subtitle:"Retrouvez les outils ALBA par domaine, sans encombrer votre accueil.",icon:"◫"},
+ smart:{sections:["veille"],nav:"#espaces",title:"ALBA SMART",subtitle:"Analyse, alertes et propositions à examiner avant toute décision.",icon:"✧"},
+ sauvegarde:{sections:["sauvegarde"],nav:"#accueil",title:"Sauvegarde",subtitle:"Gestion de vos données et de vos sauvegardes.",icon:"↻"},
+ chantiers:{sections:["formulaire","details","chantiers"],nav:"#chantiers",title:"Chantiers",subtitle:"Vos dossiers, vos projets tests et la création de nouveaux chantiers.",icon:"▦"},
+ plan:{sections:["alba-plan"],nav:"#espaces",title:"Conception · Plans",subtitle:"Dessiner, mesurer et organiser les espaces du bâtiment.",icon:"⌗"},
+ cost:{sections:["alba-cost"],nav:"#espaces",title:"Pilotage · Chiffrage",subtitle:"Quantités, prestations et estimations à vérifier.",icon:"€"},
+ maps:{sections:["alba-maps"],nav:"#espaces",title:"Terrain · Cartographie",subtitle:"Préparer le repérage et situer les informations du chantier.",icon:"⌖"},
+ visites:{sections:["alba-visit3d","espace-visites"],nav:"#alba-visit3d",title:"Terrain · Visites",subtitle:"Photos, relevés, observations et préparation du bâtiment.",icon:"⌖"},
+ documents:{sections:["espace-documents"],nav:"#espaces",title:"Documents",subtitle:"Retrouvez les pièces et éléments associés à vos chantiers.",icon:"▤"}
 };
 function albaRouteForHash(hash){
  if(hash==="#espaces")return "plus";
@@ -6245,6 +6253,8 @@ function albaAfficherEcran(route,scrollTarget){
  if(route==="cost")albaCostInit();
  if(route==="maps"){setTimeout(albaMapsInit,100);setTimeout(()=>albaMapsInstance&&albaMapsInstance.invalidateSize(),350);}
  const config=ALBA_ROUTES[route]||ALBA_ROUTES.accueil;
+ const context=document.getElementById("albaScreenContext");
+ if(context)context.innerHTML=`<div class="alba-screen-context-mark" aria-hidden="true">${config.icon||"A"}</div><div><div class="alba-screen-context-kicker">ALBA · ENVIRONNEMENT DE TRAVAIL</div><h1>${config.title||"ALBA"}</h1><p>${config.subtitle||"Votre espace de travail."}</p></div><span class="alba-screen-context-state">ESPACE PROFESSIONNEL</span>`;
  const visibles=new Set(config.sections);
  document.querySelectorAll("main>section").forEach(section=>{
   section.classList.toggle("screen-hidden",!visibles.has(section.id));
