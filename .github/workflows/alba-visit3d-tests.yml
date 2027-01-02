@@ -9,6 +9,10 @@ on:
       - "modules/alba-visit3d-interior-adapter.js"
       - "tests/alba-visit3d-interior-adapter.test.js"
       - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "icons/alba-icon.svg"
+      - "tests/alba-pwa-readiness.test.js"
       - "tests/alba-index-syntax.test.js"
       - "tests/alba-core-dependencies.test.js"
       - "tests/alba-core-coactivity.test.js"
@@ -92,3 +96,5 @@ jobs:
         run: node tests/alba-visit3d-equipment-3d.test.js
       - name: Vérifier la syntaxe des scripts de l’application
         run: node tests/alba-index-syntax.test.js
+      - name: Vérifier la préparation PWA et le mode hors ligne
+        run: node tests/alba-pwa-readiness.test.js
