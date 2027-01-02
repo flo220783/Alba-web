@@ -1,0 +1,48 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const start = html.indexOf("function albaValiderStructureSauvegarde(data)");
+const end = html.indexOf("async function importerSauvegarde()", start);
+assert.ok(start >= 0 && end > start, "backup structure validator must exist before restore");
+const source = html.slice(start, end);
+const context = {};
+vm.createContext(context);
+vm.runInContext(source, context);
+
+const valid = {
+  format: "ALBA_BACKUP",
+  version: 1,
+  projets: [{ id: "ALBA-TEST-001", nom: "Villa fictive" }],
+  documents: [{ id: "DOC-1", nomFichier: "plan.pdf", fichierBase64: "SGVsbG8=" }],
+  plans: {},
+  releves3D: {},
+  reperagesMAPS: []
+};
+assert.equal(context.albaValiderStructureSauvegarde(valid), true);
+
+function rejects(mutator, message) {
+  const data = structuredClone(valid);
+  mutator(data);
+  assert.throws(() => context.albaValiderStructureSauvegarde(data), message);
+}
+
+rejects(data => { data.format = "OTHER"; }, /Format ou version/);
+rejects(data => { data.version = 2; }, /Format ou version/);
+rejects(data => { data.projets = {}; }, /Listes de chantiers/);
+rejects(data => { data.projets.push({ id: "ALBA-TEST-001" }); }, /Identifiant de chantier en double/);
+rejects(data => { data.projets[0] = { nom: "Sans identifiant" }; }, /Chantier sans identifiant/);
+rejects(data => { data.documents.push({ id: "DOC-1", fichierBase64: "" }); }, /Identifiant de document en double/);
+rejects(data => { data.documents[0].fichierBase64 = "not base64!"; }, /Base64 invalide/);
+rejects(data => { data.documents[0].fichierBase64 = "SGVsbG8"; }, /Base64 invalide/);
+rejects(data => { data.plans = []; }, /Structure des plans/);
+rejects(data => { data.releves3D = null; }, /Structure des relevés 3D/);
+rejects(data => { data.reperagesMAPS = {}; }, /Structure des repérages MAPS/);
+
+const emptyFile = structuredClone(valid);
+emptyFile.documents[0].fichierBase64 = "";
+assert.equal(context.albaValiderStructureSauvegarde(emptyFile), true, "empty files may have an empty Base64 payload");
+
+console.log("ALBA backup integrity runtime tests: OK");
