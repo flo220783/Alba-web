@@ -1835,10 +1835,42 @@ async function afficherEspacesTravail(){
 
 /* ALBA PLAN v0.2 — photo de fond et croquis vectoriels tactiles, stockage local séparé */
 const ALBA_PLAN_KEY="alba_plans_v01";
+const albaStockagesObjetsCorrompus={};
+function albaLireStockageObjet(cle){
+ try{
+  const brut=localStorage.getItem(cle);
+  if(brut===null)return {};
+  const valeur=JSON.parse(brut);
+  if(!valeur||typeof valeur!=="object"||Array.isArray(valeur))throw new Error("Structure invalide");
+  albaStockagesObjetsCorrompus[cle]=false;
+  return valeur;
+ }catch(e){
+  albaStockagesObjetsCorrompus[cle]=true;
+  if(!albaStockagesObjetsCorrompus[cle+"Alerte"]){
+   albaStockagesObjetsCorrompus[cle+"Alerte"]=true;
+   setTimeout(()=>alert("ALERTE ALBA : les données locales (« "+cle+" ») sont illisibles. Toute nouvelle sauvegarde de ces données est bloquée pour éviter leur écrasement. Restaure une sauvegarde ALBA valide."),0);
+  }
+  return {};
+ }
+}
+function albaEcrireStockageObjet(cle,data){
+ if(albaStockagesObjetsCorrompus[cle]){
+  alert("Sauvegarde bloquée : les données locales (« "+cle+" ») sont illisibles. Restaure d'abord une sauvegarde ALBA valide.");
+  return false;
+ }
+ try{
+  if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Structure invalide");
+  localStorage.setItem(cle,JSON.stringify(data));
+  return true;
+ }catch(e){
+  alert("Impossible d'enregistrer les données (« "+cle+" »). Vérifie l'espace disponible dans le navigateur. Les données précédentes sont conservées.");
+  return false;
+ }
+}
 let albaPlanItems=[],albaPlanCurrent=[],albaPlanProject=null,albaPlanDrawing=null,albaPlanCanvasReady=false,albaPlanImage=null,albaPlanSelectedIndex=-1,albaPlanZoom=1,albaPlanOffset={x:0,y:0};
 function albaPlanSetMode(mode){const select=document.getElementById("planMode");if(!select)return;select.value=mode;document.querySelectorAll(".plan-quick-tool").forEach(b=>{const active=b.dataset.planMode===mode;b.classList.toggle("is-active",active);b.setAttribute("aria-pressed",active?"true":"false");});const option=select.options[select.selectedIndex];const status=document.getElementById("planStatus");if(status&&option)status.textContent="Outil actif : "+option.textContent.trim()+". Sélectionne le chantier puis utilise la zone de dessin.";}
-function albaPlanLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_PLAN_KEY)||"{}")}catch(e){return {};}}
-function albaPlanSaveAll(data){localStorage.setItem(ALBA_PLAN_KEY,JSON.stringify(data));}
+function albaPlanLoadAll(){return albaLireStockageObjet(ALBA_PLAN_KEY);}
+function albaPlanSaveAll(data){return albaEcrireStockageObjet(ALBA_PLAN_KEY,data);}
 function albaPlanCanvas(){return document.getElementById("planCanvas");}
 function albaPlanCtx(){return albaPlanCanvas().getContext("2d");}
 function albaPlanSize(){const c=albaPlanCanvas(),r=c.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);albaPlanCtx().setTransform(d,0,0,d,0,0);albaPlanRender();}
@@ -2129,8 +2161,8 @@ async function albaAjouterDocumentDemo(pid){
   await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
  }catch(e){console.warn("Document de démonstration non ajouté à ALBA DOCUMENTS",e);}
 }
-function albaVisit3DLoadAll(){try{return JSON.parse(localStorage.getItem(ALBA_VISIT3D_KEY)||"{}")}catch(e){return {};}}
-function albaVisit3DSaveAll(data){localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(data||{}));}
+function albaVisit3DLoadAll(){return albaLireStockageObjet(ALBA_VISIT3D_KEY);}
+function albaVisit3DSaveAll(data){return albaEcrireStockageObjet(ALBA_VISIT3D_KEY,data||{});}
 function alba3DMaterialToCost(pid,zoneId,category,finishKind,quantity,unit,lot,priceId,lossId,brandId,referenceId,packId,previewId){
  const p=projets.find(x=>String(x.id)===String(pid));if(!p){alert("Sélectionne un chantier valide.");return;}
  const q=Number(quantity);if(!Number.isFinite(q)||q<=0){alert("Quantité non exploitable. Vérifie les dimensions.");return;}
