@@ -1313,6 +1313,81 @@ html[data-theme="light"] .main-nav a.active{background:linear-gradient(120deg,#e
 }
 @media(prefers-reduced-motion:reduce){button,.main-nav a,.alba-command-workspace{transition:none!important}}
 /* FIN ALBA VISUAL SYSTEM v129 */
+
+/* ALBA WORKSPACE POLISH v130 — lecture métier, cockpit terrain et atelier */
+.workspace-hub{background:linear-gradient(145deg,rgba(13,36,58,.97),rgba(7,24,41,.98));}
+.trade-personalization{border:1px solid rgba(106,180,211,.22)!important;border-radius:17px!important;background:linear-gradient(125deg,rgba(23,65,91,.38),rgba(9,30,48,.58))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.trade-personalization-copy{gap:12px}
+.trade-orbit{box-shadow:0 0 0 5px rgba(63,180,224,.08),0 7px 18px rgba(0,0,0,.15)}
+.space-discovery{margin:18px 0 12px;padding:17px;border:1px solid rgba(105,177,208,.20);border-radius:17px;background:linear-gradient(140deg,rgba(12,39,61,.72),rgba(8,27,44,.68))}
+.space-intro{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.space-spark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(50,162,204,.14);border:1px solid rgba(96,190,224,.24);color:#8ce0ff}
+.space-search{margin:7px 0 12px!important}
+.space-filters{display:flex;flex-wrap:wrap;gap:7px}
+.space-filter{min-height:36px;padding:8px 13px!important;border:1px solid rgba(111,174,204,.22)!important;border-radius:999px!important;background:rgba(10,34,53,.85)!important;color:#b5cddd!important}
+.space-filter.active{background:linear-gradient(120deg,#17658a,#104766)!important;border-color:rgba(111,213,246,.55)!important;color:#effbff!important;box-shadow:0 4px 13px rgba(0,0,0,.13)}
+.space-result{margin:10px 0 0!important;font-size:11px!important;color:#8fb1c6!important}
+.workspace-grid{gap:11px}
+.workspace-tile{position:relative;overflow:hidden;border-color:rgba(112,186,216,.24);background:linear-gradient(145deg,rgba(20,57,83,.96),rgba(8,30,49,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 9px 22px rgba(0,0,0,.12)}
+.workspace-tile:after{content:"";position:absolute;top:-35px;right:-35px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(67,187,230,.16),transparent 68%);pointer-events:none}
+.workspace-icon{box-shadow:0 5px 13px rgba(0,0,0,.13)}
+.workspace-tile strong{font-size:15px}
+.workspace-open{letter-spacing:1.05px}
+.alba-terrain-cockpit{position:relative;overflow:hidden;border:1px solid rgba(100,190,225,.27)!important;border-radius:19px!important;background:radial-gradient(ellipse at 100% 0%,rgba(44,150,194,.17),transparent 45%),linear-gradient(145deg,rgba(15,48,72,.97),rgba(7,26,43,.98))!important;box-shadow:0 14px 32px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.05)}
+.alba-terrain-cockpit:before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,rgba(135,220,247,.5),transparent)}
+.alba-terrain-cockpit-head{position:relative}
+.alba-terrain-stats>div{background:rgba(3,19,32,.34);border-color:rgba(124,191,218,.19);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.alba-terrain-stats b{color:#f1fbff}
+.alba-terrain-stats small{letter-spacing:.15px}
+.alba-terrain-actions .primary{box-shadow:0 8px 20px rgba(24,151,202,.22)}
+.alba-terrain-test{background:rgba(5,25,40,.34);transition:background .18s,border-color .18s}
+.alba-terrain-test:hover{background:rgba(25,82,111,.35);border-color:rgba(114,211,243,.58)}
+#alba-visit3d>.notice{border-radius:14px;border-color:rgba(105,178,207,.19)}
+#alba-visit3d>.visit{border-color:rgba(105,178,207,.24)}
+.plan-quick-tools{background:linear-gradient(145deg,rgba(12,34,53,.96),rgba(7,24,40,.98));border-color:rgba(105,176,208,.24);border-radius:15px;padding:12px}
+.plan-quick-tools strong{color:#8ddcf5;letter-spacing:1.1px}
+.plan-quick-tool{border-radius:10px!important;transition:background .16s,border-color .16s,transform .16s}
+.plan-quick-tool:active{transform:scale(.97)}
+.plan-tool-primary{padding:13px;border:1px solid rgba(106,177,208,.19);border-radius:14px;background:rgba(8,28,45,.48)}
+.plan-tool-group{border:1px solid rgba(105,176,208,.19);border-radius:13px;background:rgba(8,28,45,.35);overflow:hidden}
+.plan-tool-group>summary{padding:12px 14px;color:#c5deed}
+.plan-group-content{padding:0 13px 13px}
+.maps-controls{gap:9px}
+.maps-toolbar{padding:10px;border:1px solid rgba(105,176,208,.18);border-radius:13px;background:rgba(7,25,41,.55)}
+.map-layer{border-radius:9px!important}
+.maps-coordinates>div{border:1px solid rgba(105,176,208,.18);border-radius:12px;background:rgba(7,25,41,.55)}
+html[data-theme="light"] .space-discovery{background:linear-gradient(140deg,#f3f9fb,#eaf3f7);border-color:#d6e6ec}
+html[data-theme="light"] .space-filter{background:#fff!important;color:#587181!important;border-color:#d6e5eb!important}
+html[data-theme="light"] .space-filter.active{background:linear-gradient(120deg,#d9f0f8,#edf8fb)!important;color:#176b91!important;border-color:#afd8e7!important}
+html[data-theme="light"] .workspace-tile{background:linear-gradient(145deg,#fff,#edf5f8);border-color:#d5e5eb;color:#1b3444;box-shadow:0 8px 20px rgba(28,59,75,.06)}
+html[data-theme="light"] .workspace-tile small{color:#647d8c}
+html[data-theme="light"] .workspace-open{color:#167ba5}
+html[data-theme="light"] .trade-personalization{background:linear-gradient(125deg,#f2f9fb,#e8f3f7)!important;border-color:#d6e5eb!important}
+html[data-theme="light"] .alba-terrain-cockpit{background:radial-gradient(ellipse at 100% 0%,rgba(44,150,194,.09),transparent 45%),linear-gradient(145deg,#f5fafc,#eaf3f7)!important;border-color:#cfe2e9!important}
+html[data-theme="light"] .alba-terrain-stats>div,html[data-theme="light"] .maps-coordinates>div{background:rgba(255,255,255,.76);border-color:#d9e7ec}
+html[data-theme="light"] .alba-terrain-stats b{color:#18384b}
+html[data-theme="light"] .alba-terrain-test{background:#f6fafb;color:#28647f;border-color:#c8e0e9}
+html[data-theme="light"] .plan-quick-tools,html[data-theme="light"] .plan-tool-primary,html[data-theme="light"] .plan-tool-group,html[data-theme="light"] .maps-toolbar{background:#f4f8fa;border-color:#d8e6eb}
+html[data-theme="light"] .plan-quick-tools strong,html[data-theme="light"] .plan-tool-group>summary{color:#246b8a}
+html[data-theme="light"] .plan-quick-tool{background:#e8f1f5!important;color:#365568!important;border-color:#ccdee6!important}
+html[data-theme="light"] .plan-quick-tool.is-active{background:#187fa9!important;color:#fff!important;border-color:#187fa9!important}
+@media(max-width:600px){
+ .space-discovery{padding:13px;border-radius:15px}
+ .space-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .space-filter{padding:8px 5px!important;font-size:10px!important}
+ .workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .workspace-tile{min-height:137px;padding:13px;gap:7px}
+ .workspace-tile strong{font-size:13px}
+ .workspace-tile small{font-size:10px}
+ .alba-terrain-cockpit{padding:13px!important}
+ .alba-terrain-stats{gap:6px}
+ .alba-terrain-stats>div{padding:9px 7px}
+ .alba-terrain-stats small{font-size:9px}
+ .plan-quick-tools{padding:9px;gap:6px}
+ .plan-quick-tool{min-height:39px;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){.workspace-tile,.plan-quick-tool,.alba-terrain-test{transition:none!important}}
+/* FIN ALBA WORKSPACE POLISH v130 */
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
