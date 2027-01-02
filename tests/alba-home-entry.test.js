@@ -1,0 +1,42 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+const homeStart = html.indexOf('<div class="alba-simple-actions"');
+const homeEnd = html.indexOf("</div>", homeStart);
+assert.ok(homeStart >= 0 && homeEnd > homeStart, "mobile home must expose its primary actions");
+const homeActions = html.slice(homeStart, homeEnd + 6);
+
+assert.match(homeActions, /onclick="nouveauProjet\(\)"/, "home must provide a direct create-project action");
+assert.match(homeActions, /<b>Créer un chantier<\/b>/, "create-project action must have a clear French label");
+assert.match(homeActions, /href="#chantiers"/, "home must link to the project list");
+assert.match(homeActions, /<b>Mes chantiers<\/b>/, "project-list action must have a clear French label");
+assert.match(homeActions, /href="#alba-visit3d"/, "home must link to the 3D visit area");
+assert.match(homeActions, /<b>Faire une visite<\/b>/, "visit action must have a clear French label");
+assert.match(html, /id="chantiers"/, "project-list destination must exist");
+assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
+
+const demoButton = html.match(/<button[^>]*class="alba-simple-test"[^>]*>[\s\S]*?<\/button>/);
+assert.ok(demoButton, "home must keep a dedicated TEST NUMÉRO 1 entry");
+assert.match(demoButton[0], /onclick="albaAccederChantierTest\(\)"/, "demo entry must open the test workflow");
+assert.match(demoButton[0], /TEST NUMÉRO 1/, "demo entry must clearly identify the fictitious test site");
+
+const accessStart = html.indexOf("function albaAccederChantierTest()");
+const demoStart = html.indexOf("async function albaCreerTestNumero1()", accessStart);
+assert.ok(accessStart >= 0 && demoStart > accessStart, "demo access and initialization functions must exist");
+const accessFunction = html.slice(accessStart, demoStart);
+assert.match(accessFunction, /albaCreerTestNumero1\(\)/, "demo access must initialize the permanent test project");
+
+const demoEnd = html.indexOf("\n}\n", demoStart);
+assert.ok(demoEnd > demoStart, "demo initialization function must be complete");
+const demoFunction = html.slice(demoStart, demoEnd);
+assert.match(demoFunction, /const id="ALBA-TEST-001"/, "demo project must keep a stable identifier");
+assert.match(demoFunction, /localStorage\.setItem\(CLE,JSON\.stringify\(projets\)\)/, "demo project must be persisted");
+assert.match(demoFunction, /albaVisit3DSaveAll\(all\)/, "demo 3D survey data must be persisted");
+assert.match(demoFunction, /alba-visit3d.*scrollIntoView/s, "opening the demo must guide the user to the visit area");
+assert.match(demoFunction, /Donnée fictive|fictif|fictive/, "demo data must remain explicitly identified as fictitious");
+
+console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
