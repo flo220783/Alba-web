@@ -22,7 +22,7 @@
   );
  }
  const tradeMatch=(item,trade)=>{
-  const raw=String(item.metier||item.lot||item.type||item.categorie||"").toLowerCase();
+  const raw=[item.metier,item.lot,item.type,item.categorie,item.designation,item.nom].filter(Boolean).join(" ").toLowerCase();
   const patterns={
    "Photovoltaïque":/solaire|photovolta|pv|onduleur|panneau|batterie|dc|ac/,
    "Électricité":/électric|electric|courant|tableau|prise|éclairage|luminaire/,
@@ -38,7 +38,7 @@
    "Rénovation":/rénov|placo|peinture|carrelage|menuiserie|isolation/,
    "Paysagisme":/paysage|arrosage|plantation|clôture/
   };
-  return !raw||!patterns[trade]||patterns[trade].test(raw);
+  return !!raw&&!!patterns[trade]&&patterns[trade].test(raw);
  };
  const positionedEquipment=(zone,trade)=>{
   return ["equipementsElectriques","equipementsTechniques","equipements","appareillages"].flatMap(key=>
