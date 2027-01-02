@@ -1456,6 +1456,33 @@ html[data-theme="light"] #details>.visit{background:linear-gradient(145deg,#fff,
 }
 @media(prefers-reduced-motion:reduce){.alba-dossier-nav button,.alba-quick-workspace a{transition:none!important}}
 /* FIN ALBA DOSSIER FINISH v131 */
+/* ALBA FIELD EXPERIENCE v132 — confort de saisie et cohérence terrain */
+:root{--alba-line:rgba(112,185,216,.23);--alba-glow:rgba(63,177,218,.13);--alba-focus:rgba(75,190,232,.28)}
+main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){min-height:44px;border:1px solid var(--alba-line);border-radius:11px;background:rgba(3,19,32,.48);color:inherit;padding:11px 13px;transition:border-color .16s,background .16s,box-shadow .16s}
+main textarea{min-height:94px;line-height:1.5;resize:vertical}
+main :is(input,select,textarea)::placeholder{color:#829daf;opacity:.82}
+main :is(input,select,textarea):focus{outline:none;border-color:#55b9df;background:rgba(7,31,49,.78);box-shadow:0 0 0 3px var(--alba-focus)}
+main :is(input[type="checkbox"],input[type="radio"]){accent-color:#36a9d5}
+main label{line-height:1.45}
+main :is(button,.btn,[role="button"]){-webkit-tap-highlight-color:transparent}
+main button:focus-visible,main a:focus-visible{outline:2px solid #65c9ed;outline-offset:3px}
+main :is(.section-title,h2,h3){text-wrap:balance}
+main .section-title{letter-spacing:.65px}
+main :is(.visit,.guided-panel,.alba-live-dashboard,.alba-collapsible-form){transition:border-color .18s,box-shadow .18s}
+main :is(.visit,.guided-panel,.alba-live-dashboard):hover{border-color:rgba(104,197,228,.36)}
+main :is(.visit,.guided-panel) :is(h3,h4){line-height:1.3}
+main :is(.muted,.hint,.help-text){line-height:1.55}
+html[data-theme="light"] main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){background:#fff;color:#17364a;border-color:#d1e2e9}
+html[data-theme="light"] main :is(input,select,textarea)::placeholder{color:#7b929e}
+html[data-theme="light"] main :is(input,select,textarea):focus{background:#fff;border-color:#48a8ce;box-shadow:0 0 0 3px rgba(55,158,198,.15)}
+html[data-theme="light"] main :is(.visit,.guided-panel,.alba-live-dashboard){border-color:#d5e5eb}
+@media(max-width:600px){
+ main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){font-size:16px;min-height:46px;padding:12px}
+ main textarea{min-height:104px}
+ main :is(button,.btn){touch-action:manipulation}
+}
+@media(prefers-reduced-motion:reduce){main :is(input,select,textarea,.visit,.guided-panel,.alba-live-dashboard){transition:none!important}}
+/* FIN ALBA FIELD EXPERIENCE v132 */
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
