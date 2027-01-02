@@ -184,4 +184,6 @@ assert.ok(valider.includes('x.statut="Validé par le responsable"'), "final vali
 assert.ok(valider.includes('x.valideePar=nom.trim()'), "final validation must record the responsible person");
 assert.ok(html.includes('suivi&&suivi.statut==="Validé par le responsable"'), "CORE dependency analysis must recognise the canonical validated status");
 
+assert.ok(html.includes('intervention&&intervention.statut==="Validé par le responsable"'), "CORE must recognise a coordination point validated through its planning intervention");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
