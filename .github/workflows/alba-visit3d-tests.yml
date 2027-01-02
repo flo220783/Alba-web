@@ -7,6 +7,7 @@ on:
       - "modules/alba-visit3d-interior.js"
       - "modules/alba-trade-view.js"
       - "tests/alba-trade-view.test.js"
+      - "tests/alba-trade-view-axonometric.test.js"
       - "tests/alba-visit3d-interior.test.js"
       - "modules/alba-visit3d-interior-adapter.js"
       - "tests/alba-visit3d-interior-adapter.test.js"
@@ -98,6 +99,8 @@ jobs:
         run: node tests/alba-visit3d-interior.test.js
       - name: Tester les vues d’implantation par métier
         run: node tests/alba-trade-view.test.js
+      - name: Tester la vue axonométrique des fiches métier
+        run: node tests/alba-trade-view-axonometric.test.js
       - name: Exécuter les tests de persistance des parois
         run: node tests/alba-visit3d-interior-adapter.test.js
       - name: Tester l’analyse des dépendances multi-métiers
