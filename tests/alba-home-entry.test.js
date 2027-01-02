@@ -19,7 +19,7 @@ assert.match(homeActions, /<b>Préparer un relevé 3D<\/b>/, "3D workspace actio
 assert.match(html, /id="chantiers"/, "project-list destination must exist");
 assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
 const projectSubmitStart = html.indexOf('document.getElementById("projectForm").addEventListener("submit",e=>{');
-const projectSubmitEnd = html.indexOf("\\n});", projectSubmitStart);
+const projectSubmitEnd = html.indexOf("\n});", projectSubmitStart);
 assert.ok(projectSubmitStart >= 0 && projectSubmitEnd > projectSubmitStart, "project form submit handler must exist");
 const projectSubmit = html.slice(projectSubmitStart, projectSubmitEnd);
 assert.match(projectSubmit, /const projetsAvant=projets\\.slice\\(\\);/, "project save must snapshot the previous in-memory list");
