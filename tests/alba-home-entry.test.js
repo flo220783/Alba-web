@@ -66,6 +66,10 @@ assert.match(html, /aucune réserve n’est créée automatiquement/, "test obse
 assert.match(html, /!String\(observation\.note\|\|""\)\.trim\(\)/, "only non-empty recorded observations may feed ALBA CORE");
 assert.match(html, /destinations\[c\.id\]\|\|"3d"/, "TEST 1 observations must retain their relevant ALBA workspace destination");
 assert.ok(html.includes("albaPreparerProjet('+albaInlineId(p.id)"), "CORE follow-up actions from TEST 1 must open the associated ALBA workspace");
+assert.match(html, /Observations TEST 1/, "operational tracking must count fictional lab observations separately");
+assert.match(html, /Notes fictives séparées · non comptées comme réserves/, "fictional lab notes must remain separate from real reservations");
+assert.match(html, /Suivi séparé des réserves et de la coordination/, "lab notes must be explicitly separated from operational records");
+assert.match(html, /observationLine/, "operational tracking must display written lab observations");
 
 
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
