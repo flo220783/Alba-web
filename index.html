@@ -1248,6 +1248,12 @@ html[data-theme="light"] .alba-screen-context{background:linear-gradient(110deg,
 <div class="section-heading"><div><div class="hero-kicker">RELEVÉ IMMERSIF · FONDATION 3D</div><h2>ALBA VISIT 3D</h2></div><span class="section-count">RELEVÉ v0.1</span></div>
 <p class="muted">Prépare la reconstruction du bâtiment à partir de tes observations sur téléphone. Les mesures saisies par le professionnel restent la référence.</p>
 <label for="visit3dProject">Chantier associé</label><select id="visit3dProject"></select>
+<div class="alba-terrain-cockpit" id="albaTerrainCockpit">
+ <div class="alba-terrain-cockpit-head"><div><span class="hero-kicker">ALBA TERRAIN · MODE OPÉRATIONNEL</span><h3>Prêt pour la visite ?</h3><p class="muted">Choisis le chantier ci-dessus, puis démarre ton relevé. Les informations restent associées au dossier sélectionné.</p></div><span class="alba-terrain-mark">⌖</span></div>
+ <div class="alba-terrain-stats"><div><b id="albaTerrainVisitTotal">0</b><small>Visites enregistrées</small></div><div><b id="albaTerrainPhotoTotal">0</b><small>Photos associées</small></div><div><b id="albaTerrainProjectName">—</b><small>Chantier sélectionné</small></div></div>
+ <div class="alba-terrain-actions"><button type="button" class="primary" onclick="albaTerrainDemarrerVisite()">＋ DÉMARRER UNE VISITE</button><button type="button" class="secondary" onclick="albaTerrainOuvrirVisites()">RETROUVER MES VISITES</button></div>
+ <button type="button" class="alba-terrain-test" onclick="albaOuvrirTestTerrainPV()">☀ OUVRIR LE CHANTIER TEST TERRAIN PV <span>→</span></button>
+</div>
 <div class="visit" id="visit3dLocationCard"><strong>REPÉRAGE DU CHANTIER</strong><p class="muted">Sélectionne un chantier pour afficher son emplacement cartographique.</p></div>
 <div class="notice"><strong>PRÉPARATION DU RELEVÉ · MÉTHODE ALBA</strong><p class="muted">1. Repère le bâtiment sur MAPS. 2. Capture les façades, accès et zones utiles avec le téléphone. 3. Mesure sur place les longueurs, largeurs, hauteurs et ouvertures. 4. Positionne chaque zone avec le même point d’origine. 5. Note les équipements et le cheminement électrique envisagé.</p><p class="muted">Les images satellite et les photos aident au repérage, mais ne remplacent jamais les mesures terrain ni les vérifications de structure et d’accès.</p></div>
 <div class="notice"><strong>JEU D’ESSAI ALBA</strong><p class="muted">Crée un chantier fictif complet avec plusieurs zones positionnées pour tester le plan 2D, le volume 3D et les relations spatiales. Aucune donnée réelle de client ou de chantier.</p><button type="button" class="secondary" onclick="albaCreerTestNumero1()">CRÉER TEST NUMÉRO 1</button></div>
@@ -2273,7 +2279,8 @@ async function albaCreerTestNumero1(){
  // L’ouverture du chantier ne doit pas dépendre d’IndexedDB ou de l’ajout d’un document de démonstration.
  try{voir(id);}catch(e){affichageOK=false;console.error("ALBA TEST 1 — ouverture du dossier",e);}
  albaAjouterDocumentDemo(id).then(()=>afficherEspacesTravail()).catch(e=>console.warn("Document de démonstration non ajouté",e));
- try{afficherEspacesTravail();}catch(e){console.warn("Actualisation bibliothèque test",e);}
+ try{afficherEspacesTravail();
+albaTerrainActualiserCockpit();}catch(e){console.warn("Actualisation bibliothèque test",e);}
  alert(affichageOK
   ?"TEST NUMÉRO 1 est prêt : le dossier de la Villa des Amandiers est ouvert. Toutes les données restent fictives."
   :"TEST NUMÉRO 1 et ses données fictives sont enregistrés, mais son ouverture automatique a échoué. Retrouve-le dans Mes chantiers.");
@@ -4654,7 +4661,27 @@ document.getElementById("visit3dProject")?.addEventListener("change",albaVisit3D
 document.getElementById("visit3dBuildingLevelFilter")?.addEventListener("change",albaVisit3DRefresh);
 document.getElementById("albaSectionY")?.addEventListener("input",()=>{const pid=document.getElementById("visit3dProject")?.value;const all=albaVisit3DLoadAll();albaVisit3DSectionRender(all[pid]||[]);});
 document.getElementById("visit3dProject")?.addEventListener("change",albaVisit3DLocalisation);
+document.getElementById("visit3dProject")?.addEventListener("change",albaTerrainActualiserCockpit);
 ["visit3dLength","visit3dWidth","visit3dHeight","visit3dRoof","visit3dRise","visit3dPosX","visit3dPosY","visit3dOpeningType","visit3dOpeningWall","visit3dOpeningWidth","visit3dOpeningHeight","visit3dOpeningOffset"].forEach(id=>document.getElementById(id)?.addEventListener("input",albaVisit3DPreview));
+
+function albaTerrainDemarrerVisite(){
+ const select=document.getElementById("visit3dProject");
+ const projet=projets.find(p=>String(p.id)===String(select?.value));
+ if(!projet){alert("Crée ou sélectionne d’abord un chantier pour associer la visite.");albaNaviguer("#chantiers");return;}
+ albaNaviguer("#chantiers");
+ nouvelleVisite(projet.id);
+}
+function albaTerrainOuvrirVisites(){albaNaviguer("#espace-visites");}
+function albaTerrainActualiserCockpit(){
+ const visites=projets.flatMap(p=>(Array.isArray(p.visites)?p.visites:[]).map(v=>({p,v})));
+ const photos=visites.reduce((n,x)=>n+(Array.isArray(x.v.photos)?x.v.photos.length:0),0);
+ const select=document.getElementById("visit3dProject"),projet=projets.find(p=>String(p.id)===String(select?.value));
+ const total=document.getElementById("albaTerrainVisitTotal"),photo=document.getElementById("albaTerrainPhotoTotal"),nom=document.getElementById("albaTerrainProjectName");
+ if(total)total.textContent=String(visites.length);
+ if(photo)photo.textContent=String(photos);
+ if(nom)nom.textContent=projet?(projet.albaTestFictif?"TEST · "+projet.nom.replace(/^TEST[^—]*—\s*/i,""):projet.nom):"Aucun chantier";
+}
+
 function afficher(){
 actualiserSMART();
 albaVisit3DRefresh();
@@ -5110,7 +5137,15 @@ function albaImprimerDossierMetiers(projectId){
  const css="*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b3a;margin:22px;line-height:1.42}header{border-bottom:3px solid #287da5;padding-bottom:12px;margin-bottom:18px}header strong{font-size:23px;letter-spacing:2px;color:#176184}h1{font-size:21px;margin:9px 0 4px}h2{font-size:16px;margin:0 0 8px}.meta,.muted,.alba-trade-disclaimer,.alba-trade-card-foot{font-size:10px;color:#586d7b}.alba-trade-card{border:1px solid #cbd8df;border-radius:10px;padding:15px;margin:0 0 18px;break-inside:avoid}.alba-trade-card-head{display:flex;gap:12px;align-items:flex-start}.alba-trade-icon{font-size:23px}.alba-trade-card-head h4{font-size:17px;margin:4px 0}.alba-trade-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.alba-trade-columns section{border:1px solid #dce5ea;border-radius:7px;padding:10px;break-inside:avoid}.alba-trade-columns section>b,.alba-trade-installation>b{font-size:10px}.alba-trade-list{padding-left:17px;font-size:10px}.alba-trade-list li{margin:4px 0}.alba-trade-source{color:#176184;font-size:9px}.alba-trade-disclaimer{border-top:1px solid #dce5ea;padding-top:9px;margin-top:12px}.alba-trade-installation{margin:12px 0;break-inside:avoid}.alba-trade-installation svg{max-width:100%;height:auto}@media print{body{margin:10mm}.alba-trade-card{break-inside:avoid}button{display:none}}";
  const body=cards.map(card=>{const copy=card.cloneNode(true);copy.querySelectorAll("button").forEach(b=>b.remove());return copy.outerHTML;}).join("");
  w.document.open();
- w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+title+" · ALBA</title><style>"+css+"</style></head><body><header><strong>ALBA</strong><h1>"+title+"</h1><h2>"+echapper(p.nom||"Chantier")+"</h2><p class='meta'>Client : "+echapper(p.client||"À renseigner")+" · Adresse : "+echapper(p.adresse||"À renseigner")+"</p><p class='meta'>Dossier de transmission généré le "+new Date().toLocaleDateString("fr-FR")+" · "+cards.length+" lot(s)</p></header>"+body+"<footer class='meta'>Document préparé à partir des données présentes dans ALBA. Les quantités, sources, associations et réserves doivent être vérifiées par les responsables des lots avant exécution ou diffusion.</footer></body></html>");
+ w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+title+" · ALBA</title><style>"+css+"
+/* ALBA TERRAIN WORKSPACE v123 */
+.alba-terrain-cockpit{margin:18px 0 22px;padding:18px;border:1px solid rgba(89,177,220,.28);border-radius:18px;background:linear-gradient(145deg,rgba(16,49,75,.96),rgba(8,29,48,.98));box-shadow:0 12px 30px rgba(0,8,18,.2)}
+.alba-terrain-cockpit-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.alba-terrain-cockpit-head h3{margin:5px 0;font-size:21px}.alba-terrain-cockpit-head p{margin:5px 0 0;max-width:620px}.alba-terrain-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:rgba(70,190,235,.12);border:1px solid rgba(92,194,232,.28);font-size:23px;color:#8ce0ff}
+.alba-terrain-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:17px 0}.alba-terrain-stats>div{min-width:0;padding:10px 11px;border:1px solid rgba(133,185,215,.15);border-radius:12px;background:rgba(255,255,255,.035)}.alba-terrain-stats b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;color:#e8f7ff}.alba-terrain-stats small{display:block;margin-top:3px;color:#9ebbd0;font-size:10px;line-height:1.35}.alba-terrain-actions{display:grid;grid-template-columns:1.15fr 1fr;gap:9px}.alba-terrain-actions button{min-height:48px}.alba-terrain-test{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;padding:11px 13px;border:1px dashed rgba(102,190,225,.35);border-radius:12px;background:rgba(8,24,39,.45);color:#bdeaff;font-size:11px;font-weight:800;text-align:left}.alba-terrain-test span{font-size:18px}
+[data-theme="light"] .alba-terrain-cockpit,.light-theme .alba-terrain-cockpit{background:linear-gradient(145deg,#edf7fc,#e4f0f7);border-color:#b9d6e7}.light-theme .alba-terrain-stats>div{background:#fff;border-color:#d6e4ed}.light-theme .alba-terrain-stats b{color:#173b53}.light-theme .alba-terrain-stats small{color:#58748a}.light-theme .alba-terrain-test{background:#f7fbfe;color:#176184;border-color:#b4d4e5}
+@media(max-width:520px){.alba-terrain-cockpit{padding:14px;margin:14px 0 18px}.alba-terrain-cockpit-head h3{font-size:19px}.alba-terrain-stats{gap:6px}.alba-terrain-stats>div{padding:9px 7px}.alba-terrain-stats b{font-size:16px}.alba-terrain-stats small{font-size:9px}.alba-terrain-actions{grid-template-columns:1fr}.alba-terrain-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){.alba-terrain-cockpit *{scroll-behavior:auto!important;transition:none!important}}
+</style></head><body><header><strong>ALBA</strong><h1>"+title+"</h1><h2>"+echapper(p.nom||"Chantier")+"</h2><p class='meta'>Client : "+echapper(p.client||"À renseigner")+" · Adresse : "+echapper(p.adresse||"À renseigner")+"</p><p class='meta'>Dossier de transmission généré le "+new Date().toLocaleDateString("fr-FR")+" · "+cards.length+" lot(s)</p></header>"+body+"<footer class='meta'>Document préparé à partir des données présentes dans ALBA. Les quantités, sources, associations et réserves doivent être vérifiées par les responsables des lots avant exécution ou diffusion.</footer></body></html>");
  w.document.close();w.onload=()=>{w.focus();w.print();};
 }
 
