@@ -11,7 +11,7 @@ assert.ok(helperStart >= 0 && start > helperStart && end > start, "backup helper
 const mapsStart = html.indexOf("function albaValiderRepereMaps");
 const mapsEnd = html.indexOf("let albaMapsStockageCorrompu", mapsStart);
 assert.ok(mapsStart >= 0 && mapsEnd > mapsStart, "MAPS validator must exist");
-const source = "function albaTailleBase64(base64){const padding=base64.endsWith(\"==\")?2:base64.endsWith(\"=\")?1:0;return Math.floor(base64.length*3/4)-padding;}\\n" + html.slice(mapsStart, mapsEnd) + html.slice(start, end);
+const source = "function albaTailleBase64(base64){const padding=base64.endsWith(\"==\")?2:base64.endsWith(\"=\")?1:0;return Math.floor(base64.length*3/4)-padding;}\n" + html.slice(mapsStart, mapsEnd) + html.slice(start, end);
 const context = {};
 vm.createContext(context);
 vm.runInContext(source, context);
