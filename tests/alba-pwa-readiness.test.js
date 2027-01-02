@@ -62,6 +62,7 @@ assert.match(html, /host\.querySelector\("#alba3DClient"\)\.onclick/, "client pr
 assert.match(html, /grid\.visible=false;scene\.background\.setHex\(0xc8d7e2\)/, "client presentation must hide the technical grid and use a clean background");
 assert.match(html, /labelGroup\.visible=false;networkGroup\.visible=false;reservationGroup\.visible=false/, "client presentation must hide technical overlays");
 assert.match(html, /wallMat\.opacity=\.94/, "client presentation must show opaque-looking exterior walls");
+assert.match(html, /pvGroup\.visible=true/, "client presentation must keep configured PV panels visible");
 assert.match(html, /alba3DTradeView\("global"\)/, "leaving client presentation must restore the global technical view");
 
 console.log("ALBA PWA manifest, icon and offline cache: OK");
