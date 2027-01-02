@@ -1492,7 +1492,6 @@ function charger(){
   const donnees=JSON.parse(brut);
   if(!Array.isArray(donnees))throw new Error("Les données des chantiers ne sont pas une liste valide.");
   albaStockageProjetsCorrompu=false;albaDonneesProjetsBrutes=null;
-  albaStockagesObjetsCorrompus[ALBA_PLAN_KEY]=false;albaStockagesObjetsCorrompus[ALBA_VISIT3D_KEY]=false;
   return donnees;
  }catch(e){
   albaStockageProjetsCorrompu=true;
