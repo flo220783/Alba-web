@@ -17,6 +17,7 @@ on:
       - "tests/alba-backup-integrity.test.js"
       - "tests/alba-storage-corruption.test.js"
       - "tests/alba-secondary-storage.test.js"
+      - "tests/alba-documents-transaction.test.js"
       - "tests/alba-intervention-lifecycle.test.js"
       - "tests/alba-home-entry.test.js"
       - "tests/alba-index-syntax.test.js"
@@ -52,6 +53,7 @@ on:
       - "tests/alba-backup-integrity.test.js"
       - "tests/alba-storage-corruption.test.js"
       - "tests/alba-secondary-storage.test.js"
+      - "tests/alba-documents-transaction.test.js"
       - "tests/alba-home-entry.test.js"
       - "tests/alba-intervention-lifecycle.test.js"
       - "tests/alba-index-syntax.test.js"
@@ -130,6 +132,8 @@ jobs:
         run: node tests/alba-storage-corruption.test.js
       - name: Protéger les plans 2D et relevés 3D contre les erreurs de stockage
         run: node tests/alba-secondary-storage.test.js
+      - name: Vérifier les transactions et erreurs IndexedDB des documents
+        run: node tests/alba-documents-transaction.test.js
       - name: Tester le cycle réel des interventions et le lien avec TEST 1
         run: node tests/alba-intervention-lifecycle.test.js
       - name: Vérifier les accès de l’accueil mobile et du chantier de démonstration
