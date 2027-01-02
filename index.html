@@ -1587,12 +1587,14 @@ function albaInterfacesProjet(p){
 
 function albaRendreCoordination(p){
  const points=albaPointsCoordinationProjet(p),suivis=Array.isArray(p.coordination)?p.coordination:[];
- if(!points.length)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
- return points.map(x=>{
+ const standards=points.map(x=>{
   const v=suivis.find(y=>y.id===x.id)||{};
   const valide=v.statut==="Validé par le responsable";
   return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+(valide?"Validé":"À examiner")+'</span></div><small class="muted">'+echapper(x.etape)+'</small><p class="muted">'+echapper(x.question)+'</p>'+(valide?'<p class="muted">Validé par '+echapper(v.validePar||"Non renseigné")+' · '+echapper(v.dateValidation||"")+'</p>':'<button class="secondary" style="width:100%" onclick="albaValiderCoordination('+p.id+',\''+x.id+'\')">VALIDER CE POINT APRÈS EXAMEN</button>')+(v.note?'<p class="muted">Note : '+echapper(v.note)+'</p>':'')+'<button class="secondary" style="width:100%" onclick="albaAjouterAuPlanning('+p.id+','+JSON.stringify(x.id)+')">AJOUTER AU PLANNING</button>'+'</div>';
  }).join("");
+ const personnalises=suivis.filter(x=>x.origine==="Observation laboratoire TEST 1").map(x=>'<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">À examiner</span></div><small class="muted">Point créé par '+echapper(x.creePar||"Responsable non renseigné")+' · '+echapper(x.dateCreation||"")+'</small><p class="muted">'+echapper(x.question)+'</p><p class="muted">Source : '+echapper(x.referenceCasTest||"TEST 1")+' · Observation fictive conservée. Ce point n’est ni validé ni planifié.</p></div>').join("");
+ if(!standards&&!personnalises)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
+ return standards+personnalises;
 }
 const ALBA_METIER_PREF="alba_metier_reference_v01";
 const ALBA_METIERS_PRATIQUES="alba_metiers_pratiques_v01";
@@ -4446,7 +4448,7 @@ function albaRendreSuiviOperationnelTest(p){
  const suivi=p.laboratoireSuivi&&typeof p.laboratoireSuivi==="object"?p.laboratoireSuivi:{};
  const observations=scenario.map(c=>({cas:c,trace:suivi["cas:"+c.id]})).filter(x=>x.trace&&x.trace.statut==="Examiné"&&String(x.trace.note||"").trim());
  const observationRecent=observations.slice(-3).reverse();
- const observationLine=observationRecent.length?'<div class="alba-test-followup-list"><div class="alba-test-lab-note"><strong>Observations fictives du laboratoire · '+observations.length+'</strong><br>Suivi séparé des réserves et de la coordination. Ces notes ne sont pas des constats terrain.</div>'+observationRecent.map(x=>'<div class="alba-test-followup-line"><span><b>TEST 1 · '+echapper(x.cas.id)+'</b><br>'+echapper(String(x.trace.note).slice(0,180))+'<br><small>Par '+echapper(x.trace.responsable||"Responsable non renseigné")+' · '+echapper(x.trace.date||"Date non renseignée")+'</small></span>'+(x.trace.convertieEnAnomalieId?'<em>Réserve créée</em>':'<button type="button" class="secondary" onclick="albaConvertirObservationTestEnReserve(&quot;'+echapper(p.id)+'&quot;,&quot;'+echapper(x.cas.id)+'&quot;)">CRÉER UNE RÉSERVE</button>')+'</div>').join("")+'</div>':'<p class="alba-test-lab-note">Aucune observation écrite n’est encore enregistrée dans les cas examinés du laboratoire.</p>';
+ const observationLine=observationRecent.length?'<div class="alba-test-followup-list"><div class="alba-test-lab-note"><strong>Observations fictives du laboratoire · '+observations.length+'</strong><br>Suivi séparé des réserves et de la coordination. Ces notes ne sont pas des constats terrain.</div>'+observationRecent.map(x=>'<div class="alba-test-followup-line"><span><b>TEST 1 · '+echapper(x.cas.id)+'</b><br>'+echapper(String(x.trace.note).slice(0,180))+'<br><small>Par '+echapper(x.trace.responsable||"Responsable non renseigné")+' · '+echapper(x.trace.date||"Date non renseignée")+'</small></span>'+(x.trace.convertieEnAnomalieId?'<em>Réserve créée</em>':'<button type="button" class="secondary" onclick="albaConvertirObservationTestEnReserve(&quot;'+echapper(p.id)+'&quot;,&quot;'+echapper(x.cas.id)+'&quot;)">CRÉER UNE RÉSERVE</button>')+(x.trace.convertieEnCoordinationId?'<em>Coordination créée</em>':'<button type="button" class="secondary" onclick="albaConvertirObservationTestEnCoordination(&quot;'+echapper(p.id)+'&quot;,&quot;'+echapper(x.cas.id)+'&quot;)">CRÉER UN POINT DE COORDINATION</button>')+'</div>').join("")+'</div>':'<p class="alba-test-lab-note">Aucune observation écrite n’est encore enregistrée dans les cas examinés du laboratoire.</p>';
  const aOpen=anomalies.filter(x=>x.statut==="À traiter").length;
  const aReview=anomalies.filter(x=>x.statut==="Traitée — à valider").length;
  const aDone=anomalies.filter(x=>x.statut==="Validée par le responsable").length;
@@ -4601,6 +4603,30 @@ function albaConvertirObservationTestEnReserve(id,casId){
  trace.convertiePar=responsable.trim();
  trace.dateConversion=reserve.date;
  albaJournaliser(p,"Observation fictive "+casId+" transformée en réserve à la demande de "+responsable.trim(),"réserve issue du laboratoire TEST 1",responsable.trim());
+ if(sauvegarder())voir(id);
+}
+
+function albaConvertirObservationTestEnCoordination(id,casId){
+ const p=projets.find(x=>String(x.id)===String(id));
+ if(!p||String(id)!=="ALBA-TEST-001")return;
+ const cas=(p.scenarioALBA?.casDeTest||[]).find(x=>String(x.id)===String(casId));
+ const trace=p.laboratoireSuivi?.["cas:"+String(casId)];
+ if(!cas||!trace||trace.statut!=="Examiné"||!String(trace.note||"").trim())return;
+ if(trace.convertieEnCoordinationId&&(p.coordination||[]).some(x=>String(x.id)===String(trace.convertieEnCoordinationId))){
+  alert("Cette observation a déjà été transformée en point de coordination.");return;
+ }
+ const responsable=prompt("Nom du responsable qui décide de créer ce point de coordination :");
+ if(!responsable?.trim())return;
+ const titre="Coordination issue de TEST 1 — "+cas.id+" · "+cas.titre;
+ const question=String(trace.note).trim();
+ if(!confirm("Créer un point de coordination à examiner par les métiers concernés ?\n\n"+titre+"\n\n"+question+"\n\nLe point restera à examiner : aucune validation ni intervention ne sera créée."))return;
+ if(!Array.isArray(p.coordination))p.coordination=[];
+ const point={id:"test1-coord-"+String(casId),titre,etape:"À qualifier avec les métiers concernés",question,statut:"À examiner",origine:"Observation laboratoire TEST 1",referenceCasTest:String(casId),creePar:responsable.trim(),dateCreation:new Date().toLocaleString("fr-FR"),observationSource:{responsable:trace.responsable||"",date:trace.date||"",note:question}};
+ p.coordination.push(point);
+ trace.convertieEnCoordinationId=point.id;
+ trace.coordinationCreeePar=responsable.trim();
+ trace.dateConversionCoordination=point.dateCreation;
+ albaJournaliser(p,"Observation fictive "+casId+" transformée en point de coordination à la demande de "+responsable.trim(),"coordination issue du laboratoire TEST 1",responsable.trim());
  if(sauvegarder())voir(id);
 }
 
