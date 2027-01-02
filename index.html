@@ -2158,7 +2158,7 @@ async function albaAjouterDocumentDemo(pid){
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760"><rect width="1200" height="760" fill="#f3f7fb"/><text x="55" y="65" font-family="Arial" font-size="32" font-weight="700" fill="#12324a">ALBA · SYNOPTIQUE PÉDAGOGIQUE</text><text x="55" y="105" font-family="Arial" font-size="20" fill="#456">Scénario fictif TEST NUMÉRO 1 · hypothèse PV 20 × 500 Wc</text><rect x="70" y="175" width="245" height="145" rx="18" fill="#d9efff" stroke="#1684bd" stroke-width="4"/><text x="192" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#12324a">CHAMP PV</text><text x="192" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#12324a">20 modules</text><text x="192" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Puissance théorique 10 kWc</text><path d="M315 248 H430" stroke="#1684bd" stroke-width="8" fill="none"/><path d="M415 232 L435 248 L415 264" stroke="#1684bd" stroke-width="8" fill="none"/><rect x="445" y="175" width="260" height="145" rx="18" fill="#e5e9ff" stroke="#5d67b8" stroke-width="4"/><text x="575" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#202c66">CONVERSION</text><text x="575" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#202c66">Onduleur à définir</text><text x="575" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Architecture non choisie</text><path d="M705 248 H820" stroke="#5d67b8" stroke-width="8" fill="none"/><path d="M805 232 L825 248 L805 264" stroke="#5d67b8" stroke-width="8" fill="none"/><rect x="840" y="175" width="280" height="145" rx="18" fill="#e0f5e9" stroke="#26945a" stroke-width="4"/><text x="980" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#14532d">INSTALLATION</text><text x="980" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#14532d">Tableau / charges</text><text x="980" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Raccordement à étudier</text><rect x="445" y="405" width="260" height="125" rx="18" fill="#fff0d6" stroke="#c58a27" stroke-width="4"/><text x="575" y="450" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="#704b0b">STOCKAGE</text><text x="575" y="490" text-anchor="middle" font-family="Arial" font-size="19" fill="#704b0b">Batterie éventuelle</text><path d="M575 320 V400" stroke="#c58a27" stroke-width="7" stroke-dasharray="12 10" fill="none"/><text x="600" y="610" text-anchor="middle" font-family="Arial" font-size="25" font-weight="700" fill="#b42318">DOCUMENT FICTIF · NON EXÉCUTIF</text><text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">Aucune protection, section, liaison ou conformité n’est définie.</text><text x="600" y="682" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">À remplacer par une étude et un schéma validés par un professionnel habilité.</text></svg>';
   const blob=new Blob([svg],{type:"image/svg+xml"});
   const doc={id:"alba-demo-synoptique-001",projetId:pid,titre:"Synoptique de principe — hypothèse photovoltaïque",categorie:"Schéma électrique",description:"Schéma pédagogique entièrement fictif pour tester ALBA DOCUMENTS. Il ne définit aucune architecture, protection, section ou conformité et ne peut pas servir à l’exécution.",nomFichier:"synoptique-principe-test.svg",type:blob.type,taille:blob.size,date:Date.parse("2026-12-30T09:00:00Z"),fichier:blob};
-  await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+  const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);await albaAttendreTransactionDocuments(tx);
  }catch(e){console.warn("Document de démonstration non ajouté à ALBA DOCUMENTS",e);}
 }
 function albaVisit3DLoadAll(){return albaLireStockageObjet(ALBA_VISIT3D_KEY);}
@@ -5410,16 +5410,33 @@ function ouvrirBaseDocuments(){
  if(!albaDBPromise) albaDBPromise=new Promise((resolve,reject)=>{
   const req=indexedDB.open("ALBA_DOCUMENTS",1);
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"});};
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();albaDBPromise=null;};resolve(db);};
+  req.onerror=()=>{albaDBPromise=null;reject(req.error||new Error("Ouverture IndexedDB impossible"));};
+  req.onblocked=()=>{albaDBPromise=null;reject(new Error("Ouverture IndexedDB bloquée par un autre onglet ALBA"));};
  });
  return albaDBPromise;
+}
+function albaAttendreTransactionDocuments(tx){
+ return new Promise((resolve,reject)=>{
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||new Error("Transaction IndexedDB en échec"));
+  tx.onabort=()=>reject(tx.error||new Error("Transaction IndexedDB annulée"));
+ });
 }
 async function documentsDuChantier(pid){
  const db=await ouvrirBaseDocuments();
  return new Promise((resolve,reject)=>{
-  const req=db.transaction("documents","readonly").objectStore("documents").getAll();
-  req.onsuccess=()=>resolve(req.result.filter(d=>String(d.projetId)===String(pid)).sort((a,b)=>b.date-a.date));
-  req.onerror=()=>reject(req.error);
+  let resultat=null;
+  let erreur=null;
+  let tx;
+  try{
+   tx=db.transaction("documents","readonly");
+   const attente=albaAttendreTransactionDocuments(tx);
+   const req=tx.objectStore("documents").getAll();
+   req.onsuccess=()=>{resultat=req.result.filter(d=>d&&String(d.projetId)===String(pid)).sort((a,b)=>(Number(b.date)||0)-(Number(a.date)||0));};
+   req.onerror=()=>{erreur=req.error||new Error("Lecture des documents impossible");};
+   attente.then(()=>{if(erreur)reject(erreur);else resolve(resultat||[]);},reject);
+  }catch(e){reject(e);}
  });
 }
 function formulaireDocument(pid){
@@ -5525,7 +5542,7 @@ async function telechargerDocument(id){
 }
 async function supprimerDocument(id,pid){
  if(!confirm("Supprimer définitivement ce document de ce téléphone ?"))return;
- try{const db=await ouvrirBaseDocuments();await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});afficherDocuments(pid);}
+ try{const db=await ouvrirBaseDocuments();const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);await albaAttendreTransactionDocuments(tx);await afficherDocuments(pid);}
  catch(e){alert("Suppression impossible.");}
 }
 
