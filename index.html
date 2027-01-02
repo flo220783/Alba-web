@@ -1772,6 +1772,7 @@ document.getElementById("formulaire").classList.add("hidden");edition=null;
 }
 document.getElementById("projectForm").addEventListener("submit",e=>{
 e.preventDefault();
+const projetsAvant=projets.slice();
 const nouveau=!edition;
 const ancien=edition?projets.find(p=>p.id===edition):null;
 const p={
@@ -1796,8 +1797,12 @@ const i=projets.findIndex(x=>x.id===edition);
 if(i!==-1)projets[i]=p;
 }else projets.unshift(p);
 albaJournaliser(p,nouveau?"Création du chantier":"Mise à jour du dossier","dossier");
+if(sauvegarder()){
 fermerForm();
-if(sauvegarder()){voir(p.id);}
+voir(p.id);
+}else{
+projets=projetsAvant;
+}
 });
 function analyserSMART(){
  const alertes=[];
