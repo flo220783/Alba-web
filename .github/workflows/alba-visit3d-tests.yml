@@ -40,9 +40,16 @@ on:
       - "modules/alba-visit3d-interior-adapter.js"
       - "tests/alba-visit3d-interior-adapter.test.js"
       - "index.html"
-      - "tests/alba-index-syntax.test.js"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "icons/alba-icon.svg"
+      - "tests/alba-pwa-readiness.test.js"
       - "tests/alba-backup-readiness.test.js"
       - "tests/alba-home-entry.test.js"
+      - "tests/alba-index-syntax.test.js"
+      - "tests/alba-core-dependencies.test.js"
+      - "tests/alba-core-coactivity.test.js"
+      - "tests/alba-core-visit3d-electrical.test.js"
       - "tests/alba-visit3d-network-plan.test.js"
       - "tests/alba-visit3d-network-editor.test.js"
       - "tests/alba-visit3d-building-network-audit.test.js"
@@ -50,8 +57,13 @@ on:
       - "tests/alba-visit3d-vertical-coordination.test.js"
       - "tests/alba-visit3d-vertical-network-rendering.test.js"
       - "tests/alba-visit3d-building-section.test.js"
+      - "tests/alba-technical-reservations.test.js"
+      - "tests/alba-reservations-building-analysis.test.js"
+      - "tests/alba-reservation-conflict-visualization.test.js"
+      - "tests/alba-visit3d-reservations-plan.test.js"
+      - "tests/alba-visit3d-reservations-3d.test.js"
+      - "tests/alba-visit3d-equipment-3d.test.js"
       - ".github/workflows/alba-visit3d-tests.yml"
-
 jobs:
   interior-metrics:
     runs-on: ubuntu-latest
