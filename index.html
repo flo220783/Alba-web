@@ -5432,19 +5432,8 @@ async function albaLireTousDocuments(db){
 }
 async function documentsDuChantier(pid){
  const db=await ouvrirBaseDocuments();
- return new Promise((resolve,reject)=>{
-  let resultat=null;
-  let erreur=null;
-  let tx;
-  try{
-   tx=db.transaction("documents","readonly");
-   const attente=albaAttendreTransactionDocuments(tx);
-   const req=tx.objectStore("documents").getAll();
-   req.onsuccess=()=>{resultat=req.result.filter(d=>d&&String(d.projetId)===String(pid)).sort((a,b)=>(Number(b.date)||0)-(Number(a.date)||0));};
-   req.onerror=()=>{erreur=req.error||new Error("Lecture des documents impossible");};
-   attente.then(()=>{if(erreur)reject(erreur);else resolve(resultat||[]);},reject);
-  }catch(e){reject(e);}
- });
+ const documents=await albaLireTousDocuments(db);
+ return documents.filter(d=>d&&String(d.projetId)===String(pid)).sort((a,b)=>(Number(b.date)||0)-(Number(a.date)||0));
 }
 function formulaireDocument(pid){
  const z=document.getElementById("details");
