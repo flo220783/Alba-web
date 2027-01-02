@@ -1026,6 +1026,11 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-dependency-item small{display:block;color:#86a8bf;font-size:9px;line-height:1.4}
 .alba-dependency-state{font-size:8px;color:#bfe7ff;border:1px solid #326080;border-radius:20px;padding:5px 7px;white-space:nowrap}
 @media(max-width:600px){.alba-dependency{padding:11px}.alba-dependency-item{grid-template-columns:25px minmax(0,1fr)}.alba-dependency-state{grid-column:2;justify-self:start}}
+
+/* Mobile clearance: keep the fixed navigation from covering the final content. */
+@media(max-width:520px){
+ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -4895,12 +4900,7 @@ function albaImprimerFicheMetier(projectId,index){
  if(!w){alert("Fenêtre bloquée. Autorise les fenêtres contextuelles pour ALBA puis réessaie.");return;}
  const css="body{font-family:Arial,sans-serif;color:#172b3a;margin:24px;line-height:1.45}header{border-bottom:3px solid #287da5;padding-bottom:12px;margin-bottom:18px}header strong{font-size:22px;letter-spacing:2px;color:#176184}h1{font-size:20px;margin:10px 0 4px}.meta,.muted,.alba-trade-disclaimer,.alba-trade-card-foot{font-size:10px;color:#586d7b}.alba-trade-card{border:1px solid #cbd8df;border-radius:12px;padding:18px}.alba-trade-card-head{display:flex;gap:12px;align-items:flex-start}.alba-trade-icon{font-size:24px}.alba-trade-card-head h4{font-size:19px;margin:4px 0}.alba-trade-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.alba-trade-columns section{border:1px solid #dce5ea;border-radius:8px;padding:12px;break-inside:avoid}.alba-trade-columns section>b{font-size:10px}.alba-trade-list{padding-left:17px;font-size:11px}.alba-trade-list li{margin:5px 0}.alba-trade-source{color:#176184;font-size:9px}.alba-trade-disclaimer{border-top:1px solid #dce5ea;padding-top:10px;margin-top:14px}@media print{body{margin:12mm}}";
  w.document.open();
- w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+echapper(title)+" · ALBA</title><style>"+css+"
-/* Mobile clearance: keep the fixed navigation from covering the final content. */
-@media(max-width:520px){
- main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-}
-</style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
+ w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+echapper(title)+" · ALBA</title><style>"+css+"</style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
  w.document.body.appendChild(w.document.importNode(copy,true));
  w.document.close();w.onload=()=>{w.focus();w.print();};
 }
