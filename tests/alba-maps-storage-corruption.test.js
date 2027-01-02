@@ -37,6 +37,12 @@ assert.equal(vm.runInContext('albaMapsStockageCorrompu', wrongShape.context), tr
 assert.equal(wrongShape.context.albaMapsEcrire([]), false);
 assert.equal(wrongShape.values.get("alba_maps_v01"), '{"id":1}');
 
+const malformedItem = contextWith('[null]');
+assert.equal(malformedItem.context.albaMapsLire().length, 0);
+assert.equal(vm.runInContext("albaMapsStockageCorrompu", malformedItem.context), true);
+assert.equal(malformedItem.context.albaMapsEcrire([]), false);
+assert.equal(malformedItem.values.get("alba_maps_v01"), "[null]");
+
 const healthy = contextWith('[{"id":1}]');
 assert.equal(healthy.context.albaMapsLire().length, 1);
 assert.equal(healthy.context.albaMapsEcrire([{id:2}]), true);
