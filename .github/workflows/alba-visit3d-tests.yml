@@ -20,6 +20,7 @@ on:
       - "tests/alba-documents-transaction.test.js"
       - "tests/alba-document-backup-integrity.test.js"
       - "tests/alba-project-deletion.test.js"
+      - "tests/alba-maps-storage-corruption.test.js"
       - "tests/alba-intervention-lifecycle.test.js"
       - "tests/alba-home-entry.test.js"
       - "tests/alba-index-syntax.test.js"
@@ -58,6 +59,7 @@ on:
       - "tests/alba-documents-transaction.test.js"
       - "tests/alba-document-backup-integrity.test.js"
       - "tests/alba-project-deletion.test.js"
+      - "tests/alba-maps-storage-corruption.test.js"
       - "tests/alba-home-entry.test.js"
       - "tests/alba-intervention-lifecycle.test.js"
       - "tests/alba-index-syntax.test.js"
@@ -142,6 +144,8 @@ jobs:
         run: node tests/alba-document-backup-integrity.test.js
       - name: Tester la suppression complète et sécurisée d’un chantier
         run: node tests/alba-project-deletion.test.js
+      - name: Protéger les repérages cartographiques contre les données corrompues
+        run: node tests/alba-maps-storage-corruption.test.js
       - name: Tester le cycle réel des interventions et le lien avec TEST 1
         run: node tests/alba-intervention-lifecycle.test.js
       - name: Vérifier les accès de l’accueil mobile et du chantier de démonstration
