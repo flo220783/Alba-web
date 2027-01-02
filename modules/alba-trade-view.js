@@ -1,6 +1,6 @@
 /**
  * ALBA — vue volumétrique de repérage par métier
- * v0.3.0 — volumes axonométriques extrudés depuis les dimensions et hauteurs réellement enregistrées.
+ * v0.4.0 — cheminements métiers positionnés en plan et en axonométrie, sans hauteur supposée.
  * Schéma de coordination : ne remplace ni la maquette 3D interactive, ni un plan d'exécution.
  */
 (function(root){
@@ -192,5 +192,5 @@
   node.textContent=".alba-trade-zone-details{display:grid;gap:8px;margin-top:12px}.alba-trade-zone-details-title{font-size:9px;font-weight:850;letter-spacing:.08em;color:var(--muted)}.alba-trade-zone-detail{padding:10px;border:1px solid var(--border,#29465c);border-radius:10px;background:color-mix(in srgb,var(--surface,#0d2032) 88%,var(--accent,#49bfe8) 12%)}.alba-trade-zone-detail>strong{font-size:11px}.alba-trade-zone-count{float:right;color:var(--muted);font-size:9px}.alba-trade-zone-detail ul{margin:8px 0 0;padding-left:17px;font-size:10px;line-height:1.55}.alba-trade-zone-detail li+li{margin-top:4px}.alba-trade-zone-detail li span{color:var(--muted)}.alba-trade-zone-detail p{margin:7px 0 0;color:var(--muted);font-size:10px;line-height:1.45}.alba-trade-installation{margin:14px 0;padding:12px;border:1px solid var(--border,#29465c);border-radius:13px;background:var(--surface,#0d2032)}.alba-trade-installation>b{display:block;margin-bottom:9px;font-size:9px;letter-spacing:.08em;color:var(--muted)}.alba-trade-plan-svg{display:block;width:100%;height:auto;max-height:360px;border-radius:9px}.alba-trade-axonometric{max-height:420px}.alba-trade-plan-empty{padding:18px;border:1px dashed var(--border,#29465c);border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5}.alba-trade-plan-note{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.45}";
   root.document.head.appendChild(node);
  }
- root.ALBA_TRADE_VIEW=Object.freeze({version:"0.3.0",renderZonePlan,renderAxonometric,renderAxonometricPlan});
+ root.ALBA_TRADE_VIEW=Object.freeze({version:"0.4.0",renderZonePlan,renderAxonometric,renderAxonometricPlan});
 })(typeof window!=="undefined"?window:globalThis);
