@@ -1482,21 +1482,37 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <script src="./modules/alba-visit3d-interior-adapter.js"></script>
 <script>
 const CLE="alba_projects_v02";
+let albaStockageProjetsCorrompu=false,albaDonneesProjetsBrutes=null;
 let projets=charger(),edition=null,chantierVisite=null,visiteEdition=null;
 
 function charger(){
-try{return JSON.parse(localStorage.getItem(CLE))||[]}
-catch(e){return []}
+ try{
+  const brut=localStorage.getItem(CLE);
+  if(brut===null)return [];
+  const donnees=JSON.parse(brut);
+  if(!Array.isArray(donnees))throw new Error("Les données des chantiers ne sont pas une liste valide.");
+  albaStockageProjetsCorrompu=false;albaDonneesProjetsBrutes=null;
+  return donnees;
+ }catch(e){
+  albaStockageProjetsCorrompu=true;
+  try{albaDonneesProjetsBrutes=localStorage.getItem(CLE);}catch(er){albaDonneesProjetsBrutes=null;}
+  setTimeout(()=>alert("ALERTE ALBA : les données locales des chantiers sont illisibles. Aucune nouvelle sauvegarde ne sera autorisée afin de ne pas écraser les données existantes. Restaure une sauvegarde ALBA valide avant de reprendre."),0);
+  return [];
+ }
 }
 function sauvegarder(){
-try{
-localStorage.setItem(CLE,JSON.stringify(projets));
-afficher();
-return true;
-}catch(e){
-alert("Stockage plein ou indisponible. Certaines données n'ont pas pu être enregistrées. Fais une copie de tes informations.");
-return false;
-}
+ if(albaStockageProjetsCorrompu){
+  alert("Sauvegarde bloquée : les données locales des chantiers sont corrompues ou illisibles. Restaure d'abord une sauvegarde ALBA valide ; les données existantes sont protégées.");
+  return false;
+ }
+ try{
+  localStorage.setItem(CLE,JSON.stringify(projets));
+  afficher();
+  return true;
+ }catch(e){
+  alert("Stockage plein ou indisponible. Certaines données n'ont pas pu être enregistrées. Fais une copie de tes informations.");
+  return false;
+ }
 }
 function echapper(v){
 return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -5245,6 +5261,7 @@ function depuisBase64(base64,type){
  return new Blob([octets],{type:type||"application/octet-stream"});
 }
 async function exporterSauvegarde(){
+ if(albaStockageProjetsCorrompu){alert("Export bloqué : les données locales des chantiers sont illisibles. Ne crée pas une sauvegarde vide qui pourrait remplacer une copie saine. Restaure une sauvegarde valide.");return;}
  try{
   const db=await ouvrirBaseDocuments();
   const docs=await new Promise((resolve,reject)=>{
@@ -5327,6 +5344,7 @@ async function importerSauvegarde(){
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Échec IndexedDB"));tx.onabort=()=>reject(tx.error||new Error("Restauration annulée"));
   });
   projets=data.projets;
+  albaStockageProjetsCorrompu=false;albaDonneesProjetsBrutes=null;
   afficher();
   alert("Restauration terminée. Les chantiers, visites, photos, documents, plans, relevés 3D et repérages MAPS ont été restaurés.");
  }catch(e){
