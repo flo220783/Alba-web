@@ -1,34 +1,71 @@
 /**
- * ALBA — vue d'implantation par métier
- * v0.1.0 — représentation 2D de repérage issue uniquement des zones enregistrées.
- * Ne prétend pas être une maquette 3D ni un plan d'exécution.
+ * ALBA — vue volumétrique de repérage par métier
+ * v0.2.0 — projection axonométrique à partir des zones réellement enregistrées.
+ * Schéma de coordination : ne remplace ni la maquette 3D interactive, ni un plan d'exécution.
  */
 (function(root){
  "use strict";
  const esc=value=>String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function renderZonePlan(zones,trade){
-  const rows=(Array.isArray(zones)?zones:[]).filter(z=>
+ const palette={
+  "Photovoltaïque":{top:"#276b91",left:"#17415f",right:"#1d5274",accent:"#70d9ff"},
+  "Électricité":{top:"#a7444b",left:"#632d39",right:"#843b43",accent:"#ff9a9f"},
+  "Couverture":{top:"#6e8292",left:"#3b5365",right:"#526a7c",accent:"#c5d6e3"},
+  "Étanchéité":{top:"#328b83",left:"#1e5756",right:"#286e68",accent:"#8ce4cf"},
+  "Maçonnerie":{top:"#8a765e",left:"#514638",right:"#6d5b48",accent:"#d7c09c"},
+  "Terrassement":{top:"#8a7047",left:"#53452f",right:"#6b5738",accent:"#e2bd78"},
+  "Rénovation":{top:"#7866a0",left:"#493c68",right:"#5d4d82",accent:"#c3afff"}
+ };
+ function rowsOf(zones){
+  return (Array.isArray(zones)?zones:[]).filter(z=>
    Number(z.longueur)>0&&Number(z.largeur)>0&&z.position&&
    Number.isFinite(Number(z.position.x))&&Number.isFinite(Number(z.position.y))
   );
-  if(!rows.length)return '<div class="alba-trade-plan-empty">Aucune zone avec dimensions et position X/Y exploitables. Complète le relevé pour afficher le plan d’implantation.</div>';
+ }
+ function renderAxonometricPlan(zones,trade){
+  const rows=rowsOf(zones);
+  if(!rows.length)return '<div class="alba-trade-plan-empty">Aucune zone avec dimensions et position X/Y exploitables. Complète le relevé pour afficher la vue volumétrique.</div>';
   const minX=Math.min(...rows.map(z=>Number(z.position.x))),minY=Math.min(...rows.map(z=>Number(z.position.y)));
   const maxX=Math.max(...rows.map(z=>Number(z.position.x)+Number(z.longueur))),maxY=Math.max(...rows.map(z=>Number(z.position.y)+Number(z.largeur)));
-  const width=Math.max(1,maxX-minX),height=Math.max(1,maxY-minY),scale=Math.min(520/width,250/height);
-  const pad=26,svgW=Math.max(300,width*scale+pad*2),svgH=Math.max(150,height*scale+pad*2);
-  const equipmentTypes=["equipementsElectriques","equipements","appareillages"];
-  const zoneShapes=rows.map((z,i)=>{
-   const x=pad+(Number(z.position.x)-minX)*scale,y=pad+(Number(z.position.y)-minY)*scale,w=Number(z.longueur)*scale,h=Number(z.largeur)*scale;
-   const items=equipmentTypes.flatMap(key=>Array.isArray(z[key])?z[key]:[]);
+  const width=Math.max(1,maxX-minX),depth=Math.max(1,maxY-minY);
+  const knownHeights=rows.map(z=>Number(z.hauteur)).filter(n=>Number.isFinite(n)&&n>0);
+  const maxHeight=knownHeights.length?Math.max(...knownHeights):0;
+  const scale=Math.min(570/(width+depth),230/(.5*(width+depth)+maxHeight*.8||1));
+  const pad=30,svgW=Math.max(320,(width+depth)*scale+pad*2),svgH=Math.max(180,(width+depth)*scale*.5+maxHeight*scale*.8+pad*2);
+  const colors=palette[trade]||{top:"#356b88",left:"#21445e",right:"#2a5875",accent:"#7dd8ff"};
+  const shapes=rows.map((z,i)=>{
+   const x=Number(z.position.x)-minX,y=Number(z.position.y)-minY,l=Number(z.longueur),d=Number(z.largeur);
+   const p1={x:pad+x*scale+(maxY-minY-y)*scale,y:pad+(x+y)*scale*.5};
+   const p2={x:p1.x+l*scale,y:p1.y+l*scale*.5};
+   const p3={x:p2.x-d*scale,y:p2.y+d*scale*.5};
+   const p4={x:p1.x-d*scale,y:p1.y+d*scale*.5};
+   const rawHeight=Number(z.hauteur),heightKnown=Number.isFinite(rawHeight)&&rawHeight>0;
+   const h=(heightKnown?rawHeight:.12)*scale*.8;
+   const down=p=>({x:p.x,y:p.y+h});
+   const pts=arr=>arr.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
+   const items=["equipementsElectriques","equipements","appareillages"].flatMap(key=>Array.isArray(z[key])?z[key]:[]);
    const networks=Array.isArray(z.reseaux)?z.reseaux:[];
    const count=trade==="Électricité"||trade==="Photovoltaïque"?items.length+networks.length:networks.length;
+   const cx=(p1.x+p2.x+p3.x+p4.x)/4,cy=(p1.y+p2.y+p3.y+p4.y)/4;
    const label=esc(z.zone||("Zone "+(i+1)));
-   return '<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(3,w).toFixed(1)+'" height="'+Math.max(3,h).toFixed(1)+'" rx="5" fill="#163a55" stroke="#61b8dc" stroke-width="1.8"/><text x="'+(x+6).toFixed(1)+'" y="'+(y+15).toFixed(1)+'" fill="#eef8ff" font-size="10">'+label+'</text><text x="'+(x+6).toFixed(1)+'" y="'+(y+29).toFixed(1)+'" fill="#a9c8dc" font-size="8">'+Number(z.longueur).toFixed(2)+' × '+Number(z.largeur).toFixed(2)+' m</text>'+(count?'<circle cx="'+(x+w/2).toFixed(1)+'" cy="'+(y+h/2).toFixed(1)+'" r="10" fill="#e6a23c" stroke="#fff" stroke-width="1"/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+h/2+3).toFixed(1)+'" text-anchor="middle" fill="#142333" font-size="9" font-weight="700">'+count+'</text>':'')+'</g>';
+   const source=esc(z.source||"Source à préciser");
+   return '<g class="alba-axo-zone">'+
+    '<polygon points="'+pts([p4,p3,down(p3),down(p4)])+'" fill="'+colors.left+'" stroke="#8ebbd5" stroke-width="1"/>'+
+    '<polygon points="'+pts([p3,p2,down(p2),down(p3)])+'" fill="'+colors.right+'" stroke="#8ebbd5" stroke-width="1"/>'+
+    '<polygon points="'+pts([p1,p2,p3,p4])+'" fill="'+colors.top+'" stroke="'+colors.accent+'" stroke-width="1.6"/>'+
+    '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" fill="#f3f9ff" font-size="10" font-weight="700">'+label+'</text>'+
+    '<text x="'+cx.toFixed(1)+'" y="'+(cy+17).toFixed(1)+'" text-anchor="middle" fill="#d4e9f5" font-size="8">'+l.toFixed(2)+' × '+d.toFixed(2)+' m</text>'+
+    '<text x="'+cx.toFixed(1)+'" y="'+(cy+28).toFixed(1)+'" text-anchor="middle" fill="#d4e9f5" font-size="7">'+(heightKnown?"H "+rawHeight.toFixed(2)+" m":"H non renseignée")+'</text>'+
+    (count?'<circle cx="'+(cx+Math.min(35,l*scale*.18)).toFixed(1)+'" cy="'+(cy-9).toFixed(1)+'" r="9" fill="#f0b34e" stroke="#fff" stroke-width="1"/><text x="'+(cx+Math.min(35,l*scale*.18)).toFixed(1)+'" y="'+(cy-6).toFixed(1)+'" text-anchor="middle" fill="#172b3b" font-size="8" font-weight="800">'+count+'</text>':"")+
+    '<title>'+label+' · '+l.toFixed(2)+' × '+d.toFixed(2)+' m · '+(heightKnown?rawHeight.toFixed(2)+" m de hauteur":"hauteur non renseignée")+' · '+source+'</title></g>';
   }).join("");
-  return '<svg class="alba-trade-plan-svg" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Plan de repérage indicatif des zones du lot '+esc(trade)+'"><defs><pattern id="albaTradeGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".6"/></pattern></defs><rect width="100%" height="100%" fill="#0b1c2b"/><rect width="100%" height="100%" fill="url(#albaTradeGrid)"/>'+zoneShapes+'<text x="'+pad+'" y="'+(svgH-8)+'" fill="#91aec2" font-size="8">VUE DE DESSUS · REPÉRAGE INDICATIF · NON EXÉCUTIF</text></svg><p class="alba-trade-plan-note">Les pastilles indiquent un nombre d’équipements ou de réseaux recensés dans la zone, pas leur position exacte. Les données non renseignées ne sont pas reconstituées.</p>';
+  return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique schématique des zones du lot '+esc(trade)+'"><defs><pattern id="albaAxoGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".55"/></pattern></defs><rect width="100%" height="100%" rx="8" fill="#091a29"/><rect width="100%" height="100%" fill="url(#albaAxoGrid)"/>'+shapes+'<text x="12" y="'+(svgH-10)+'" fill="#91aec2" font-size="8">AXONOMÉTRIE · EMPRISES X/Y ENREGISTRÉES · HAUTEURS SELON RELEVÉ</text></svg><p class="alba-trade-plan-note">Vue volumétrique schématique construite depuis les dimensions et positions enregistrées. Les pastilles indiquent des éléments recensés, pas leur emplacement exact. Une hauteur absente reste signalée ; aucune géométrie n’est complétée automatiquement. Ce visuel ne remplace pas la maquette 3D interactive ni un plan d’exécution.</p>';
  }
-
+ function renderZonePlan(zones,trade){return renderAxonometricPlan(zones,trade);}
  const style=root.document&&root.document.getElementById("alba-trade-view-styles");
- if(root.document&&!style){const node=root.document.createElement("style");node.id="alba-trade-view-styles";node.textContent=".alba-trade-installation{margin:14px 0;padding:12px;border:1px solid var(--border,#29465c);border-radius:13px;background:var(--surface,#0d2032)}.alba-trade-installation>b{display:block;margin-bottom:9px;font-size:9px;letter-spacing:.08em;color:var(--muted)}.alba-trade-plan-svg{display:block;width:100%;height:auto;max-height:300px;border-radius:9px}.alba-trade-plan-empty{padding:18px;border:1px dashed var(--border,#29465c);border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5}.alba-trade-plan-note{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.45}";root.document.head.appendChild(node);}
- root.ALBA_TRADE_VIEW=Object.freeze({version:"0.1.0",renderZonePlan});
+ if(root.document&&!style){
+  const node=root.document.createElement("style");node.id="alba-trade-view-styles";
+  node.textContent=".alba-trade-installation{margin:14px 0;padding:12px;border:1px solid var(--border,#29465c);border-radius:13px;background:var(--surface,#0d2032)}.alba-trade-installation>b{display:block;margin-bottom:9px;font-size:9px;letter-spacing:.08em;color:var(--muted)}.alba-trade-plan-svg{display:block;width:100%;height:auto;max-height:360px;border-radius:9px}.alba-trade-axonometric{max-height:420px}.alba-trade-plan-empty{padding:18px;border:1px dashed var(--border,#29465c);border-radius:9px;color:var(--muted);font-size:11px;line-height:1.5}.alba-trade-plan-note{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.45}";
+  root.document.head.appendChild(node);
+ }
+ root.ALBA_TRADE_VIEW=Object.freeze({version:"0.2.0",renderZonePlan,renderAxonometricPlan});
 })(typeof window!=="undefined"?window:globalThis);
