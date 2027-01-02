@@ -26,14 +26,14 @@ function contextWith(raw) {
 
 const corrupt = contextWith("{bad json");
 assert.deepEqual(Array.from(corrupt.context.albaMapsLire()), []);
-assert.equal(corrupt.context.albaMapsStockageCorrompu, true);
+assert.equal(vm.runInContext('albaMapsStockageCorrompu', corrupt.context), true);
 assert.equal(corrupt.context.albaMapsEcrire([{id:1}]), false);
 assert.equal(corrupt.values.get("alba_maps_v01"), "{bad json", "corrupt raw bytes must remain untouched");
 assert.equal(corrupt.alerts.length, 2, "read warning and blocked-write warning must be visible");
 
 const wrongShape = contextWith('{"id":1}');
 assert.equal(wrongShape.context.albaMapsLire().length, 0);
-assert.equal(wrongShape.context.albaMapsStockageCorrompu, true);
+assert.equal(vm.runInContext('albaMapsStockageCorrompu', wrongShape.context), true);
 assert.equal(wrongShape.context.albaMapsEcrire([]), false);
 assert.equal(wrongShape.values.get("alba_maps_v01"), '{"id":1}');
 
