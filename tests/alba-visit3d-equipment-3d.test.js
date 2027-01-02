@@ -2,10 +2,10 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
-const start=html.indexOf("function alba3DEquipmentMarkers(items){");
+const start=html.indexOf("function alba3DEquipmentDimensions(item){");
 const symbolStart=html.indexOf("function alba3DEquipmentSymbol(THREE,item){");
 const end=html.indexOf("\nfunction alba3DConstruire",symbolStart);
-assert.ok(start>=0&&symbolStart>start&&end>symbolStart,"equipment marker and symbol helpers should exist");
+assert.ok(start>=0&&symbolStart>start&&end>symbolStart,"equipment dimension, marker and symbol helpers should exist");
 class Vector {constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z){this.x=x;this.y=y;this.z=z;}}
 class Group {constructor(){this.children=[];this.position=new Vector();this.rotation={x:0,y:0,z:0};this.userData={};}add(child){child.parent=this;this.children.push(child);}}
 class Mesh extends Group {constructor(geometry,material){super();this.geometry=geometry;this.material=material;}}
