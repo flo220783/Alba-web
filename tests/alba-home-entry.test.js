@@ -174,7 +174,9 @@ const planifier=extractFunction("albaPlanifierIntervention","albaMarquerInterven
 assert.ok(planifier.includes('!=="À planifier"'), "only unplanned interventions may be scheduled");
 assert.ok(planifier.includes('controle.getFullYear()!==annee'), "planned dates must be calendar-valid");
 assert.ok(planifier.includes('x.statut="Planifiée"'), "planning must set the Planifiée state");
-assert.ok(planifier.includes('if(sauvegarder())voir(id)'), "planning must rerender only after successful save");
+assert.ok(planifier.includes('albaFinaliserModificationProjet(p,avant)'), "planning must finalize through rollback-aware persistence");
+assert.ok(html.includes('function albaFinaliserModificationProjet(p,avant)'), "project changes must have a shared rollback-aware save handler");
+assert.ok(html.includes('if(index>=0){') && html.includes('Object.assign(p,avant)'), "failed saves must restore the prior project snapshot");
 const realiser=extractFunction("albaMarquerInterventionRealisee","albaValiderIntervention");
 assert.ok(realiser.includes('x.statut!=="Planifiée"'), "completion must require a planned intervention");
 assert.ok(realiser.includes('x.statut="Réalisée — à valider"'), "completion must await human validation");
