@@ -442,6 +442,28 @@ main{max-width:1260px}
 @media(max-width:360px){.alba-tool-matrix{grid-template-columns:1fr}.alba-tool-card{min-height:120px}.alba-command-stamp{display:none}}
 
 
+/* ALBA v122 — cockpit hierarchy and métier workspace */
+.alba-dossier-view[data-dossier-view="albaDossierOverview"]>.project-overview{margin-bottom:14px}
+.alba-dossier-view[data-dossier-view="albaDossierOverview"]>.alba-quick-workspace{margin:12px 0 16px}
+.alba-live-dashboard{padding:18px}
+.alba-live-head h3{font-size:21px;letter-spacing:-.35px}
+.alba-live-stage{min-height:84px;align-items:center;text-align:left;cursor:pointer;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.alba-live-stage:hover{border-color:var(--accent);transform:translateY(-1px)}
+.alba-live-stage>i{margin-left:auto;font-style:normal;font-size:20px;color:var(--accent)}
+.alba-next-action{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0 4px;padding:15px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:13px;background:linear-gradient(120deg,rgba(40,143,184,.12),var(--surface) 72%)}
+.alba-next-action-copy{min-width:0}
+.alba-next-action-copy h3{margin:4px 0;font-size:16px}
+.alba-next-action-copy p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.alba-next-action>button{flex:0 0 auto;width:auto!important;margin:0!important;white-space:nowrap}
+.alba-dossier-view[data-dossier-view="albaDossierViewTrades"]>.alba-trade-dossier{margin-top:4px}
+@media(max-width:600px){
+ .alba-live-dashboard{padding:13px}
+ .alba-live-stages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .alba-live-stage{min-height:78px}
+ .alba-next-action{align-items:stretch;flex-direction:column}
+ .alba-next-action>button{width:100%!important}
+}
+@media(prefers-reduced-motion:reduce){.alba-live-stage{transition:none}}
 /* ALBA v121 — project dossier as focused software workspaces */
 .alba-dossier-view{min-width:0;animation:albaDossierEnter .2s ease both}
 .alba-dossier-view[hidden]{display:none!important}
@@ -4683,6 +4705,7 @@ function albaDossierConstruireVues(root){
  if(!root||root.dataset.viewsBuilt==="true")return;
  const starts=[
   {id:"albaDossierOverview",view:"albaDossierViewOverview"},
+  {id:"albaDossierTrades",view:"albaDossierViewTrades"},
   {id:"albaDossierPreparation",view:"albaDossierViewPreparation"},
   {id:"albaDossierSpaces",view:"albaDossierViewSpaces"},
   {id:"albaDossierAnomalies",view:"albaDossierViewAnomalies"},
@@ -4711,9 +4734,9 @@ function albaDossierConstruireVues(root){
 function albaDossierAller(id){
  const root=document.getElementById("details");
  if(!root)return;
- const aliases={albaDossierTrades:"albaDossierOverview"};
+ const aliases={};
  const key=aliases[id]||id;
- const panelId=({albaDossierOverview:"albaDossierViewOverview",albaDossierPreparation:"albaDossierViewPreparation",albaDossierSpaces:"albaDossierViewSpaces",albaDossierAnomalies:"albaDossierViewAnomalies",albaDossierHistory:"albaDossierViewHistory",albaDossierVisits:"albaDossierViewVisits",albaDossierDocuments:"albaDossierViewDocuments"})[key];
+ const panelId=({albaDossierOverview:"albaDossierViewOverview",albaDossierTrades:"albaDossierViewTrades",albaDossierPreparation:"albaDossierViewPreparation",albaDossierSpaces:"albaDossierViewSpaces",albaDossierAnomalies:"albaDossierViewAnomalies",albaDossierHistory:"albaDossierViewHistory",albaDossierVisits:"albaDossierViewVisits",albaDossierDocuments:"albaDossierViewDocuments"})[key];
  const panel=panelId?document.getElementById(panelId):null;
  if(!panel)return;
  root.querySelectorAll(".alba-dossier-view").forEach(view=>{view.hidden=view!==panel;});
@@ -4750,7 +4773,7 @@ function albaRendreDashboardDossier(p,alertes){
  const nb=etapes.filter(x=>x.ok||valide.includes(x.id)).length,pct=Math.round(nb/etapes.length*100);
  const prep=albaConseilsPreparation(p),prepDone=Array.isArray(p.preparationALBA)?p.preparationALBA:[];
  const reserves=(p.anomalies||[]).filter(a=>a.statut==="À traiter").length,derniere=(p.journal||[]).slice(-1)[0];
- return '<section class="alba-live-dashboard"><div class="alba-live-head"><div><span class="hero-kicker">VOTRE CHANTIER EN UN COUP D’ŒIL</span><h3>Où en est le dossier ?</h3><p class="muted">Touchez une étape pour accéder directement à l’outil.</p></div><span class="alba-live-counter">'+nb+'/4<small>repères avec données</small></span></div><div class="alba-live-progress"><div><span style="width:'+pct+'%"></span></div><small>'+pct+' % des quatre repères contiennent des éléments ou une confirmation manuelle. Ce n’est pas un taux d’avancement des travaux.</small></div><div class="alba-live-stages">'+etapes.map((x,i)=>{const confirmed=valide.includes(x.id),present=x.ok,action= x.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+x.run+'")';return '<button type="button" class="alba-live-stage '+(confirmed||present?'is-present':'')+'" onclick="'+action+'"><span>'+(confirmed?'✓':present?'•':String(i+1).padStart(2,'0'))+'</span><div><b>'+x.nom+'</b><small>'+x.detail+'</small><em>'+(confirmed?'Confirmé par l’équipe':present?'Éléments présents · à vérifier':'À préparer')+'</em></div><i aria-hidden="true">›</i></button>';}).join('')+'</div><div class="alba-live-metrics"><div><b>'+prepDone.length+'/'+prep.length+'</b><small>Points de préparation examinés</small></div><div><b>'+reserves+'</b><small>Réserves à traiter</small></div><div><b>'+alertes.length+'</b><small>Suggestions ALBA SMART</small></div></div><div class="alba-live-foot"><span><b>DERNIÈRE ACTIVITÉ</b><small>'+(derniere?echapper(derniere.action)+' · '+echapper(derniere.date):'Aucun événement enregistré')+'</small></span><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">VOIR L’HISTORIQUE ↗</button></div><p class="alba-live-note">Les indicateurs reflètent les données enregistrées. Ils ne constituent ni un contrôle réglementaire, ni une validation technique, ni une mesure réelle d’avancement des travaux.</p></section>';
+ return '<section class="alba-live-dashboard"><div class="alba-live-head"><div><span class="hero-kicker">VOTRE CHANTIER EN UN COUP D’ŒIL</span><h3>Où en est le dossier ?</h3><p class="muted">Touchez une étape pour accéder directement à l’outil.</p></div><span class="alba-live-counter">'+nb+'/4<small>repères avec données</small></span></div><div class="alba-live-progress"><div><span style="width:'+pct+'%"></span></div><small>'+pct+' % des quatre repères contiennent des éléments ou une confirmation manuelle. Ce n’est pas un taux d’avancement des travaux.</small></div><div class="alba-live-stages">'+etapes.map((x,i)=>{const confirmed=valide.includes(x.id),present=x.ok,action= x.run==="modifier"?'modifier('+albaInlineId(p.id)+')':'albaPreparerProjet('+albaInlineId(p.id)+',"'+x.run+'")';return '<button type="button" class="alba-live-stage '+(confirmed||present?'is-present':'')+'" onclick="'+action+'"><span>'+(confirmed?'✓':present?'•':String(i+1).padStart(2,'0'))+'</span><div><b>'+x.nom+'</b><small>'+x.detail+'</small><em>'+(confirmed?'Confirmé par l’équipe':present?'Éléments présents · à vérifier':'À préparer')+'</em></div><i aria-hidden="true">›</i></button>';}).join('')+'</div><div class="alba-live-metrics"><div><b>'+prepDone.length+'/'+prep.length+'</b><small>Points de préparation examinés</small></div><div><b>'+reserves+'</b><small>Réserves à traiter</small></div><div><b>'+alertes.length+'</b><small>Suggestions ALBA SMART</small></div></div><div class="alba-live-foot"><span><b>DERNIÈRE ACTIVITÉ</b><small>'+(derniere?echapper(derniere.action)+' · '+echapper(derniere.date):'Aucun événement enregistré')+'</small></span><button type="button" class="secondary" onclick="albaDossierAller(\'albaDossierHistory\')">VOIR L’HISTORIQUE ↗</button></div>'+albaRendreProchaineAction(p)+'<p class="alba-live-note">Les indicateurs reflètent les données enregistrées. Ils ne constituent ni un contrôle réglementaire, ni une validation technique, ni une mesure réelle d’avancement des travaux.</p></section>';
 }
 
 function albaRendreScenarioVilla(p){
@@ -5198,7 +5221,7 @@ p.journal=Array.isArray(p.journal)?p.journal:[];
 const z=document.getElementById("details");
 z.innerHTML=`
 <div class="alba-dossier-hero"><div class="alba-dossier-overline"><span>ALBA PROJECT HUB</span><span class="status">${echapper(p.statut)}</span></div><h2>${echapper(p.nom)}</h2><p>${echapper(p.client||"Client à renseigner")} · ${echapper(p.adresse||"Adresse à renseigner")}</p><div class="alba-dossier-actions"><button class="primary" onclick="nouvelleVisite(${albaInlineId(p.id)})">＋ NOUVELLE VISITE</button><button class="secondary" onclick="modifier(${albaInlineId(p.id)})">MODIFIER LE DOSSIER</button></div></div>
-<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierHistory" onclick="albaDossierAller('albaDossierHistory')"><span aria-hidden="true">↺</span> Historique</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
+<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierTrades" onclick="albaDossierAller('albaDossierTrades')"><span aria-hidden="true">▦</span> Fiches métiers</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierHistory" onclick="albaDossierAller('albaDossierHistory')"><span aria-hidden="true">↺</span> Historique</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
 <div class="project-overview" id="albaDossierOverview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
 <div class="alba-quick-workspace" aria-label="Accès direct aux espaces du chantier">
 <a href="#espace-visites" onclick="albaPreparerProjet(${albaInlineId(p.id)},'visites')"><span class="quick-icon">⌖</span><strong>Terrain & visites</strong><small>Photos, relevés et observations</small></a>
@@ -5217,7 +5240,7 @@ ${albaRendreCoreOperationnelTest(p)}
 ${albaRendreDependancesMultiMetiersTest(p)}
 ${albaRendreInterfacesVisite3DTest(p)}
 ${albaRendreCoactivitePotentielleTest(p)}
-${albaRendreProchaineAction(p)}
+
 <p class="muted"><strong>Client :</strong> ${echapper(p.client||"Non renseigné")}</p>
 <p class="muted"><strong>Adresse :</strong> ${echapper(p.adresse||"Non renseignée")}</p>
 ${p.localisation?`<div class="visit"><strong>REPÉRAGE CARTOGRAPHIQUE ASSOCIÉ</strong><p class="muted">${Number(p.localisation.lat).toFixed(6)}, ${Number(p.localisation.lon).toFixed(6)}</p><button class="secondary" onclick="albaMapsOuvrirProjet(${albaInlineId(p.id)})">OUVRIR DANS ALBA MAPS</button></div>`:`<p class="muted">Aucun repérage cartographique associé.</p><button class="secondary" onclick="albaMapsAssocierDepuisDossier(${albaInlineId(p.id)})">ASSOCIER UN REPÉRAGE MAPS</button>`}
