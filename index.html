@@ -4691,7 +4691,7 @@ function albaAccueilActualiser(){
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
  set("albaHomeProjects",total);set("albaHomeActive",actifs);set("albaHomeVisits",visites);
  const host=document.getElementById("albaHomeRecent");if(!host)return;
- const recent=projets.slice().sort((a,b)=>Number(b.updatedAt||b.dateModification||b.id)||0 - (Number(a.updatedAt||a.dateModification||a.id)||0)).slice(0,3);
+ const recent=projets.slice().sort((a,b)=>(Number(b.updatedAt||b.dateModification||b.id)||0)-(Number(a.updatedAt||a.dateModification||a.id)||0)).slice(0,3);
  host.innerHTML=recent.length?recent.map(p=>'<button type="button" class="alba-home-recent-row" onclick="voir('+albaInlineId(p.id)+')"><span class="alba-home-recent-icon">'+(p.albaTestFictif?'◇':'▦')+'</span><span class="alba-home-recent-copy"><b>'+echapper(p.nom||"Chantier sans nom")+'</b><small>'+echapper(p.client||"Client non renseigné")+' · '+echapper(p.metier||"Métier à préciser")+'</small></span><span class="alba-home-recent-status">'+echapper(p.statut||"À préparer")+'</span><span class="alba-home-recent-arrow">›</span></button>').join(""):'<div class="alba-home-no-recent">Aucun chantier pour le moment.<br><small>Créez votre premier dossier pour commencer.</small></div>';
 }
 
