@@ -5903,7 +5903,7 @@ function albaMapsLire(){
 }
 function albaMapsEcrire(donnees){
  if(albaMapsStockageCorrompu){alert("Modification bloquée : les repérages cartographiques sont illisibles. Restaure d'abord une sauvegarde ALBA valide.");return false;}
- if(!Array.isArray(donnees)){alert("Enregistrement MAPS bloqué : structure invalide.");return false;}
+ if(!Array.isArray(donnees)||!donnees.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&item.id!==undefined&&item.id!==null&&typeof item.nom==="string"&&item.nom.trim()&&Number.isFinite(Number(item.lat))&&Number.isFinite(Number(item.lon)))){alert("Enregistrement MAPS bloqué : structure invalide.");return false;}
  try{localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(donnees));return true;}
  catch(e){alert("Impossible d'enregistrer les repérages cartographiques. Les données précédentes sont conservées.");return false;}
 }
