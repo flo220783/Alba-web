@@ -1592,7 +1592,7 @@ function albaRendreCoordination(p){
   const valide=v.statut==="Validé par le responsable";
   return '<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">'+(valide?"Validé":"À examiner")+'</span></div><small class="muted">'+echapper(x.etape)+'</small><p class="muted">'+echapper(x.question)+'</p>'+(valide?'<p class="muted">Validé par '+echapper(v.validePar||"Non renseigné")+' · '+echapper(v.dateValidation||"")+'</p>':'<button class="secondary" style="width:100%" onclick="albaValiderCoordination('+p.id+',\''+x.id+'\')">VALIDER CE POINT APRÈS EXAMEN</button>')+(v.note?'<p class="muted">Note : '+echapper(v.note)+'</p>':'')+'<button class="secondary" style="width:100%" onclick="albaAjouterAuPlanning('+p.id+','+JSON.stringify(x.id)+')">AJOUTER AU PLANNING</button>'+'</div>';
  }).join("");
- const personnalises=suivis.filter(x=>x.origine==="Observation laboratoire TEST 1").map(x=>'<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">À examiner</span></div><small class="muted">Point créé par '+echapper(x.creePar||"Responsable non renseigné")+' · '+echapper(x.dateCreation||"")+'</small><p class="muted">'+echapper(x.question)+'</p><p class="muted">Source : '+echapper(x.referenceCasTest||"TEST 1")+' · Observation fictive conservée. Ce point n’est ni validé ni planifié.</p></div>').join("");
+ const personnalises=suivis.filter(x=>x.origine==="Observation laboratoire TEST 1").map(x=>'<div class="visit"><div class="section-heading"><strong>'+echapper(x.titre)+'</strong><span class="status">À examiner</span></div><small class="muted">Point créé par '+echapper(x.creePar||"Responsable non renseigné")+' · '+echapper(x.dateCreation||"")+'</small><p class="muted">'+echapper(x.question)+'</p><p class="muted"><b>Métiers concernés :</b> '+echapper(x.metiersConcernes||"À préciser par le responsable")+'</p><p class="muted"><b>Décision attendue :</b> '+echapper(x.decisionAttendue||"À définir avec les métiers concernés")+'</p><p class="muted">Source : '+echapper(x.referenceCasTest||"TEST 1")+' · Observation fictive conservée. Ce point n’est ni validé ni planifié.</p><button type="button" class="secondary" style="width:100%" onclick="albaQualifierCoordinationTest(&quot;'+echapper(p.id)+'&quot;,&quot;'+echapper(x.referenceCasTest||"")+'&quot;)">'+(x.metiersConcernes&&x.decisionAttendue?"MODIFIER LES MÉTIERS ET LA DÉCISION":"COMPLÉTER LES MÉTIERS ET LA DÉCISION")+'</button></div>').join("");
  if(!standards&&!personnalises)return '<p class="muted">Déclare les métiers concernés dans le chantier pour faire apparaître les points de coordination correspondants.</p>';
  return standards+personnalises;
 }
@@ -4474,6 +4474,7 @@ function albaAnalyserCoreOperationnel(p){
  const coordinationDone=new Set(coordination.filter(x=>x.statut==="Validé par le responsable").map(x=>x.id));
  points.filter(x=>!coordinationDone.has(x.id)).forEach(x=>add(3,"Examiner une interface entre métiers",x.titre+" · "+x.question,"Matrice de coordination","albaDossierSpaces"));
  interventions.filter(x=>(x.statut||"À planifier")==="À planifier").forEach(x=>add(3,"Définir le responsable et la date d’une étape",String(x.titre||"Intervention")+" · Étape ajoutée au planning, mais pas encore planifiée.","Planning d’interventions","albaDossierSpaces"));
+ coordination.filter(x=>x.origine==="Observation laboratoire TEST 1"&&x.statut!=="Validé par le responsable").forEach(x=>add(2,"Qualifier un point de coordination du laboratoire",String(x.titre||"Point TEST 1")+" · Métiers : "+(x.metiersConcernes||"à préciser")+" · Décision attendue : "+(x.decisionAttendue||"à définir")+" · À examiner, sans validation automatique.","Coordination issue du laboratoire fictif TEST 1","albaDossierSpaces"));
  if(String(p.id)==="ALBA-TEST-001"){
   const scenario=p.scenarioALBA&&Array.isArray(p.scenarioALBA.casDeTest)?p.scenarioALBA.casDeTest:[];
   const suivi=p.laboratoireSuivi&&typeof p.laboratoireSuivi==="object"?p.laboratoireSuivi:{};
@@ -4627,6 +4628,28 @@ function albaConvertirObservationTestEnCoordination(id,casId){
  trace.coordinationCreeePar=responsable.trim();
  trace.dateConversionCoordination=point.dateCreation;
  albaJournaliser(p,"Observation fictive "+casId+" transformée en point de coordination à la demande de "+responsable.trim(),"coordination issue du laboratoire TEST 1",responsable.trim());
+ if(sauvegarder())voir(id);
+}
+
+
+function albaQualifierCoordinationTest(id,casId){
+ const p=projets.find(x=>String(x.id)===String(id));
+ if(!p||String(id)!=="ALBA-TEST-001")return;
+ const point=(p.coordination||[]).find(x=>x.origine==="Observation laboratoire TEST 1"&&String(x.referenceCasTest)===String(casId));
+ if(!point||point.statut==="Validé par le responsable")return;
+ const metiers=prompt("Métiers à associer à ce point (sépare-les par des virgules) :",point.metiersConcernes||"");
+ if(!metiers||!metiers.trim())return;
+ const decision=prompt("Quelle décision ou quel arbitrage est attendu des métiers concernés ?",point.decisionAttendue||"");
+ if(!decision||!decision.trim())return;
+ const responsable=prompt("Nom du responsable qui qualifie ce point :");
+ if(!responsable||!responsable.trim())return;
+ if(!confirm("Enregistrer les métiers concernés et la décision attendue ?\n\nMétiers : "+metiers.trim()+"\nDécision : "+decision.trim()+"\n\nLe point restera « À examiner » : aucune validation ni intervention ne sera créée."))return;
+ point.metiersConcernes=metiers.trim();
+ point.decisionAttendue=decision.trim();
+ point.qualifiePar=responsable.trim();
+ point.dateQualification=new Date().toLocaleString("fr-FR");
+ point.statut="À examiner";
+ albaJournaliser(p,"Point de coordination "+casId+" complété : métiers et décision attendue précisés par "+responsable.trim(),"qualification de coordination TEST 1",responsable.trim());
  if(sauvegarder())voir(id);
 }
 
