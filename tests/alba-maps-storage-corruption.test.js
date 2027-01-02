@@ -45,11 +45,11 @@ assert.equal(malformedItem.values.get("alba_maps_v01"), "[null]");
 
 const healthy = contextWith('[{"id":1,"nom":"Repère","lat":43.5,"lon":6.2}]');
 assert.equal(healthy.context.albaMapsLire().length, 1);
-assert.equal(healthy.context.albaMapsEcrire([{id:2}]), true);
-assert.equal(healthy.values.get("alba_maps_v01"), '[{"id":2}]');
+assert.equal(healthy.context.albaMapsEcrire([{id:2,nom:"Nouveau",lat:43.6,lon:6.3}]), true);
+assert.equal(healthy.values.get("alba_maps_v01"), '[{"id":2,"nom":"Nouveau","lat":43.6,"lon":6.3}]');
 
 const empty = contextWith(null);
 assert.deepEqual(Array.from(empty.context.albaMapsLire()), []);
-assert.equal(empty.context.albaMapsEcrire([{id:3}]), true);
+assert.equal(empty.context.albaMapsEcrire([{id:3,nom:"Repère",lat:43.7,lon:6.4}]), true);
 
 console.log("ALBA MAPS storage corruption protection: OK");
