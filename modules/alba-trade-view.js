@@ -70,9 +70,10 @@
   return "#d9e7ef";
  };
  const validNetworkCoordinates=(zone,net)=>{
-  const base=Number(net.hauteur)||1.2;
-  const points=[{x:Number(net.x1),y:Number(net.z1),h:base},...(Array.isArray(net.points)?net.points:[]).map(p=>({x:Number(p.x),y:Number(p.z),h:Number(p.hauteur)||base})),{x:Number(net.x2),y:Number(net.z2),h:base}];
-  if(points.length<2||points.some(p=>![p.x,p.y,p.h].every(Number.isFinite)||p.x<0||p.y<0||p.x>Number(zone.longueur)||p.y>Number(zone.largeur)||p.h<0))return [];
+  const rawBase=net.hauteur,base=rawBase!==null&&rawBase!==undefined&&String(rawBase).trim()!==""&&Number.isFinite(Number(rawBase))&&Number(rawBase)>=0?Number(rawBase):null;
+  const heightOf=value=>value!==null&&value!==undefined&&String(value).trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):base;
+  const points=[{x:Number(net.x1),y:Number(net.z1),h:heightOf(rawBase)},...(Array.isArray(net.points)?net.points:[]).map(p=>({x:Number(p.x),y:Number(p.z),h:heightOf(p.hauteur)})),{x:Number(net.x2),y:Number(net.z2),h:heightOf(rawBase)}];
+  if(points.length<2||points.some(p=>![p.x,p.y].every(Number.isFinite)||p.x<0||p.y<0||p.x>Number(zone.longueur)||p.y>Number(zone.largeur)||Number.isFinite(p.h)&&p.h<0))return [];
   return points;
  };
  function renderAxonometricPlan(zones,trade){
@@ -114,8 +115,8 @@
   }).join("");
   const detailsHtml='<div class="alba-trade-zone-details"><div class="alba-trade-zone-details-title">REPÈRES ASSOCIÉS AUX ZONES · SANS POSITION EXACTE</div>'+rows.map((z,i)=>{const equipment=["equipementsElectriques","equipements","appareillages"].flatMap(key=>Array.isArray(z[key])?z[key]:[]);const networks=Array.isArray(z.reseaux)?z.reseaux:[];const relevant=trade==="Électricité"||trade==="Photovoltaïque"?equipment.concat(networks):networks;const rowsHtml=relevant.map(item=>{const name=item.type||item.nom||item.designation||"Élément";const meta=[item.statut,item.fabricant,item.reference,item.description].filter(Boolean).map(esc);return '<li><strong>'+esc(name)+'</strong>'+(meta.length?' <span>'+meta.join(' · ')+'</span>':'')+'</li>';}).join("");return '<article class="alba-trade-zone-detail"><strong>'+esc(z.zone||("Zone "+(i+1)))+'</strong><span class="alba-trade-zone-count">'+relevant.length+' repère(s)</span>'+(rowsHtml?'<ul>'+rowsHtml+'</ul>':'<p>Aucun équipement ou réseau de ce lot n’est associé à cette zone dans les données enregistrées.</p>')+'</article>';}).join("")+'</div>';
   const networkLines=rows.flatMap(zone=>(Array.isArray(zone.reseaux)?zone.reseaux:[]).filter(net=>networkMatch(net,trade)).map(net=>{
-   const coords=validNetworkCoordinates(zone,net);if(coords.length<2)return "";
-   const points=coords.map(p=>point(Number(zone.position.x)+p.x,Number(zone.position.y)+p.y,Number(zone.elevationNiveau||0)+p.h));
+   const coords=validNetworkCoordinates(zone,net);if(coords.length<2||coords.some(p=>!Number.isFinite(p.h))||zone.elevationNiveau===null||zone.elevationNiveau===undefined||String(zone.elevationNiveau).trim()===""||!Number.isFinite(Number(zone.elevationNiveau)))return "";
+   const points=coords.map(p=>point(Number(zone.position.x)+p.x,Number(zone.position.y)+p.y,Number(zone.elevationNiveau)+p.h));
    const color=networkColor(net),planned=/projet|prévu|prevu|à créer|a creer/i.test(String(net.statut||"")),dash=planned?' stroke-dasharray="6 4"':"",path=points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
    return '<g><title>'+esc((net.type||"Réseau")+" · "+(net.statut||"état non renseigné")+" · "+zone.zone+" · cheminement positionné")+'</title><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>'+points.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="'+color+'" stroke="#071827" stroke-width="1"/>').join("")+'</g>';
   })).join("");
