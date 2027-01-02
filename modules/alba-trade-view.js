@@ -183,6 +183,18 @@
    const x=Number(z.position.x)+Number(item.x),y=Number(z.position.y)+Number(item.y),height=Number(z.elevationNiveau||0)+Number(item.hauteur),p=point(x,y,height),color=equipmentColor(item,trade),label=String(item.designation||item.nom||item.type||"Équipement").slice(0,24),status=String(item.statut||"à vérifier");
    return '<g><title>'+esc(label+' · '+trade+' · '+status+' · '+z.zone+' · position enregistrée X '+item.x+' m, Y '+item.y+' m, hauteur '+item.hauteur+' m')+'</title><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="6" fill="'+color+'" stroke="#071827" stroke-width="2"/><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2" fill="#071827"/><text x="'+(p[0]+8).toFixed(1)+'" y="'+(p[1]-7).toFixed(1)+'" fill="#fff" font-size="8" stroke="#071827" stroke-width="2" paint-order="stroke">'+esc(label)+'</text></g>';
   })).join('');
+  const networkLines=rows.flatMap(zone=>{
+   const elevation=zone.elevationNiveau;
+   if(elevation===null||elevation===undefined||String(elevation).trim()===""||!Number.isFinite(Number(elevation)))return [];
+   return (Array.isArray(zone.reseaux)?zone.reseaux:[]).filter(net=>networkMatch(net,trade)).map(net=>{
+    const coords=validNetworkCoordinates(zone,net);
+    if(coords.length<2||coords.some(p=>p.h===null||!Number.isFinite(p.h)))return "";
+    const points=coords.map(p=>point(Number(zone.position.x)+p.x,Number(zone.position.y)+p.y,Number(elevation)+p.h));
+    const path=points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+    const color=networkColor(net),planned=/projet|prévu|prevu|à créer|a creer/i.test(String(net.statut||"")),dash=planned?' stroke-dasharray="6 4"':"";
+    return '<g><title>'+esc((net.type||"Réseau")+" · "+(net.statut||"état non renseigné")+" · "+zone.zone+" · tracé 3D saisi")+'</title><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>'+points.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="'+color+'" stroke="#071827" stroke-width="1"/>').join("")+'</g>';
+   });
+  }).join("");
   return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique axonométrique indicative du lot '+esc(trade)+'"><rect width="100%" height="100%" fill="#0b1c2b"/>'+blocks+networkLines+equipmentMarkers+'<text x="'+pad+'" y="'+(svgH-9)+'" fill="#91aec2" font-size="8">VOLUMES, ÉQUIPEMENTS ET CHEMINEMENTS · DONNÉES SAISIES</text></svg><p class="alba-trade-plan-note">Les repères et cheminements sont affichés uniquement lorsque leurs coordonnées sont enregistrées et cohérentes avec les dimensions des zones. Les pointillés signalent un réseau en projet. Les éléments non positionnés ne sont pas reconstitués.</p>';
  }
 
