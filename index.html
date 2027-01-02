@@ -1499,7 +1499,7 @@ html[data-theme="light"] main :is(.visit,.guided-panel,.alba-live-dashboard){bor
    <div class="alba-command-overline">PLATEFORME TECHNIQUE MULTI-MÉTIERS</div>
    <h2>Tout votre chantier.<br><em>Au même endroit.</em></h2>
    <p>Préparez le terrain, coordonnez les métiers et gardez la maîtrise de chaque décision.</p>
-   <div class="alba-command-buttons"><button type="button" class="alba-command-primary" onclick="nouveauProjet()"><span>＋</span> NOUVEAU CHANTIER</button><button type="button" class="alba-command-secondary" onclick="albaOuvrirLaboratoireTest()">OUVRIR LE LABORATOIRE <span>↗</span></button></div>
+   <div class="alba-command-buttons"><button type="button" class="alba-command-primary" onclick="nouveauProjet()"><span>＋</span> NOUVEAU CHANTIER</button><button type="button" class="alba-command-secondary" id="albaOpenTestButton" onclick="albaOuvrirLaboratoireTest()">OUVRIR LE LABORATOIRE <span>↗</span></button></div>
   </div>
   <div class="alba-command-emblem" aria-hidden="true"><div class="alba-command-emblem-ring"></div><div class="alba-command-emblem-core">A</div><span class="alba-command-emblem-label">ALBA CORE</span></div>
   <div class="alba-command-footer"><span><i></i> ESPACE DE TRAVAIL PRÊT</span><span>ASSISTANCE · ANALYSE · VALIDATION HUMAINE</span></div>
@@ -2436,40 +2436,34 @@ function albaPlanInit(){
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
 function albaOuvrirLaboratoireTest(){
  const bouton=document.getElementById("albaOpenTestButton");
- if(bouton){bouton.disabled=true;bouton.querySelector("small").textContent="Ouverture du laboratoire…";}
+ const libelleInitial=bouton?bouton.innerHTML:"";
+ if(bouton){bouton.disabled=true;bouton.textContent="PRÉPARATION DU LABORATOIRE…";}
+ const terminer=()=>{if(bouton){bouton.disabled=false;bouton.innerHTML=libelleInitial;}};
  const existant=projets.find(x=>x&&(String(x.id)==="ALBA-TEST-001"||x.nom==="TEST NUMÉRO 1"||x.nom==="Villa des Amandiers"));
  if(!existant){
-  // albaCreerTestNumero1 effectue ses opérations de façon synchrone ;
-  // ne pas appeler .then() sur son résultat.
-  try{
-   albaCreerTestNumero1();
-  }catch(e){
+  // La préparation est asynchrone : attendre sa fin avant de confirmer l'ouverture.
+  albaCreerTestNumero1().then(()=>{terminer();}).catch(e=>{
    console.error("Accès au laboratoire TEST 1",e);
-   if(bouton){bouton.disabled=false;const small=bouton.querySelector("small");if(small)small.textContent="Ouverture impossible — consulte Mes chantiers";}
+   terminer();
    alert("ALBA n’a pas pu préparer TEST NUMÉRO 1 : "+(e?.message||"erreur inconnue")+".");
-  }
+  });
   return;
  }
  try{
   voir(existant.id);
   const zone=document.getElementById("details");
-  if(zone&&!zone.classList.contains("hidden")&&zone.textContent.includes(existant.nom)){
-   if(bouton){bouton.disabled=false;bouton.querySelector("small").textContent="Notre laboratoire de démonstration fictif";}
-   return;
-  }
+  if(zone&&!zone.classList.contains("hidden")&&zone.textContent.includes(existant.nom)){terminer();return;}
   throw new Error("Le moteur de dossier n’a pas rendu le contenu attendu.");
  }catch(e){
   console.error("ALBA TEST 1 — accès direct de secours",e);
   const zone=document.getElementById("details");
-  if(!zone){alert("Le panneau du dossier est introuvable. Recharge ALBA puis réessaie.");if(bouton)bouton.disabled=false;return;}
+  if(!zone){terminer();alert("Le panneau du dossier est introuvable. Recharge ALBA puis réessaie.");return;}
   zone.innerHTML="<div class=\"alba-dossier-hero\"><div class=\"alba-dossier-overline\"><span>ALBA PROJECT HUB · MODE ACCÈS DIRECT</span><span class=\"status\">LABORATOIRE FICTIF</span></div><h2>"+echapper(existant.nom)+"</h2><p>"+echapper(existant.client||"Démonstration")+" · "+echapper(existant.adresse||"Site fictif")+"</p></div><div class=\"visit\"><strong>Le dossier est accessible.</strong><p class=\"muted\">Une partie de l’affichage avancé n’a pas pu se charger. Les données du chantier restent présentes. Tu peux accéder directement aux espaces de travail ci-dessous.</p><button class=\"primary\" style=\"width:100%;margin-top:8px\" onclick=\"albaPreparerProjet("+albaInlineId(existant.id)+",'3d')\">OUVRIR LA MAQUETTE 3D</button><button class=\"secondary\" style=\"width:100%;margin-top:8px\" onclick=\"albaPreparerProjet("+albaInlineId(existant.id)+",'visites')\">OUVRIR LES VISITES TERRAIN</button><button class=\"secondary\" style=\"width:100%;margin-top:8px\" onclick=\"albaNaviguer('#alba-plan')\">OUVRIR LES PLANS 2D</button></div>";
   zone.classList.remove("hidden","screen-hidden");
   document.getElementById("formulaire")?.classList.add("hidden");
   zone.scrollIntoView({behavior:"smooth",block:"start"});
   alert("Le dossier TEST NUMÉRO 1 est ouvert en accès direct. L’affichage avancé a rencontré une erreur ; les accès essentiels restent disponibles.");
- }finally{
-  if(bouton){bouton.disabled=false;bouton.querySelector("small").textContent="Notre laboratoire de démonstration fictif";}
- }
+ }finally{terminer();}
 }
 window.albaOuvrirLaboratoireTest=albaOuvrirLaboratoireTest;
 async function albaCreerTestNumero1(){
