@@ -16,6 +16,7 @@ on:
       - "sw.js"
       - "icons/alba-icon.svg"
       - "tests/alba-pwa-readiness.test.js"
+      - "tests/alba-mobile-layout.test.js"
       - "tests/alba-backup-readiness.test.js"
       - "tests/alba-backup-integrity.test.js"
       - "tests/alba-storage-corruption.test.js"
@@ -139,6 +140,8 @@ jobs:
         run: node tests/alba-index-syntax.test.js
       - name: Vérifier la préparation PWA et le mode hors ligne
         run: node tests/alba-pwa-readiness.test.js
+      - name: Vérifier la lisibilité de la navigation mobile
+        run: node tests/alba-mobile-layout.test.js
       - name: Vérifier la sauvegarde et la restauration des données locales
         run: node tests/alba-backup-readiness.test.js
       - name: Tester l’intégrité des fichiers de sauvegarde avant restauration
