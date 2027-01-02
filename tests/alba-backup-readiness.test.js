@@ -35,5 +35,6 @@ assert.match(importer, /documentsAvant/, "restore must snapshot existing Indexed
 assert.match(importer, /Retour arrière IndexedDB impossible/, "restore must attempt to roll back documents after a later failure");
 assert.match(importer, /Object\.entries\(stockageAvant\)/, "restore must restore every previous local storage value");
 assert.match(importer, /Identifiant de document en double/, "restore must reject duplicate document identifiers");
+assert.match(importer, /new File\(\[contenu\],d\.nomFichier/, "restore must preserve the original document filename and file metadata");
 
 console.log("ALBA local backup and restore coverage: OK");
