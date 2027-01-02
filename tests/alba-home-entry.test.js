@@ -60,4 +60,9 @@ assert.match(html, /suivi\["cas:"\+x\.id\]/, "scenario must read each test case'
 assert.ok(html.includes("albaTestLabExaminer(") && html.includes("cas:"), "each scenario case must call the recorded examination action using its case key");
 assert.match(html, /Cas examinés/, "scenario dashboard must expose case progress");
 assert.match(html, /jamais une conformité ou une validation technique/, "case examination must not be presented as technical validation");
+assert.match(html, /Observation du laboratoire fictif TEST 1/, "ALBA CORE must identify the fictional source of test observations");
+assert.match(html, /Reprendre une observation du scénario fictif/, "ALBA CORE must turn a recorded test observation into a follow-up suggestion");
+assert.match(html, /aucune réserve n’est créée automatiquement/, "test observations must never create reservations automatically");
+assert.match(html, /!String\(observation\.note\|\|""\)\.trim\(\)/, "only non-empty recorded observations may feed ALBA CORE");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
