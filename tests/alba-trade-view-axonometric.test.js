@@ -16,7 +16,7 @@ const zones = [
 const html = api.renderAxonometric(zones,"Électricité");
 assert.match(html, /<svg/);
 assert.match(html, /Séjour/);
-assert.match(html, /Cuisine/);
+assert.doesNotMatch(html, /Cuisine/, "zones without a recorded height are excluded from 3D");
 assert.match(html, /5\.00 × 4\.00 × 2\.50 m/);
 assert.doesNotMatch(html, /Cuisine/);
 assert.match(html, /&lt;script&gt;/);
