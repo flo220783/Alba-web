@@ -5491,6 +5491,7 @@ async function enregistrerDocument(e,pid){
  const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre,categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),lot:document.getElementById("docLot").value,origine:document.getElementById("docOrigine").value,datePiece:document.getElementById("docDatePiece").value,reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
  const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
  try{
+  albaValiderFichierDocument(doc);
   const db=await ouvrirBaseDocuments();
   const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);await albaAttendreTransactionDocuments(tx);
   const projet=projets.find(x=>String(x.id)===String(pid));if(projet){albaJournaliser(projet,"Document ajouté : "+doc.titre+" ("+doc.categorie+")","document");sauvegarder();}
