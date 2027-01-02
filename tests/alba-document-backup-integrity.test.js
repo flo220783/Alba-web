@@ -37,6 +37,10 @@ const validationStart = html.indexOf("function albaValiderStructureSauvegarde");
 const validationEnd = html.indexOf("async function importerSauvegarde", validationStart);
 const backupValidation = html.slice(validationStart, validationEnd);
 const backupContext = vm.createContext({ Set, Error, Number, String, Array, Object });
+const mapsHelperStart = html.indexOf("function albaValiderRepereMaps");
+const mapsHelperEnd = html.indexOf("let albaMapsStockageCorrompu", mapsHelperStart);
+assert.ok(mapsHelperStart >= 0 && mapsHelperEnd > mapsHelperStart, "MAPS backup validator must exist");
+vm.runInContext(html.slice(mapsHelperStart, mapsHelperEnd), backupContext);
 vm.runInContext("function albaTailleBase64(s){const p=s.endsWith('==')?2:s.endsWith('=')?1:0;return Math.floor(s.length*3/4)-p;}\n"+backupValidation, backupContext);
 const valid = { format: "ALBA_BACKUP", version: 1, projets: [{id:"p1"}], documents: [{id:"d1", projetId:"p1", nomFichier:"photo.png", taille:4, fichierBase64:"dGVzdA=="}] };
 assert.equal(backupContext.albaValiderStructureSauvegarde(valid), true);
@@ -44,5 +48,8 @@ assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, docu
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],nomFichier:""}]}), /Nom de fichier absent/);
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],projetId:null}]}), /Chantier associé absent/);
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],projetId:"missing-project"}]}), /Chantier associé introuvable/);
+assert.equal(backupContext.albaValiderStructureSauvegarde({...valid,reperagesMAPS:[{id:1,nom:"Repère",lat:43.5,lon:6.2,projectId:"p1"}]}), true);
+assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid,reperagesMAPS:[{id:1,nom:"Repère",lat:43.5,lon:6.2,projectId:"missing"}]}), /Chantier associé introuvable/);
+assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid,reperagesMAPS:[{id:1,nom:"A",lat:43.5,lon:6.2},{id:1,nom:"B",lat:43.6,lon:6.3}]}), /Identifiant de repérage MAPS absent ou en double/);
 
 console.log("ALBA document backup file integrity: OK");
