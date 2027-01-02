@@ -4512,7 +4512,7 @@ function albaAnalyserDependancesMultiMetiers(p){
  return points.map((point,index)=>{
   const suivi=coordination.find(x=>String(x.id)===String(point.id));
   const intervention=planning.find(x=>String(x.id)===String(point.id));
-  const valide=!!(suivi&&suivi.statut==="Validé par le responsable");
+  const valide=!!((suivi&&suivi.statut==="Validé par le responsable")||(intervention&&intervention.statut==="Validé par le responsable"));
   let etat="À examiner";
   if(valide)etat="Validé par le responsable";
   else if(intervention&&intervention.statut==="Réalisée — à valider")etat="Réalisée · validation attendue";
