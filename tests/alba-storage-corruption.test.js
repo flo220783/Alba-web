@@ -32,8 +32,8 @@ function makeContext(raw) {
 
 const corruptRaw = "{ chantier illisible";
 const corrupt = makeContext(corruptRaw);
-assert.equal(corrupt.context.albaStockageProjetsCorrompu, true);
-assert.equal(corrupt.context.projets.length, 0);
+assert.equal(vm.runInContext("albaStockageProjetsCorrompu", corrupt.context), true);
+assert.equal(vm.runInContext("projets.length", corrupt.context), 0);
 assert.equal(corrupt.values.get("alba_projects_v02"), corruptRaw, "corrupt raw data must remain untouched");
 assert.equal(corrupt.alerts.length, 1, "the user must be warned at startup");
 assert.equal(corrupt.context.sauvegarder(), false, "writes must be blocked while project data is corrupt");
@@ -41,20 +41,20 @@ assert.equal(corrupt.values.get("alba_projects_v02"), corruptRaw, "a save must n
 assert.equal(corrupt.writes, 0);
 
 const wrongShape = makeContext('{"id":"not-an-array"}');
-assert.equal(wrongShape.context.albaStockageProjetsCorrompu, true);
+assert.equal(vm.runInContext("albaStockageProjetsCorrompu", wrongShape.context), true);
 assert.equal(wrongShape.context.sauvegarder(), false);
 assert.equal(wrongShape.values.get("alba_projects_v02"), '{"id":"not-an-array"}');
 
 const healthy = makeContext('[{"id":"ALBA-TEST-001"}]');
-assert.equal(healthy.context.albaStockageProjetsCorrompu, false);
-assert.equal(healthy.context.projets[0].id, "ALBA-TEST-001");
+assert.equal(vm.runInContext("albaStockageProjetsCorrompu", healthy.context), false);
+assert.equal(vm.runInContext("projets[0].id", healthy.context), "ALBA-TEST-001");
 assert.equal(healthy.context.sauvegarder(), true);
 assert.equal(healthy.writes, 1);
 assert.equal(JSON.parse(healthy.values.get("alba_projects_v02"))[0].id, "ALBA-TEST-001");
 
 const absent = makeContext(undefined);
 assert.equal(absent.context.albaStockageProjetsCorrompu, false);
-assert.deepEqual(Array.from(absent.context.projets), []);
+assert.deepEqual(Array.from(vm.runInContext("projets", absent.context)), []);
 
 const exporterStart = html.indexOf("async function exporterSauvegarde()");
 const importerStart = html.indexOf("async function importerSauvegarde()", exporterStart);
