@@ -5081,9 +5081,65 @@ document.getElementById("details").classList.add("hidden");
 albaProjetEtapeCourante=1;albaProjetEtape((!p.client||!p.adresse)?1:0);
 document.getElementById("formulaire").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function supprimer(id){
-if(!confirm("Supprimer définitivement ce chantier et ses visites de ce téléphone ?"))return;
-projets=projets.filter(p=>p.id!==id);fermerDetails();sauvegarder();
+function albaPreparerSuppressionProjet(pid,projetsSource,plansSource,relevesSource,reperagesSource){
+ const id=String(pid);
+ return {
+  projets:projetsSource.filter(p=>String(p.id)!==id),
+  plans:Object.fromEntries(Object.entries(plansSource).filter(([key])=>String(key)!==id)),
+  releves3D:Object.fromEntries(Object.entries(relevesSource).filter(([key])=>String(key)!==id)),
+  reperages:reperagesSource.filter(item=>String(item?.projectId??"")!==id)
+ };
+}
+async function supprimer(id){
+ const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
+ if(!confirm("Supprimer définitivement « "+(projet.nom||"ce chantier")+" » et toutes ses données locales : visites, documents et photos, plans, relevés 3D et repérages associés ? Cette action est irréversible. Exporte une sauvegarde avant de continuer si tu souhaites conserver ces éléments."))return;
+ const cles=[CLE,ALBA_PLAN_KEY,ALBA_VISIT3D_KEY,ALBA_MAPS_KEY];
+ let avant=null,docsASupprimer=[],db=null;
+ const projetsAvant=projets;
+ try{
+  if(albaStockageProjetsCorrompu)throw new Error("Le stockage des chantiers est illisible. Restaure une sauvegarde avant toute suppression.");
+  const plans=albaPlanLoadAll(),releves=albaVisit3DLoadAll();
+  if(albaStockagesObjetsCorrompus[ALBA_PLAN_KEY]||albaStockagesObjetsCorrompus[ALBA_VISIT3D_KEY])throw new Error("Les plans ou relevés 3D sont illisibles. Aucune suppression effectuée.");
+  const brutMaps=localStorage.getItem(ALBA_MAPS_KEY),reperages=brutMaps===null?[]:JSON.parse(brutMaps);
+  if(!Array.isArray(reperages))throw new Error("Les repérages cartographiques sont illisibles. Aucune suppression effectuée.");
+  db=await ouvrirBaseDocuments();
+  const documents=await albaLireTousDocuments(db);
+  docsASupprimer=documents.filter(d=>String(d?.projetId)===String(id));
+  if(docsASupprimer.some(d=>d?.id===undefined||d?.id===null||String(d.id)===""))throw new Error("Un document associé ne possède pas d'identifiant exploitable.");
+  const filtres=albaPreparerSuppressionProjet(id,projets,plans,releves,reperages);
+  avant=Object.fromEntries(cles.map(cle=>[cle,localStorage.getItem(cle)]));
+  // Préparer les écritures locales ; en cas d'échec IndexedDB, restaurer les valeurs exactes.
+  localStorage.setItem(CLE,JSON.stringify(filtres.projets));
+  if(!albaPlanSaveAll(filtres.plans))throw new Error("Impossible d'enregistrer le nettoyage des plans.");
+  if(!albaVisit3DSaveAll(filtres.releves3D))throw new Error("Impossible d'enregistrer le nettoyage des relevés 3D.");
+  localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(filtres.reperages));
+  if(docsASupprimer.length){
+   await new Promise((resolve,reject)=>{
+    let tx;
+    try{
+     tx=db.transaction("documents","readwrite");
+     tx.objectStore("documents");
+     const attente=albaAttendreTransactionDocuments(tx);
+     docsASupprimer.forEach(doc=>tx.objectStore("documents").delete(doc.id));
+     attente.then(resolve,reject);
+    }catch(e){reject(e);}
+   });
+  }
+  projets=filtres.projets;
+  fermerDetails();
+  afficher();
+  albaMapsAfficherEnregistres();
+  alert("Chantier supprimé. Ses documents, photos, plans, relevés 3D et repérages associés ont également été supprimés de cet appareil.");
+ }catch(e){
+  let restaurationOK=true;
+  if(avant){
+   try{Object.entries(avant).forEach(([cle,valeur])=>{if(valeur===null)localStorage.removeItem(cle);else localStorage.setItem(cle,valeur);});}
+   catch(rollback){restaurationOK=false;console.error("ALBA suppression — restauration locale",rollback);}
+  }
+  projets=projetsAvant;
+  try{afficher();}catch(renderError){console.error("ALBA suppression — rafraîchissement",renderError);}
+  alert("Suppression interrompue : "+(e?.message||"erreur inconnue")+(restaurationOK?". Les données locales précédentes ont été restaurées.":". ATTENTION : vérifie les données locales et restaure une sauvegarde si nécessaire."));
+ }
 }
 function nouvelleVisite(pid){
 chantierVisite=pid;visiteEdition=null;formVisite({});
