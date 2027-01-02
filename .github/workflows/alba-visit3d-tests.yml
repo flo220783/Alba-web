@@ -46,6 +46,8 @@ on:
   pull_request:
     paths:
       - "modules/alba-visit3d-interior.js"
+      - "modules/alba-trade-view.js"
+      - "tests/alba-trade-view.test.js"
       - "tests/alba-visit3d-interior.test.js"
       - "modules/alba-visit3d-interior-adapter.js"
       - "tests/alba-visit3d-interior-adapter.test.js"
