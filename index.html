@@ -5716,7 +5716,7 @@ async function enregistrerDocument(e,pid){
   albaValiderFichierDocument(doc);
   const db=await ouvrirBaseDocuments();
   const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);await albaAttendreTransactionDocuments(tx);
-  const projet=projets.find(x=>String(x.id)===String(pid));if(projet){albaJournaliser(projet,"Document ajouté : "+doc.titre+" ("+doc.categorie+")","document");sauvegarder();}
+  const projet=projets.find(x=>String(x.id)===String(pid));if(projet){albaJournaliser(projet,"Document ajouté : "+doc.titre+" ("+doc.categorie+")","document");if(!sauvegarder())alert("Le document est bien enregistré, mais son ajout au journal du chantier n’a pas pu être sauvegardé. Libère de l’espace puis réessaie.");}
   voir(pid);
  }catch(err){alert("Impossible d'enregistrer ce document. Vérifie l'espace disponible dans le navigateur.");b.disabled=false;b.textContent="ENREGISTRER LE DOCUMENT";}
 }
