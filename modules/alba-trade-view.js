@@ -55,6 +55,26 @@
   const colors={"Photovoltaïque":"#55c8ff","Électricité":"#ff777e","Plomberie":"#36bde8","Climatisation":"#ad91ff","Couverture":"#c4d6e2","Étanchéité":"#78d8c6","Menuiserie":"#e7a5ed","Maçonnerie":"#d8bd98","Terrassement":"#d8b477"};
   return colors[trade]||"#ffffff";
  };
+ const networkMatch=(net,trade)=>{
+  const raw=[net.type,net.metier,net.lot,net.designation,net.parcours].filter(Boolean).join(" ").toLowerCase();
+  const patterns={"Photovoltaïque":/solaire|photovolta|pv|dc|ac|onduleur/,"Électricité":/électric|electric|courant|câble|cable|alimentation/,"Plomberie":/plomb|sanitaire|eau|évacuation|evacuation/,"Climatisation":/clim|ventil|chauffage|frigorifique|vmc/,"Couverture":/couverture|toiture|charpente|tuile/,"Étanchéité":/étanch|membrane/,"Menuiserie":/menuiserie|fenêtre|porte/,"Maçonnerie":/maçon|structure|béton|mur/,"Terrassement":/terrassement|drainage/};
+  return !!raw&&!!patterns[trade]&&patterns[trade].test(raw);
+ };
+ const networkColor=net=>{
+  const raw=String(net.type||"").toLowerCase();
+  if(/plomb|eau|évacuation/.test(raw))return "#35b8e8";
+  if(/ventil|clim|vmc/.test(raw))return "#a78bfa";
+  if(/chauffage/.test(raw))return "#f59e0b";
+  if(/solaire|photovolta|dc|ac/.test(raw))return "#facc15";
+  if(/électric|electric|courant/.test(raw))return "#ff5b61";
+  return "#d9e7ef";
+ };
+ const validNetworkCoordinates=(zone,net)=>{
+  const base=Number(net.hauteur)||1.2;
+  const points=[{x:Number(net.x1),y:Number(net.z1),h:base},...(Array.isArray(net.points)?net.points:[]).map(p=>({x:Number(p.x),y:Number(p.z),h:Number(p.hauteur)||base})),{x:Number(net.x2),y:Number(net.z2),h:base}];
+  if(points.length<2||points.some(p=>![p.x,p.y,p.h].every(Number.isFinite)||p.x<0||p.y<0||p.x>Number(zone.longueur)||p.y>Number(zone.largeur)||p.h<0))return [];
+  return points;
+ };
  function renderAxonometricPlan(zones,trade){
   const rows=rowsOf(zones);
   if(!rows.length)return '<div class="alba-trade-plan-empty">Aucune zone avec dimensions et position X/Y exploitables. Complète le relevé pour afficher la vue volumétrique.</div>';
@@ -112,7 +132,21 @@
    }).join("");
    return '<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(3,w).toFixed(1)+'" height="'+Math.max(3,h).toFixed(1)+'" rx="5" fill="#163a55" stroke="#61b8dc" stroke-width="1.8"/><text x="'+(x+6).toFixed(1)+'" y="'+(y+15).toFixed(1)+'" fill="#eef8ff" font-size="10">'+label+'</text><text x="'+(x+6).toFixed(1)+'" y="'+(y+29).toFixed(1)+'" fill="#a9c8dc" font-size="8">'+Number(z.longueur).toFixed(2)+' × '+Number(z.largeur).toFixed(2)+' m</text>'+markers+'</g>';
   }).join("");
-  return '<svg class="alba-trade-plan-svg" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Plan de repérage indicatif des zones du lot '+esc(trade)+'"><defs><pattern id="albaTradeGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".6"/></pattern></defs><rect width="100%" height="100%" fill="#0b1c2b"/><rect width="100%" height="100%" fill="url(#albaTradeGrid)"/>'+zoneShapes+'<text x="'+pad+'" y="'+(svgH-8)+'" fill="#91aec2" font-size="8">VUE DE DESSUS · REPÉRAGE INDICATIF · NON EXÉCUTIF</text></svg><p class="alba-trade-plan-note">Les pastilles indiquent un nombre d’équipements ou de réseaux recensés dans la zone, pas leur position exacte. Les données non renseignées ne sont pas reconstituées.</p>';
+  const byId=new Map((Array.isArray(zones)?zones:[]).map(z=>[String(z.id),z]));
+  const networkPaths=(Array.isArray(zones)?zones:[]).flatMap(zone=>(Array.isArray(zone.reseaux)?zone.reseaux:[]).filter(net=>networkMatch(net,trade)).map(net=>{
+   const coords=validNetworkCoordinates(zone,net);if(coords.length<2)return "";
+   const points=coords.map(p=>({x:pad+(Number(zone.position.x)+p.x-minX)*scale,y:pad+(Number(zone.position.y)+p.y-minY)*scale}));
+   const color=networkColor(net),planned=/projet|prévu|prevu|à créer|a creer/i.test(String(net.statut||"")),dash=planned?' stroke-dasharray="6 4"':"";
+   const path=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+   return '<g><title>'+esc((net.type||"Réseau")+" · "+(net.statut||"état non renseigné")+" · "+zone.zone+" · tracé saisi")+'</title><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>'+points.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="'+color+'" stroke="#071827" stroke-width="1"/>').join("")+'</g>';
+  })).join("");
+  const verticalPaths=(Array.isArray(zones)?zones:[]).flatMap(zone=>(Array.isArray(zone.liaisonsReseaux)?zone.liaisonsReseaux:[]).filter(link=>networkMatch(link,trade)).map(link=>{
+   const target=byId.get(String(link.destinationId));if(!target||!target.position)return "";
+   const v=[link.x1,link.z1,link.x2,link.z2].map(Number);if(v.some(n=>!Number.isFinite(n))||v[0]<0||v[1]<0||v[0]>Number(zone.longueur)||v[1]>Number(zone.largeur)||v[2]<0||v[3]<0||v[2]>Number(target.longueur)||v[3]>Number(target.largeur))return "";
+   const a={x:pad+(Number(zone.position.x)+v[0]-minX)*scale,y:pad+(Number(zone.position.y)+v[1]-minY)*scale},b={x:pad+(Number(target.position.x)+v[2]-minX)*scale,y:pad+(Number(target.position.y)+v[3]-minY)*scale},color=networkColor(link),planned=/projet|prévu|prevu/i.test(String(link.statut||"")),dash=planned?' stroke-dasharray="6 4"':"";
+   return '<g><title>'+esc((link.parcours||link.type||"Liaison entre zones")+" · "+zone.zone+" → "+target.zone)+'</title><path d="M'+a.x.toFixed(1)+' '+a.y.toFixed(1)+' L'+b.x.toFixed(1)+' '+b.y.toFixed(1)+'" fill="none" stroke="'+color+'" stroke-width="3.2"'+dash+'/><circle cx="'+a.x.toFixed(1)+'" cy="'+a.y.toFixed(1)+'" r="3.5" fill="'+color+'"/><circle cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="3.5" fill="'+color+'"/></g>';
+  })).join("");
+  return '<svg class="alba-trade-plan-svg" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Plan de repérage indicatif des zones du lot '+esc(trade)+'"><defs><pattern id="albaTradeGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".6"/></pattern></defs><rect width="100%" height="100%" fill="#0b1c2b"/><rect width="100%" height="100%" fill="url(#albaTradeGrid)"/>'+zoneShapes+networkPaths+verticalPaths+'<text x="'+pad+'" y="'+(svgH-8)+'" fill="#91aec2" font-size="8">ZONES ET CHEMINEMENTS · TRACÉS SAISIS UNIQUEMENT</text></svg><p class="alba-trade-plan-note">Les traits colorés représentent les cheminements dont les points de passage sont enregistrés. Les pointillés signalent un réseau déclaré comme projeté. Les liaisons inter-zones sont affichées seulement si leurs deux extrémités sont renseignées. Ce plan reste indicatif.</p>';
  }
 
  function renderAxonometric(zones,trade){
