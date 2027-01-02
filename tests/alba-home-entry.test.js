@@ -163,4 +163,25 @@ assert.ok(planningRender.includes('Métiers associés :'), "planning entries mus
 assert.ok(planningRender.includes('x.origine==="Observation laboratoire TEST 1"'), "planning entries must preserve the TEST 1 source marker");
 assert.ok(planningRender.includes('x.referenceCasTest'), "planning entries must preserve the originating test case reference");
 
+
+function extractFunction(name,nextName){
+ const start=html.indexOf("function "+name+"(");
+ const end=html.indexOf("function "+nextName+"(",start+1);
+ assert.ok(start>=0&&end>start,"function "+name+" must exist");
+ return html.slice(start,end);
+}
+const planifier=extractFunction("albaPlanifierIntervention","albaMarquerInterventionRealisee");
+assert.ok(planifier.includes('!=="À planifier"'), "only unplanned interventions may be scheduled");
+assert.ok(planifier.includes('controle.getFullYear()!==annee'), "planned dates must be calendar-valid");
+assert.ok(planifier.includes('x.statut="Planifiée"'), "planning must set the Planifiée state");
+assert.ok(planifier.includes('if(sauvegarder())voir(id)'), "planning must rerender only after successful save");
+const realiser=extractFunction("albaMarquerInterventionRealisee","albaValiderIntervention");
+assert.ok(realiser.includes('x.statut!=="Planifiée"'), "completion must require a planned intervention");
+assert.ok(realiser.includes('x.statut="Réalisée — à valider"'), "completion must await human validation");
+const valider=extractFunction("albaValiderIntervention","albaInterfacesProjet");
+assert.ok(valider.includes('x.statut!=="Réalisée — à valider"'), "validation must require declared completion");
+assert.ok(valider.includes('x.statut="Validé par le responsable"'), "final validation must use the canonical CORE status");
+assert.ok(valider.includes('x.valideePar=nom.trim()'), "final validation must record the responsible person");
+assert.ok(html.includes('suivi&&suivi.statut==="Validé par le responsable"'), "CORE dependency analysis must recognise the canonical validated status");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
