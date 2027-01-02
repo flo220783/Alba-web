@@ -4,10 +4,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const helperStart = html.indexOf("function albaTailleBase64(base64)");
 const start = html.indexOf("function albaValiderStructureSauvegarde(data)");
 const end = html.indexOf("async function importerSauvegarde()", start);
-assert.ok(start >= 0 && end > start, "backup structure validator must exist before restore");
-const source = html.slice(start, end);
+assert.ok(helperStart >= 0 && start > helperStart && end > start, "backup helpers and structure validator must exist before restore");
+const source = html.slice(helperStart, end);
 const context = {};
 vm.createContext(context);
 vm.runInContext(source, context);
