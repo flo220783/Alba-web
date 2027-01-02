@@ -4650,17 +4650,20 @@ z.innerHTML='<div class="empty">Aucun dossier pour le moment.<br>Crée ton premi
 if(!filtrés.length){
 z.innerHTML='<div class="empty">Aucun dossier ne correspond à ta recherche.<br>Essaie un autre mot ou change le filtre.</div>';return;
 }
-z.innerHTML=filtrés.map(p=>`
-<div class="project ${String(p.id)==="ALBA-TEST-001"?"alba-project-showcase":""}">
-<div class="section-heading"><h3>${echapper(p.nom)}</h3><span class="status">${echapper(p.statut)}</span></div>${String(p.id)==="ALBA-TEST-001"?'<div class="alba-demo-label">CHANTIER VITRINE · DONNÉES FICTIVES</div>':""}
-<div class="muted">${echapper(p.client||"Client non renseigné")}</div>
-<div class="muted">${echapper(p.adresse||"Adresse à renseigner")}</div>
-<div class="muted">${echapper(p.metier)} · ${(p.visites||[]).length} visite(s)</div>
-<div class="trade-tags">${albaMetiersProjet(p).map(m=>`<span class="trade-tag">${echapper(m)}</span>`).join("")}</div>
-<div class="actions">
-<button class="secondary" onclick="voir(${albaInlineId(p.id)})">OUVRIR LE DOSSIER</button>
-<button class="secondary" onclick="modifier(${albaInlineId(p.id)})">MODIFIER</button>
-</div></div>`).join("");
+z.innerHTML=filtrés.map(p=>{
+ const demo=String(p.id)==="ALBA-TEST-001",visites=Array.isArray(p.visites)?p.visites.length:0;
+ const client=p.client||"Client à renseigner",adresse=p.adresse||"Adresse à renseigner";
+ const metiers=albaMetiersProjet(p);
+ return `<article class="project alba-project-card ${demo?"alba-project-showcase":""}">
+ <div class="alba-project-card-top"><span class="alba-project-eyebrow">${demo?"LABORATOIRE ALBA":"DOSSIER CHANTIER"}</span><span class="status">${echapper(p.statut||"À préparer")}</span></div>
+ <h3 class="alba-project-title">${echapper(p.nom)}</h3>
+ ${demo?'<div class="alba-demo-label">CHANTIER VITRINE · DONNÉES 100 % FICTIVES</div>':""}
+ <div class="alba-project-facts"><div><small>CLIENT</small><b>${echapper(client)}</b></div><div><small>LOCALISATION</small><b>${echapper(adresse)}</b></div></div>
+ <div class="alba-project-bottom"><span>◈ ${echapper(p.metier||"Métier à définir")}</span><span>▤ ${visites} visite(s)</span></div>
+ <div class="trade-tags">${metiers.map(m=>`<span class="trade-tag">${echapper(m)}</span>`).join("")}</div>
+ <div class="alba-project-actions"><button class="primary" onclick="voir(${albaInlineId(p.id)})">OUVRIR LE CHANTIER <span aria-hidden="true">→</span></button><button class="secondary" onclick="modifier(${albaInlineId(p.id)})" aria-label="Modifier ${echapper(p.nom)}">MODIFIER</button></div>
+ </article>`;
+}).join("");
 }
 function albaDossierAller(id){
  const target=document.getElementById(id);
@@ -5124,6 +5127,14 @@ html[data-theme="light"] .section-count{background:#edf7fa;border-color:#cce3ec;
 html[data-theme="light"] main>.card .notice{border-color:#d8e6eb}
 html[data-theme="light"] main>.card input:not([type="checkbox"]):not([type="radio"]):focus,html[data-theme="light"] main>.card select:focus,html[data-theme="light"] main>.card textarea:focus{border-color:#258bb4;box-shadow:0 0 0 3px rgba(37,139,180,.12)}
 
+
+/* ALBA v119 — chantier cards redesigned for fast field scanning */
+.alba-project-card{position:relative;display:flex;flex-direction:column;gap:11px;margin:12px 0;padding:17px;border:1px solid rgba(112,177,207,.24);border-radius:17px;background:linear-gradient(145deg,rgba(17,43,64,.96),rgba(9,27,43,.98));box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.alba-project-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.alba-project-eyebrow{font-size:9px;font-weight:900;letter-spacing:1.25px;color:#79cce9}.alba-project-title{margin:0!important;font-size:19px!important;line-height:1.2;letter-spacing:-.25px}
+.alba-project-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alba-project-facts>div{min-width:0;padding:10px;border:1px solid rgba(125,181,207,.15);border-radius:11px;background:rgba(105,163,192,.07)}.alba-project-facts small,.alba-project-facts b{display:block}.alba-project-facts small{margin-bottom:5px;color:#82a8bd;font-size:8px;font-weight:850;letter-spacing:1px}.alba-project-facts b{overflow-wrap:anywhere;color:#e4f2fa;font-size:11px;line-height:1.4;font-weight:650}.alba-project-bottom{display:flex;flex-wrap:wrap;gap:8px 16px;color:#9ebaca;font-size:10px}.alba-project-card .trade-tags{margin:0}.alba-project-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:2px}.alba-project-actions button{min-height:44px;margin:0!important}.alba-project-actions button:first-child{font-size:10px}.alba-project-actions button:last-child{padding-inline:13px;font-size:9px}
+.alba-project-showcase{border-color:rgba(67,190,224,.62)!important;background:linear-gradient(145deg,rgba(13,57,79,.98),rgba(8,30,47,.99))!important}.alba-project-showcase .alba-project-eyebrow{color:#8be4ff}
+html[data-theme="light"] .alba-project-card{background:linear-gradient(145deg,#fff,#f3f8fb);border-color:#d3e2e9;box-shadow:0 8px 20px rgba(31,61,79,.06)}html[data-theme="light"] .alba-project-facts>div{background:#f5f9fb;border-color:#e0eaf0}html[data-theme="light"] .alba-project-facts b{color:#24485b}html[data-theme="light"] .alba-project-facts small{color:#648293}html[data-theme="light"] .alba-project-bottom{color:#607d8d}html[data-theme="light"] .alba-project-showcase{background:linear-gradient(145deg,#f0faff,#fff)!important}
+@media(max-width:520px){.alba-project-card{padding:14px;margin:10px 0;border-radius:15px;gap:10px}.alba-project-title{font-size:18px!important}.alba-project-facts{grid-template-columns:1fr}.alba-project-facts>div{padding:9px}.alba-project-actions{grid-template-columns:minmax(0,1fr) 92px}.alba-project-actions button{min-height:48px}}
 </style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
  w.document.body.appendChild(w.document.importNode(copy,true));
  w.document.close();w.onload=()=>{w.focus();w.print();};
