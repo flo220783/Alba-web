@@ -1824,7 +1824,7 @@ async function afficherEspacesTravail(){
  zoneV.innerHTML=visites.length?visites.map(({p,v})=>'<div class="visit"><strong>'+echapper(v.date||"Date non renseignée")+' · '+echapper(p.nom)+'</strong><div class="muted">'+echapper(v.technicien||"Technicien non renseigné")+' · '+echapper(v.batiment||"Bâtiment non précisé")+' · '+(v.photos||[]).length+' photo(s)</div><span class="status">'+echapper(v.etat||"Visite enregistrée")+'</span><button class="secondary" style="width:100%;margin-top:10px" onclick="voirVisite('+p.id+','+v.id+')">CONSULTER LA VISITE</button></div>').join(""):'<div class="empty">Aucune visite enregistrée pour le moment.</div>';
  try{
   const db=await ouvrirBaseDocuments();
-  albaDocsBibliotheque=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  albaDocsBibliotheque=await albaLireTousDocuments(db);
   albaDocsBibliotheque.sort((a,b)=>(b.date||0)-(a.date||0));
   document.getElementById("documentCount").textContent=albaDocsBibliotheque.length+" DOCUMENT"+(albaDocsBibliotheque.length>1?"S":"");
   zoneD.innerHTML='<div class="alba-library-intro"><span>ALBA DOCUMENTS · BIBLIOTHÈQUE CENTRALE</span><p>Retrouve les pièces de tous tes chantiers, puis ouvre le dossier associé pour les consulter et les gérer.</p></div><div id="albaLibraryCards"></div>';
@@ -2153,7 +2153,7 @@ async function albaCreerTestNumero1(){
 async function albaAjouterDocumentDemo(pid){
  try{
   const db=await ouvrirBaseDocuments();
-  const existing=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  const existing=await albaLireTousDocuments(db);
   if(existing.some(d=>d.id==="alba-demo-synoptique-001"))return;
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760"><rect width="1200" height="760" fill="#f3f7fb"/><text x="55" y="65" font-family="Arial" font-size="32" font-weight="700" fill="#12324a">ALBA · SYNOPTIQUE PÉDAGOGIQUE</text><text x="55" y="105" font-family="Arial" font-size="20" fill="#456">Scénario fictif TEST NUMÉRO 1 · hypothèse PV 20 × 500 Wc</text><rect x="70" y="175" width="245" height="145" rx="18" fill="#d9efff" stroke="#1684bd" stroke-width="4"/><text x="192" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#12324a">CHAMP PV</text><text x="192" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#12324a">20 modules</text><text x="192" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Puissance théorique 10 kWc</text><path d="M315 248 H430" stroke="#1684bd" stroke-width="8" fill="none"/><path d="M415 232 L435 248 L415 264" stroke="#1684bd" stroke-width="8" fill="none"/><rect x="445" y="175" width="260" height="145" rx="18" fill="#e5e9ff" stroke="#5d67b8" stroke-width="4"/><text x="575" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#202c66">CONVERSION</text><text x="575" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#202c66">Onduleur à définir</text><text x="575" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Architecture non choisie</text><path d="M705 248 H820" stroke="#5d67b8" stroke-width="8" fill="none"/><path d="M805 232 L825 248 L805 264" stroke="#5d67b8" stroke-width="8" fill="none"/><rect x="840" y="175" width="280" height="145" rx="18" fill="#e0f5e9" stroke="#26945a" stroke-width="4"/><text x="980" y="220" text-anchor="middle" font-family="Arial" font-size="23" font-weight="700" fill="#14532d">INSTALLATION</text><text x="980" y="258" text-anchor="middle" font-family="Arial" font-size="19" fill="#14532d">Tableau / charges</text><text x="980" y="288" text-anchor="middle" font-family="Arial" font-size="17" fill="#456">Raccordement à étudier</text><rect x="445" y="405" width="260" height="125" rx="18" fill="#fff0d6" stroke="#c58a27" stroke-width="4"/><text x="575" y="450" text-anchor="middle" font-family="Arial" font-size="22" font-weight="700" fill="#704b0b">STOCKAGE</text><text x="575" y="490" text-anchor="middle" font-family="Arial" font-size="19" fill="#704b0b">Batterie éventuelle</text><path d="M575 320 V400" stroke="#c58a27" stroke-width="7" stroke-dasharray="12 10" fill="none"/><text x="600" y="610" text-anchor="middle" font-family="Arial" font-size="25" font-weight="700" fill="#b42318">DOCUMENT FICTIF · NON EXÉCUTIF</text><text x="600" y="650" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">Aucune protection, section, liaison ou conformité n’est définie.</text><text x="600" y="682" text-anchor="middle" font-family="Arial" font-size="18" fill="#456">À remplacer par une étude et un schéma validés par un professionnel habilité.</text></svg>';
   const blob=new Blob([svg],{type:"image/svg+xml"});
@@ -5296,10 +5296,7 @@ async function exporterSauvegarde(){
  if(albaStockageProjetsCorrompu){alert("Export bloqué : les données locales des chantiers sont illisibles. Ne crée pas une sauvegarde vide qui pourrait remplacer une copie saine. Restaure une sauvegarde valide.");return;}
  try{
   const db=await ouvrirBaseDocuments();
-  const docs=await new Promise((resolve,reject)=>{
-   const req=db.transaction("documents","readonly").objectStore("documents").getAll();
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
-  });
+  const docs=await albaLireTousDocuments(db);
   const documents=[];
   for(const d of docs){
    const buffer=await d.fichier.arrayBuffer();
@@ -5361,10 +5358,7 @@ async function importerSauvegarde(){
   const cles=[CLE,ALBA_PLAN_KEY,ALBA_VISIT3D_KEY,"alba_maps_v01"];
   stockageAvant=Object.fromEntries(cles.map(cle=>[cle,localStorage.getItem(cle)]));
   db=await ouvrirBaseDocuments();
-  documentsAvant=await new Promise((resolve,reject)=>{
-   const req=db.transaction("documents","readonly").objectStore("documents").getAll();
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Lecture des documents actuels impossible"));
-  });
+  documentsAvant=await albaLireTousDocuments(db);
   // Toutes les écritures sont faites après la préparation et la sauvegarde de l'état précédent.
   localStorage.setItem(CLE,JSON.stringify(data.projets));
   localStorage.setItem(ALBA_PLAN_KEY,JSON.stringify(nouveauxPlans));
@@ -5421,6 +5415,19 @@ function albaAttendreTransactionDocuments(tx){
   tx.oncomplete=()=>resolve(true);
   tx.onerror=()=>reject(tx.error||new Error("Transaction IndexedDB en échec"));
   tx.onabort=()=>reject(tx.error||new Error("Transaction IndexedDB annulée"));
+ });
+}
+async function albaLireTousDocuments(db){
+ return new Promise((resolve,reject)=>{
+  let resultat=null,erreur=null;
+  try{
+   const tx=db.transaction("documents","readonly");
+   const attente=albaAttendreTransactionDocuments(tx);
+   const req=tx.objectStore("documents").getAll();
+   req.onsuccess=()=>{resultat=req.result;};
+   req.onerror=()=>{erreur=req.error||new Error("Lecture des documents impossible");};
+   attente.then(()=>{if(erreur)reject(erreur);else if(resultat===null)reject(new Error("Lecture IndexedDB terminée sans résultat"));else resolve(resultat);},reject);
+  }catch(e){reject(e);}
  });
 }
 async function documentsDuChantier(pid){
