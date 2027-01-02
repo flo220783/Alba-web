@@ -15,7 +15,7 @@ for (const match of scripts) {
     new vm.Script(source, { filename: "index.html:inline-script-" + (checked + 1) });
     checked++;
   } catch (error) {
-    throw new Error("Erreur de syntaxe dans un script intégré de index.html : " + error.message);
+    throw new Error("Erreur de syntaxe dans un script intégré de index.html : " + error.message + (error.stack ? " | " + error.stack : ""));
   }
 }
 assert.ok(checked > 0, "Aucun script intégré n'a été contrôlé.");
