@@ -17,7 +17,7 @@ const valid = {
   format: "ALBA_BACKUP",
   version: 1,
   projets: [{ id: "ALBA-TEST-001", nom: "Villa fictive" }],
-  documents: [{ id: "DOC-1", nomFichier: "plan.pdf", fichierBase64: "SGVsbG8=" }],
+  documents: [{ id: "DOC-1", projetId: "ALBA-TEST-001", nomFichier: "plan.pdf", taille: 5, fichierBase64: "SGVsbG8=" }],
   plans: {},
   releves3D: {},
   reperagesMAPS: []
@@ -35,7 +35,7 @@ rejects(data => { data.version = 2; }, /Format ou version/);
 rejects(data => { data.projets = {}; }, /Listes de chantiers/);
 rejects(data => { data.projets.push({ id: "ALBA-TEST-001" }); }, /Identifiant de chantier en double/);
 rejects(data => { data.projets[0] = { nom: "Sans identifiant" }; }, /Chantier sans identifiant/);
-rejects(data => { data.documents.push({ id: "DOC-1", fichierBase64: "" }); }, /Identifiant de document en double/);
+rejects(data => { data.documents.push({ id: "DOC-1", projetId: "ALBA-TEST-001", nomFichier: "empty.bin", taille: 0, fichierBase64: "" }); }, /Identifiant de document en double/);
 rejects(data => { data.documents[0].fichierBase64 = "not base64!"; }, /Base64 invalide/);
 rejects(data => { data.documents[0].fichierBase64 = "SGVsbG8"; }, /Base64 invalide/);
 rejects(data => { data.plans = []; }, /Structure des plans/);
@@ -44,6 +44,7 @@ rejects(data => { data.reperagesMAPS = {}; }, /Structure des repérages MAPS/);
 
 const emptyFile = structuredClone(valid);
 emptyFile.documents[0].fichierBase64 = "";
+emptyFile.documents[0].taille = 0;
 assert.equal(context.albaValiderStructureSauvegarde(emptyFile), true, "empty files may have an empty Base64 payload");
 
 console.log("ALBA backup integrity runtime tests: OK");
