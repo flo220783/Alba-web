@@ -24,5 +24,5 @@ assert.match(html, /éléments non positionnés ne sont pas reconstitués/);
 assert.match(html, /tracé 3D saisi/);
 assert.match(html, /stroke-dasharray="6 4"/);
 assert.match(api.renderZonePlan(zones,"Électricité"), /Plan de repérage indicatif des zones du lot Électricité/);
-assert.match(api.renderAxonometric([], "Électricité"), /Aucune zone/);
+assert.match(api.renderAxonometric([], "Électricité"), /Vue volumétrique indisponible/);
 console.log("ALBA trade axonometric view: 10 assertions passed.");
