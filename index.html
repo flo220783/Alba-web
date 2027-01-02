@@ -1941,8 +1941,14 @@ function albaPlanInit(){
 /* ALBA VISIT 3D v0.1 — relevés structurés préparatoires à la maquette */
 const ALBA_VISIT3D_KEY="alba_visit3d_v01";
 async function albaAccederChantierTest(){
- // Attendre la création complète avant d’ouvrir le dossier du laboratoire.
- await albaCreerTestNumero1();
+ // Si le laboratoire existe déjà, l’ouvrir immédiatement sans relancer ses opérations annexes.
+ const existant=projets.find(x=>x&& (String(x.id)==="ALBA-TEST-001"||x.nom==="TEST NUMÉRO 1"));
+ if(existant){
+  try{voir(existant.id);return;}
+  catch(e){console.error("Ouverture directe du laboratoire",e);}
+ }
+ try{await albaCreerTestNumero1();}
+ catch(e){console.error("Accès au laboratoire TEST 1",e);alert("ALBA n’a pas pu ouvrir le laboratoire. Le chantier reste disponible dans Mes chantiers.");}
 }
 async function albaCreerTestNumero1(){
  const nom="TEST NUMÉRO 1";
@@ -2143,9 +2149,10 @@ async function albaCreerTestNumero1(){
   const sel=document.getElementById("visit3dProject");
   if(sel){sel.value=String(p.id);albaVisit3DRefresh();}
  }catch(e){affichageOK=false;console.error("ALBA TEST 1 — affichage relevés",e);}
- await albaAjouterDocumentDemo(id);
- try{await afficherEspacesTravail();}catch(e){console.warn("Actualisation bibliothèque test",e);}
+ // L’ouverture du chantier ne doit pas dépendre d’IndexedDB ou de l’ajout d’un document de démonstration.
  try{voir(id);}catch(e){affichageOK=false;console.error("ALBA TEST 1 — ouverture du dossier",e);}
+ albaAjouterDocumentDemo(id).then(()=>afficherEspacesTravail()).catch(e=>console.warn("Document de démonstration non ajouté",e));
+ try{afficherEspacesTravail();}catch(e){console.warn("Actualisation bibliothèque test",e);}
  alert(affichageOK
   ?"TEST NUMÉRO 1 est prêt : le dossier de la Villa des Amandiers est ouvert. Toutes les données restent fictives."
   :"TEST NUMÉRO 1 et ses données fictives sont enregistrés, mais son ouverture automatique a échoué. Retrouve-le dans Mes chantiers.");
