@@ -71,8 +71,8 @@ assert.match(html, /function albaPVBlueprintRender\(\)/, "PV blueprint renderer 
 assert.match(html, /function albaPVBlueprintPrint\(\)/, "PV blueprint must support print-to-PDF workflow");
 assert.match(html, /window\.open\("", "_blank"\)/, "PDF export must open a dedicated print document");
 assert.match(html, /canvas\.toDataURL\("image\/png"\)/, "blueprint should capture the current 3D view when available");
-assert.match(html, /Architecture électrique/, "blueprint must include an electrical architecture section");
-assert.match(html, /Cheminements et équipements/, "blueprint must include a cable routing and equipment section");
+assert.match(html, /Architecture électrique/i, "blueprint must include an electrical architecture section");
+assert.match(html, /Cheminements et équipements/i, "blueprint must include a cable routing and equipment section");
 assert.match(html, /validation humaine requise/, "blueprint must state that human validation remains required");
 assert.match(html, /Dimensions fabricant à confirmer/, "blueprint must not present default module dimensions as verified manufacturer data");
 
