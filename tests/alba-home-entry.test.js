@@ -15,7 +15,7 @@ assert.match(homeActions, /<b>Créer un chantier<\/b>/, "create-project action m
 assert.match(homeActions, /href="#chantiers"/, "home must link to the project list");
 assert.match(homeActions, /<b>Mes chantiers<\/b>/, "project-list action must have a clear French label");
 assert.match(homeActions, /href="#alba-visit3d"/, "home must link to the 3D visit area");
-assert.match(homeActions, /<b>Faire une visite<\/b>/, "visit action must have a clear French label");
+assert.match(homeActions, /<b>Préparer un relevé 3D<\/b>/, "3D workspace action must be clearly distinguished from a field visit");
 assert.match(html, /id="chantiers"/, "project-list destination must exist");
 assert.match(html, /id="alba-visit3d"/, "visit destination must exist");
 
