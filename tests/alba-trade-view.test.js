@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const context={};
+vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"..","modules","alba-trade-view.js"),"utf8"),context);
+const api=context.ALBA_TRADE_VIEW;
+assert.ok(api);
+assert.match(api.renderZonePlan([], "Électricité"),/Aucune zone/);
+const html=api.renderZonePlan([{zone:"Séjour",longueur:5,largeur:4,position:{x:0,y:0},equipementsElectriques:[{type:"prise"}]}],"Électricité");
+assert.match(html,/Séjour/);
+assert.match(html,/VUE DE DESSUS/);
+assert.match(html,/1/);
+assert.match(api.renderZonePlan([{zone:"<script>",longueur:5,largeur:4,position:{x:0,y:0}}],"Autre"),/&lt;script&gt;/);
+process.stdout.write("OK  ALBA trade view : plan indicatif, comptage et échappement HTML.\n");
