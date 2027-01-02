@@ -1388,6 +1388,74 @@ html[data-theme="light"] .plan-quick-tool.is-active{background:#187fa9!important
 }
 @media(prefers-reduced-motion:reduce){.workspace-tile,.plan-quick-tool,.alba-terrain-test{transition:none!important}}
 /* FIN ALBA WORKSPACE POLISH v130 */
+
+/* ALBA DOSSIER FINISH v131 — espace chantier comme poste de travail */
+.alba-dossier-hero{position:relative;overflow:hidden;padding:clamp(19px,3vw,30px)!important;border:1px solid rgba(105,190,224,.31)!important;border-radius:22px!important;background:radial-gradient(ellipse at 92% 4%,rgba(49,159,205,.22),transparent 42%),linear-gradient(132deg,#123653 0%,#0a263e 58%,#081d31 100%)!important;box-shadow:0 18px 38px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.alba-dossier-hero:after{content:"";position:absolute;right:-58px;bottom:-112px;width:240px;height:240px;border:1px solid rgba(133,211,239,.13);border-radius:50%;box-shadow:0 0 0 22px rgba(117,197,225,.025),0 0 0 48px rgba(117,197,225,.02);pointer-events:none}
+.alba-dossier-overline{position:relative;z-index:1;letter-spacing:2px}
+.alba-dossier-hero h2{position:relative;z-index:1;font-size:clamp(25px,4vw,36px);letter-spacing:-.8px;text-shadow:0 5px 22px rgba(0,0,0,.2)}
+.alba-dossier-hero>p{position:relative;z-index:1;font-size:13px;line-height:1.55}
+.alba-dossier-actions{position:relative;z-index:1;gap:9px}
+.alba-dossier-actions button{min-height:44px!important;padding:12px 16px!important;letter-spacing:.35px}
+.alba-dossier-nav{top:4px;padding:7px;border-radius:15px;border-color:rgba(105,184,215,.27);background:rgba(6,23,38,.91);box-shadow:0 9px 24px rgba(0,0,0,.19)}
+.alba-dossier-nav button{min-height:42px;border-radius:10px!important;border:1px solid transparent!important;background:transparent!important;color:#a9c5d6!important;font-weight:750!important;transition:background .16s,border-color .16s,color .16s}
+.alba-dossier-nav button.is-active{background:linear-gradient(130deg,rgba(39,142,184,.32),rgba(22,79,111,.35))!important;border-color:rgba(106,202,235,.34)!important;color:#e5f8ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.alba-dossier-nav button:active{transform:scale(.97)}
+.project-overview{position:relative;overflow:hidden;margin:16px 0;padding:19px!important;border-radius:18px!important;border-color:rgba(105,184,215,.25)!important;background:radial-gradient(ellipse at 100% 0%,rgba(46,153,196,.13),transparent 42%),linear-gradient(145deg,rgba(14,43,66,.96),rgba(8,28,46,.98))!important;box-shadow:0 12px 26px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.04)}
+.project-overview-head h3{font-size:21px;letter-spacing:-.45px}
+.project-overview-head .muted{line-height:1.5}
+.project-overview-mark{font-size:12px;letter-spacing:3px}
+.project-kpis{gap:9px;margin-top:16px}
+.project-kpis>div{min-height:75px;justify-content:center;padding:12px;border-radius:13px;border-color:rgba(113,181,210,.2);background:rgba(3,19,32,.37);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.project-kpis strong{font-size:25px;color:#effaff}
+.project-kpis small{font-size:10px;letter-spacing:.35px;color:#9ebccd}
+.alba-quick-workspace{gap:10px;margin:14px 0 20px}
+.alba-quick-workspace a{position:relative;overflow:hidden;min-height:112px;padding:15px;border:1px solid rgba(105,181,211,.23);border-radius:16px;background:linear-gradient(145deg,rgba(19,54,79,.96),rgba(8,29,47,.98));box-shadow:0 8px 20px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.04);transition:transform .16s,border-color .16s,box-shadow .16s}
+.alba-quick-workspace a:after{content:"";position:absolute;right:-28px;top:-35px;width:85px;height:85px;border-radius:50%;background:radial-gradient(circle,rgba(63,180,224,.14),transparent 68%);pointer-events:none}
+.alba-quick-workspace a:active{transform:scale(.98)}
+.alba-quick-workspace .quick-icon{display:grid;place-items:center;width:34px;height:34px;margin-bottom:8px;border:1px solid rgba(110,200,231,.24);border-radius:11px;background:rgba(41,145,185,.15);color:#91e0fb;font-size:17px}
+.alba-quick-workspace a strong{font-size:13px;letter-spacing:.1px}
+.alba-quick-workspace a small{font-size:10px;line-height:1.4;color:#9eb9c9}
+.alba-live-dashboard,.guided-panel{border-color:rgba(105,181,211,.22);border-radius:17px;box-shadow:0 10px 24px rgba(0,0,0,.11)}
+.dossier-group{margin:22px 0 25px}
+.dossier-group-title{padding-bottom:10px;border-bottom:1px solid rgba(110,174,203,.16)}
+.dossier-group-title>span{width:37px;height:37px;flex-basis:37px;border:1px solid rgba(110,194,225,.22);background:rgba(37,131,174,.16)}
+.dossier-group-title strong{letter-spacing:1px}
+#details>.visit{border-color:rgba(105,178,207,.21);border-radius:15px;background:linear-gradient(145deg,rgba(14,39,59,.8),rgba(8,27,44,.86));box-shadow:0 7px 18px rgba(0,0,0,.09)}
+#details>.section-title{margin-top:24px;padding-bottom:10px;border-bottom:1px solid rgba(110,174,203,.17);letter-spacing:1.2px}
+#details .alba-collapsible-form{border-color:rgba(105,178,207,.24);border-radius:15px}
+html[data-theme="light"] .alba-dossier-hero{background:radial-gradient(ellipse at 92% 4%,rgba(49,159,205,.12),transparent 42%),linear-gradient(132deg,#e5f3f8,#f5fafc 72%)!important;border-color:#c9e0e9!important;box-shadow:0 15px 32px rgba(33,76,96,.08),inset 0 1px 0 #fff!important}
+html[data-theme="light"] .alba-dossier-hero h2{color:#17364a}
+html[data-theme="light"] .alba-dossier-hero>p{color:#587181}
+html[data-theme="light"] .alba-dossier-nav{background:rgba(249,253,254,.94);border-color:#d5e5eb;box-shadow:0 8px 22px rgba(30,65,84,.1)}
+html[data-theme="light"] .alba-dossier-nav button{color:#587181!important}
+html[data-theme="light"] .alba-dossier-nav button.is-active{background:linear-gradient(130deg,#dff2f8,#eff9fc)!important;border-color:#b9dce8!important;color:#176b91!important}
+html[data-theme="light"] .project-overview{background:radial-gradient(ellipse at 100% 0%,rgba(46,153,196,.08),transparent 42%),linear-gradient(145deg,#fff,#f1f7f9)!important;border-color:#d4e5eb!important;box-shadow:0 10px 24px rgba(30,65,84,.06)}
+html[data-theme="light"] .project-kpis>div{background:rgba(255,255,255,.83);border-color:#d9e7ec}
+html[data-theme="light"] .project-kpis strong{color:#173d53}
+html[data-theme="light"] .project-kpis small{color:#637d8c}
+html[data-theme="light"] .alba-quick-workspace a{background:linear-gradient(145deg,#fff,#f0f7f9);border-color:#d5e5eb;box-shadow:0 7px 18px rgba(30,65,84,.06)}
+html[data-theme="light"] .alba-quick-workspace .quick-icon{background:#e5f4f9;color:#197da5;border-color:#cce5ee}
+html[data-theme="light"] .alba-quick-workspace a small{color:#657f8e}
+html[data-theme="light"] #details>.visit{background:linear-gradient(145deg,#fff,#f5f9fa);border-color:#d9e6eb;box-shadow:0 6px 16px rgba(30,65,84,.045)}
+@media(max-width:600px){
+ .alba-dossier-hero{padding:17px!important;border-radius:18px!important}
+ .alba-dossier-hero h2{font-size:25px}
+ .alba-dossier-actions{display:grid;grid-template-columns:1fr 1fr}
+ .alba-dossier-actions button{min-width:0;font-size:10px!important;padding:10px 7px!important}
+ .alba-dossier-nav{margin-inline:-3px;gap:5px}
+ .alba-dossier-nav button{min-height:40px;padding:8px 10px;font-size:10px}
+ .project-overview{padding:15px!important}
+ .project-kpis{gap:7px}
+ .project-kpis>div{min-height:68px;padding:9px}
+ .project-kpis strong{font-size:22px}
+ .alba-quick-workspace{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .alba-quick-workspace a{min-height:105px;padding:12px}
+ .alba-quick-workspace a strong{font-size:12px}
+ .alba-quick-workspace a small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.alba-dossier-nav button,.alba-quick-workspace a{transition:none!important}}
+/* FIN ALBA DOSSIER FINISH v131 */
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
