@@ -4699,6 +4699,7 @@ function afficher(){
 actualiserSMART();
 albaVisit3DRefresh();
 afficherEspacesTravail();
+albaAccueilActualiser();
 if(document.getElementById("alba-plan")&&!albaPlanCanvasReady)albaPlanInit();else if(albaPlanCanvasReady){const sel=document.getElementById("planProjet"),ancien=sel.value;sel.innerHTML=projets.length?projets.map(p=>`<option value="${p.id}">${echapper(p.nom)}</option>`).join(""):`<option value="">Créer un chantier pour commencer</option>`;if(projets.some(p=>String(p.id)===String(ancien)))sel.value=ancien;}
 const total=document.getElementById("metricTotal"),cours=document.getElementById("metricCours"),visites=document.getElementById("metricVisites");
 if(total)total.textContent=projets.length;
