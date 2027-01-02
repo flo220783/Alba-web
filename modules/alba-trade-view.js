@@ -61,6 +61,33 @@
   return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique schématique des zones du lot '+esc(trade)+'"><defs><pattern id="albaAxoGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".55"/></pattern></defs><rect width="100%" height="100%" rx="8" fill="#091a29"/><rect width="100%" height="100%" fill="url(#albaAxoGrid)"/>'+shapes+'<text x="12" y="'+(svgH-10)+'" fill="#91aec2" font-size="8">AXONOMÉTRIE · EMPRISES X/Y ENREGISTRÉES · HAUTEURS SELON RELEVÉ</text></svg><p class="alba-trade-plan-note">Vue volumétrique schématique construite depuis les dimensions et positions enregistrées. Les pastilles indiquent des éléments recensés, pas leur emplacement exact. Une hauteur absente reste signalée ; aucune géométrie n’est complétée automatiquement. Ce visuel ne remplace pas la maquette 3D interactive ni un plan d’exécution.</p>';
  }
  function renderZonePlan(zones,trade){return renderAxonometricPlan(zones,trade);}
+
+ function renderAxonometric(zones,trade){
+  const rows=(Array.isArray(zones)?zones:[]).filter(z=>
+   Number(z.longueur)>0&&Number(z.largeur)>0&&Number(z.hauteur??z.height)>0&&z.position&&
+   Number.isFinite(Number(z.position.x))&&Number.isFinite(Number(z.position.y))
+  );
+  if(!rows.length)return '<div class="alba-trade-plan-empty">Vue volumétrique indisponible : chaque zone doit disposer d’une longueur, d’une largeur, d’une hauteur et d’une position X/Y renseignées. Aucune hauteur ni position n’est supposée.</div>';
+  const cos=Math.cos(Math.PI/6),sin=Math.sin(Math.PI/6),project=(x,y,z)=>[(x-y)*cos,(x+y)*sin-z];
+  const vertices=[];
+  rows.forEach(z=>{
+   const x=Number(z.position.x),y=Number(z.position.y),l=Number(z.longueur),w=Number(z.largeur),h=Number(z.hauteur??z.height);
+   [[x,y,0],[x+l,y,0],[x+l,y+w,0],[x,y+w,0],[x,y,h],[x+l,y,h],[x+l,y+w,h],[x,y+w,h]].forEach(v=>vertices.push(project(...v)));
+  });
+  const minX=Math.min(...vertices.map(v=>v[0])),maxX=Math.max(...vertices.map(v=>v[0])),minY=Math.min(...vertices.map(v=>v[1])),maxY=Math.max(...vertices.map(v=>v[1]));
+  const scale=Math.min(620/Math.max(1,maxX-minX),300/Math.max(1,maxY-minY)),pad=32;
+  const svgW=Math.max(300,(maxX-minX)*scale+pad*2),svgH=Math.max(190,(maxY-minY)*scale+pad*2);
+  const point=(x,y,z)=>{const q=project(x,y,z);return [(q[0]-minX)*scale+pad,(q[1]-minY)*scale+pad];};
+  const poly=(pts,fill)=>'<polygon points="'+pts.map(v=>point(...v).map(n=>n.toFixed(1)).join(',')).join(' ')+'" fill="'+fill+'" stroke="#b9d8e8" stroke-width="1.2"/>';
+  const blocks=rows.map((z,i)=>{
+   const x=Number(z.position.x),y=Number(z.position.y),l=Number(z.longueur),w=Number(z.largeur),h=Number(z.hauteur??z.height);
+   const p000=[x,y,0],p100=[x+l,y,0],p110=[x+l,y+w,0],p010=[x,y+w,0],p001=[x,y,h],p101=[x+l,y,h],p111=[x+l,y+w,h],p011=[x,y+w,h];
+   const center=point(x+l/2,y+w/2,h);
+   return '<g>'+poly([p001,p101,p111,p011],'#277da5')+poly([p100,p110,p111,p101],'#174d70')+poly([p010,p110,p111,p011],'#123c5a')+'<text x="'+center[0].toFixed(1)+'" y="'+(center[1]-5).toFixed(1)+'" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">'+esc(z.zone||('Zone '+(i+1)))+'</text><text x="'+center[0].toFixed(1)+'" y="'+(center[1]+8).toFixed(1)+'" text-anchor="middle" fill="#d9f1ff" font-size="8">'+l.toFixed(2)+' × '+w.toFixed(2)+' × '+h.toFixed(2)+' m</text></g>';
+  }).join('');
+  return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique axonométrique indicative du lot '+esc(trade)+'"><rect width="100%" height="100%" fill="#0b1c2b"/>'+blocks+'<text x="'+pad+'" y="'+(svgH-9)+'" fill="#91aec2" font-size="8">VOLUMES ISSUS DES DIMENSIONS ET POSITIONS SAISIES · SANS TOITURE NI OUVERTURES</text></svg><p class="alba-trade-plan-note">Représentation axonométrique indicative des zones renseignées. Les hauteurs et positions manquantes sont exclues ; les niveaux et la géométrie réelle restent à confirmer.</p>';
+ }
+
  const style=root.document&&root.document.getElementById("alba-trade-view-styles");
  if(root.document&&!style){
   const node=root.document.createElement("style");node.id="alba-trade-view-styles";
