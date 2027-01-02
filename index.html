@@ -5452,10 +5452,15 @@ async function albaLireTousDocuments(db){
   }catch(e){reject(e);}
  });
 }
+function albaValiderDocumentsStockes(documents){
+ if(!Array.isArray(documents))throw new Error("Liste de documents invalide");
+ documents.forEach(d=>albaValiderFichierDocument(d));
+ return documents;
+}
 async function documentsDuChantier(pid){
  const db=await ouvrirBaseDocuments();
- const documents=await albaLireTousDocuments(db);
- return documents.filter(d=>d&&String(d.projetId)===String(pid)).sort((a,b)=>(Number(b.date)||0)-(Number(a.date)||0));
+ const documents=albaValiderDocumentsStockes(await albaLireTousDocuments(db));
+ return documents.filter(d=>String(d.projetId)===String(pid)).sort((a,b)=>(Number(b.date)||0)-(Number(a.date)||0));
 }
 function formulaireDocument(pid){
  const z=document.getElementById("details");
@@ -5534,10 +5539,11 @@ function filtrerDocuments(pid){
 }
 async function apercuDocument(id){
  try{
+  const z=document.getElementById("apercuDocument");if(!z)return;
   const d=await recupererDocument(id);if(!d)return;
+  albaValiderFichierDocument(d);
   if(albaApercuUrl)URL.revokeObjectURL(albaApercuUrl);
   albaApercuUrl=URL.createObjectURL(d.fichier);
-  const z=document.getElementById("apercuDocument");if(!z)return;
   z.classList.remove("hidden");
   const contenu=d.type==="application/pdf"
    ? `<iframe title="Aperçu PDF" src="${albaApercuUrl}" style="width:100%;height:65vh;border:0;border-radius:8px;background:white"></iframe>`
@@ -5568,12 +5574,23 @@ async function recupererDocument(id){
  return albaLireDocument(db,id);
 }
 async function ouvrirDocument(id){
- try{const d=await recupererDocument(id);if(!d)return;const url=URL.createObjectURL(d.fichier);window.open(url,"_blank");}
- catch(e){alert("Impossible d'ouvrir ce document.");}
+ try{
+  const d=await recupererDocument(id);if(!d)return;
+  albaValiderFichierDocument(d);
+  const url=URL.createObjectURL(d.fichier);
+  const fenetre=window.open(url,"_blank");
+  if(!fenetre){URL.revokeObjectURL(url);alert("L'ouverture a été bloquée par le navigateur. Utilise le bouton APERÇU ou TÉLÉCHARGER.");return;}
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){alert("Impossible d'ouvrir ce document : fichier absent ou illisible.");}
 }
 async function telechargerDocument(id){
- try{const d=await recupererDocument(id);if(!d)return;const url=URL.createObjectURL(d.fichier);const a=document.createElement("a");a.href=url;a.download=d.nomFichier;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
- catch(e){alert("Téléchargement impossible.");}
+ try{
+  const d=await recupererDocument(id);if(!d)return;
+  albaValiderFichierDocument(d);
+  const url=URL.createObjectURL(d.fichier);
+  const a=document.createElement("a");a.href=url;a.download=d.nomFichier;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){alert("Téléchargement impossible : fichier absent ou illisible.");}
 }
 async function supprimerDocument(id,pid){
  if(!confirm("Supprimer définitivement ce document de ce téléphone ?"))return;
