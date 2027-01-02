@@ -3970,7 +3970,7 @@ function alba3DConstruire(host,items){
    if(walkMode)walkStop();
    interiorView=false;roofOn=true;walls=true;floorsOn=true;partitionsOn=true;labelsOn=false;networksOn=false;reservationsOn=false;
    wallGroup.visible=true;interiorGroup.visible=true;partitionGroup.visible=true;measuredWallGroup.visible=true;floorGroup.visible=true;roofGroup.visible=true;
-   labelGroup.visible=false;networkGroup.visible=false;reservationGroup.visible=false;electricalEquipmentGroup.visible=false;pvGroup.visible=false;
+   labelGroup.visible=false;networkGroup.visible=false;reservationGroup.visible=false;electricalEquipmentGroup.visible=false;pvGroup.visible=true;
    grid.visible=false;scene.background.setHex(0xc8d7e2);
    wallMat.opacity=.94;wallMat.needsUpdate=true;
    wallPickMeshes.forEach(mesh=>{mesh.material.opacity=.94;mesh.material.needsUpdate=true;});
