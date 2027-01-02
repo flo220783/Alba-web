@@ -27,6 +27,7 @@ assert.ok(html.includes("DOSSIER D’ESSAI ENTIÈREMENT FICTIF"), "field-test pr
 assert.ok(html.includes("if(!sauvegarder()){\n   projets=avant;\n   return;"), "field-test project must roll back if persistence fails");
 
 
+assert.ok(html.includes('onclick="voirVisite(\'+albaInlineId(p.id)+\',\'+v.id+\')"'), "visit library must safely open visits for text-based project IDs");
 const visitSaveStart = html.indexOf("async function enregistrerVisite(e){");
 const visitSaveEnd = html.indexOf("\nfunction voirVisite", visitSaveStart);
 assert.ok(visitSaveStart >= 0 && visitSaveEnd > visitSaveStart, "field visit save handler must exist");
