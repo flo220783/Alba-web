@@ -9,5 +9,12 @@
   "orientation": "portrait",
   "background_color": "#081629",
   "theme_color": "#0b1c33",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/alba-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
