@@ -70,6 +70,21 @@ assert.match(html, /Observations TEST 1/, "operational tracking must count ficti
 assert.match(html, /Notes fictives séparées · non comptées comme réserves/, "fictional lab notes must remain separate from real reservations");
 assert.match(html, /Suivi séparé des réserves et de la coordination/, "lab notes must be explicitly separated from operational records");
 assert.match(html, /observationLine/, "operational tracking must display written lab observations");
+assert.match(html, /function albaConvertirObservationTestEnReserve\\(id,casId\\)/, "TEST 1 observations must have a dedicated human-controlled reservation conversion");
+const conversionStart = html.indexOf("function albaConvertirObservationTestEnReserve");
+const conversionEnd = html.indexOf("\\n}\\n", conversionStart);
+assert.ok(conversionStart >= 0 && conversionEnd > conversionStart, "reservation conversion function must be complete");
+const conversionFunction = html.slice(conversionStart, conversionEnd);
+assert.match(conversionFunction, /String\\(id\\)!=="ALBA-TEST-001"/, "conversion must be restricted to the fictional TEST 1 project");
+assert.match(conversionFunction, /trace\\.statut!=="Examiné"/, "unexamined observations must never be converted");
+assert.match(conversionFunction, /prompt\\("Nom du responsable qui décide de créer cette réserve :"/, "a named human must explicitly request conversion");
+assert.match(conversionFunction, /if\\(!confirm\\(/, "conversion must require explicit confirmation");
+assert.match(conversionFunction, /referenceCasTest:String\\(casId\\)/, "created reservation must retain its source test-case reference");
+assert.match(conversionFunction, /origine:"Observation laboratoire TEST 1"/, "created reservation must remain marked as originating from fictional test data");
+assert.match(conversionFunction, /trace\\.convertieEnAnomalieId=reserve\\.id/, "conversion must be recorded to prevent duplicate reservations");
+assert.match(conversionFunction, /statut:"À traiter"/, "conversion must not validate or close the created reservation");
+assert.match(html, /CRÉER UNE RÉSERVE/, "each unconverted lab observation must expose an explicit conversion action");
+
 
 
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
