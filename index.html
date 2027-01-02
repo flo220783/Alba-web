@@ -442,6 +442,12 @@ main{max-width:1260px}
 @media(max-width:360px){.alba-tool-matrix{grid-template-columns:1fr}.alba-tool-card{min-height:120px}.alba-command-stamp{display:none}}
 
 
+/* ALBA v121 — project dossier as focused software workspaces */
+.alba-dossier-view{min-width:0;animation:albaDossierEnter .2s ease both}
+.alba-dossier-view[hidden]{display:none!important}
+@keyframes albaDossierEnter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.alba-dossier-nav button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(prefers-reduced-motion:reduce){.alba-dossier-view{animation:none}}
 /* ALBA project workspace navigation */
 .alba-dossier-hero{position:relative;overflow:hidden;margin:-4px -2px 14px;padding:20px;border-radius:17px;background:radial-gradient(circle at 88% 5%,rgba(49,168,207,.24),transparent 36%),linear-gradient(130deg,#102c43,#0a1a2a 72%);color:#eff9ff;border:1px solid rgba(95,177,210,.25)}
 .alba-dossier-overline{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:9px;letter-spacing:1.8px;font-weight:800;color:#7dd5ef}.alba-dossier-overline .status{letter-spacing:.3px}
@@ -4673,20 +4679,53 @@ z.innerHTML=filtrés.map(p=>{
  </article>`;
 }).join("");
 }
+function albaDossierConstruireVues(root){
+ if(!root||root.dataset.viewsBuilt==="true")return;
+ const starts=[
+  {id:"albaDossierOverview",view:"albaDossierViewOverview"},
+  {id:"albaDossierPreparation",view:"albaDossierViewPreparation"},
+  {id:"albaDossierSpaces",view:"albaDossierViewSpaces"},
+  {id:"albaDossierAnomalies",view:"albaDossierViewAnomalies"},
+  {id:"albaDossierHistory",view:"albaDossierViewHistory"},
+  {id:"albaDossierVisits",view:"albaDossierViewVisits"},
+  {id:"albaDossierDocuments",view:"albaDossierViewDocuments"}
+ ];
+ const markers=starts.map(x=>({ ...x,node:root.querySelector("#"+x.id) })).filter(x=>x.node&&x.node.parentElement===root);
+ if(!markers.length)return;
+ markers.forEach((item,index)=>{
+  const panel=document.createElement("section");
+  panel.className="alba-dossier-view";
+  panel.id=item.view;
+  panel.dataset.dossierView=item.id;
+  root.insertBefore(panel,item.node);
+  let node=item.node;
+  const next=markers[index+1]?.node||null;
+  while(node&&node!==next){
+   const following=node.nextSibling;
+   panel.appendChild(node);
+   node=following;
+  }
+ });
+ root.dataset.viewsBuilt="true";
+}
 function albaDossierAller(id){
- const target=document.getElementById(id);
- if(!target)return;
- const nav=document.querySelector(".alba-dossier-nav");
- if(nav){
-  nav.querySelectorAll("button[data-section]").forEach(button=>{
-   const active=button.dataset.section===id;
-   button.classList.toggle("is-active",active);
-   if(active)button.setAttribute("aria-current","location");
-   else button.removeAttribute("aria-current");
-   if(active)button.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
-  });
- }
- target.scrollIntoView({behavior:"smooth",block:"start"});
+ const root=document.getElementById("details");
+ if(!root)return;
+ const aliases={albaDossierTrades:"albaDossierOverview"};
+ const key=aliases[id]||id;
+ const panelId=({albaDossierOverview:"albaDossierViewOverview",albaDossierPreparation:"albaDossierViewPreparation",albaDossierSpaces:"albaDossierViewSpaces",albaDossierAnomalies:"albaDossierViewAnomalies",albaDossierHistory:"albaDossierViewHistory",albaDossierVisits:"albaDossierViewVisits",albaDossierDocuments:"albaDossierViewDocuments"})[key];
+ const panel=panelId?document.getElementById(panelId):null;
+ if(!panel)return;
+ root.querySelectorAll(".alba-dossier-view").forEach(view=>{view.hidden=view!==panel;});
+ const nav=root.querySelector(".alba-dossier-nav");
+ if(nav)nav.querySelectorAll("button[data-section]").forEach(button=>{
+  const active=button.dataset.section===key;
+  button.classList.toggle("is-active",active);
+  if(active)button.setAttribute("aria-current","page");
+  else button.removeAttribute("aria-current");
+  if(active)button.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+ });
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function albaRendreProchaineAction(p){
  const etat=albaEtatParcours(p),valide=Array.isArray(p.parcoursALBA)?p.parcoursALBA:[],steps=[
@@ -5159,7 +5198,7 @@ p.journal=Array.isArray(p.journal)?p.journal:[];
 const z=document.getElementById("details");
 z.innerHTML=`
 <div class="alba-dossier-hero"><div class="alba-dossier-overline"><span>ALBA PROJECT HUB</span><span class="status">${echapper(p.statut)}</span></div><h2>${echapper(p.nom)}</h2><p>${echapper(p.client||"Client à renseigner")} · ${echapper(p.adresse||"Adresse à renseigner")}</p><div class="alba-dossier-actions"><button class="primary" onclick="nouvelleVisite(${albaInlineId(p.id)})">＋ NOUVELLE VISITE</button><button class="secondary" onclick="modifier(${albaInlineId(p.id)})">MODIFIER LE DOSSIER</button></div></div>
-<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierTrades" onclick="albaDossierAller('albaDossierTrades')"><span aria-hidden="true">▦</span> Fiches métiers</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierHistory" onclick="albaDossierAller('albaDossierHistory')"><span aria-hidden="true">↺</span> Historique</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
+<nav class="alba-dossier-nav" aria-label="Navigation du dossier"><button type="button" data-section="albaDossierOverview" aria-current="location" class="is-active" onclick="albaDossierAller('albaDossierOverview')"><span aria-hidden="true">⌂</span> Vue d’ensemble</button><button type="button" data-section="albaDossierPreparation" onclick="albaDossierAller('albaDossierPreparation')"><span aria-hidden="true">◷</span> Préparation</button><button type="button" data-section="albaDossierSpaces" onclick="albaDossierAller('albaDossierSpaces')"><span aria-hidden="true">⌘</span> Outils</button><button type="button" data-section="albaDossierAnomalies" onclick="albaDossierAller('albaDossierAnomalies')"><span aria-hidden="true">!</span> Réserves</button><button type="button" data-section="albaDossierHistory" onclick="albaDossierAller('albaDossierHistory')"><span aria-hidden="true">↺</span> Historique</button><button type="button" data-section="albaDossierVisits" onclick="albaDossierAller('albaDossierVisits')"><span aria-hidden="true">⌖</span> Visites</button><button type="button" data-section="albaDossierDocuments" onclick="albaDossierAller('albaDossierDocuments')"><span aria-hidden="true">▤</span> Documents</button></nav>
 <div class="project-overview" id="albaDossierOverview"><div class="project-overview-head"><div><span class="hero-kicker">VOTRE ESPACE CHANTIER</span><h3>Vue d’ensemble</h3><p class="muted">Les informations et outils de ce projet sont réunis ici.</p></div><span class="project-overview-mark">ALBA</span></div><div class="project-kpis"><div><strong>${visites.length}</strong><small>Visites</small></div><div><strong>${(p.chiffrage||[]).length}</strong><small>Lignes chiffrées</small></div><div><strong>${p.anomalies.filter(a=>a.statut==="À traiter").length}</strong><small>À traiter</small></div><div><strong>${(p.planningInterventions||[]).length}</strong><small>Interventions</small></div></div></div>
 <div class="alba-quick-workspace" aria-label="Accès direct aux espaces du chantier">
 <a href="#espace-visites" onclick="albaPreparerProjet(${albaInlineId(p.id)},'visites')"><span class="quick-icon">⌖</span><strong>Terrain & visites</strong><small>Photos, relevés et observations</small></a>
@@ -5244,6 +5283,8 @@ ${visites.length?visites.map(v=>`
 <button class="danger" onclick="supprimer(${albaInlineId(p.id)})">SUPPRIMER</button>
 </div>
 <button class="secondary" style="width:100%;margin-top:10px" onclick="fermerDetails()">FERMER</button>`;
+albaDossierConstruireVues(z);
+albaDossierAller("albaDossierOverview");
 z.classList.remove("hidden","screen-hidden");
 document.getElementById("formulaire").classList.add("hidden");
 afficherDocuments(p.id);
