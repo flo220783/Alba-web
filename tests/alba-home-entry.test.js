@@ -88,7 +88,7 @@ for (const required of [
 assert.ok(html.includes("CRÉER UNE RÉSERVE"), "each unconverted lab observation must expose an explicit conversion action");
 assert.ok(html.includes("function albaConvertirObservationTestEnCoordination(id,casId)"), "TEST 1 observations must support explicit coordination creation");
 const coordinationStart = html.indexOf("function albaConvertirObservationTestEnCoordination");
-const coordinationEnd = html.indexOf("\\n}\\n", coordinationStart);
+const coordinationEnd = html.indexOf("\n}\n", coordinationStart);
 assert.ok(coordinationStart >= 0 && coordinationEnd > coordinationStart, "coordination conversion function must be complete");
 const coordinationFunction = html.slice(coordinationStart, coordinationEnd);
 for (const required of [
