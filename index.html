@@ -1282,7 +1282,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 <div><label for="visit3dElecHeight">Hauteur (m)</label><input id="visit3dElecHeight" type="number" min="0" step="0.05" placeholder="Hauteur relevée"></div>
 <div><label for="visit3dElecBrand">Fabricant / gamme</label><input id="visit3dElecBrand" maxlength="100" placeholder="Facultatif"></div>
 <div><label for="visit3dElecReference">Référence</label><input id="visit3dElecReference" maxlength="100" placeholder="Facultatif"></div>
-<div><label for="visit3dElecQuantity">Quantité</label><input id="visit3dElecQuantity" type="number" min="1" step="1" value="1"></div><div><label for="visit3dElecPrice">Prix unitaire HT (€)</label><input id="visit3dElecPrice" type="number" min="0" step="0.01" placeholder="À renseigner"></div>
+<div><label for="visit3dElecQuantity">Quantité</label><input id="visit3dElecQuantity" type="number" min="1" step="1" value="1"></div><div><label for="visit3dElecWidth">Largeur (m)</label><input id="visit3dElecWidth" type="number" min="0.01" step="0.01" placeholder="Gabarit"></div><div><label for="visit3dElecDepth">Profondeur (m)</label><input id="visit3dElecDepth" type="number" min="0.01" step="0.01" placeholder="Gabarit"></div><div><label for="visit3dElecSizeHeight">Hauteur objet (m)</label><input id="visit3dElecSizeHeight" type="number" min="0.01" step="0.01" placeholder="Gabarit"></div><div><label for="visit3dElecPrice>Prix unitaire HT (€)</label><input id="visit3dElecPrice" type="number" min="0" step="0.01" placeholder="À renseigner"></div>
 </div>
 <label for="visit3dElecNote">Détail / réserve</label><input id="visit3dElecNote" maxlength="180" placeholder="Ex. : double prise, finition, support à confirmer">
 <div class="plan-actions"><button type="button" class="secondary" id="visit3dElecAdd">AJOUTER À LA PIÈCE</button></div><div id="visit3dElecList" class="visit"></div></div><label for="visit3dNetworkNote">Détail / support / réserve</label><input id="visit3dNetworkNote" maxlength="180" placeholder="Ex. : goulotte apparente, passage plafond à confirmer">
@@ -3243,6 +3243,23 @@ function albaReservation3DMetadata(reservation,zone){
  const item=reservation&&typeof reservation==="object"?reservation:{},owner=zone&&typeof zone==="object"?zone:{},length=Number(item.length),width=Number(item.width);
  return {albaType:"technical-reservation",designation:String(item.designation||"Réservation"),trade:String(item.metier||"Métier non précisé"),status:String(item.statut||"À coordonner"),zone:String(owner.zone||"Zone"),type:String(item.type||"Type non précisé"),network:String(item.reseau||"Réseau non précisé"),dimensions:Number.isFinite(length)&&Number.isFinite(width)&&length>0&&width>0?length.toFixed(2)+" × "+width.toFixed(2)+" m"+(Number.isFinite(Number(item.cote))?" · cote "+Number(item.cote).toFixed(2)+" m":""):"",source:String(item.source||""),responsible:String(item.responsable||""),note:String(item.note||""),validatedBy:String(item.validePar||""),validatedAt:item.valideLe?new Date(item.valideLe).toLocaleString("fr-FR"):""};
 }
+function alba3DEquipmentDimensions(item){
+ const type=String(item?.type||"").toLowerCase(),defaults=type.includes("tableau")?[.42,.62,.16]:type.includes("radiateur")?[.48,.62,.16]:type.includes("ballon")||type.includes("ecs")?[.42,.68,.42]:type.includes("vmc")||type.includes("ventil")?[.4,.2,.4]:type.includes("onduleur")?[.42,.58,.18]:type.includes("borne")?[.28,.62,.2]:type.includes("fenetre")||type.includes("porte")?[.48,.72,.07]:type.includes("prise")?[.21,.1,.05]:type.includes("interrupteur")?[.18,.22,.055]:type.includes("point_lumineux")?[.34,.08,.34]:[.34,.34,.34];
+ const raw=item?.dimensions||{},v=[Number(raw.largeur),Number(raw.hauteur),Number(raw.profondeur)];
+ return {largeur:Number.isFinite(v[0])&&v[0]>0?v[0]:defaults[0],hauteur:Number.isFinite(v[1])&&v[1]>0?v[1]:defaults[1],profondeur:Number.isFinite(v[2])&&v[2]>0?v[2]:defaults[2],defaults:{largeur:defaults[0],hauteur:defaults[1],profondeur:defaults[2]},personnalise:v.every(n=>Number.isFinite(n)&&n>0)};
+}
+function alba3DEquipmentBounds(m){
+ const d=m?.dimensions;if(!m||!d)return null;
+ const x=Number(m.localX),z=Number(m.localY),y=Number(m.localHeight),w=Number(d.largeur),h=Number(d.hauteur),dep=Number(d.profondeur),a=(Number(m.orientation)||0)*Math.PI/180;
+ if(![x,z,y,w,h,dep,a].every(Number.isFinite)||w<=0||h<=0||dep<=0)return null;
+ const hx=(Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*dep)/2,hz=(Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*dep)/2;
+ return {minX:x-hx,maxX:x+hx,minY:y-h/2,maxY:y+h/2,minZ:z-hz,maxZ:z+hz};
+}
+function alba3DEquipmentOverlaps(items){
+ const out=[],list=Array.isArray(items)?items:[];
+ for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if(String(a.zoneId)!==String(b.zoneId))continue;const A=alba3DEquipmentBounds(a),B=alba3DEquipmentBounds(b);if(A&&B&&A.minX<B.maxX&&A.maxX>B.minX&&A.minY<B.maxY&&A.maxY>B.minY&&A.minZ<B.maxZ&&A.maxZ>B.minZ)out.push({zoneId:a.zoneId,firstId:a.id,secondId:b.id,first:a.designation,second:b.designation});}
+ return out;
+}
 function alba3DEquipmentMarkers(items){
  const markers=[],colors={electricite:0x42a5f5,plomberie:0x35b8e8,ventilation:0xa78bfa,chauffage:0xf59e0b,solaire:0xfacc15,menuiserie:0xe879f9,structure:0xf97316,autre:0xd1d5db};
  (Array.isArray(items)?items:[]).forEach(zone=>{
@@ -3253,7 +3270,7 @@ function alba3DEquipmentMarkers(items){
    if(![x,y,h,quantity].every(Number.isFinite)||x<0||y<0||h<0||x>length||y>width||h>height||quantity<1)return;
    const trade=String(item.metier||(group.collection==="equipementsElectriques"?"electricite":"autre")),type=String(item.type||item.categorie||"autre");
    const names={prise:"Prise de courant",interrupteur:"Interrupteur",point_lumineux:"Point lumineux",tableau:"Tableau électrique",radiateur:"Radiateur",vmc:"VMC",borne:"Borne de recharge",autre:"Équipement"};
-   markers.push({id:String(item.id||""),collection:group.collection,index,zoneId:String(zone.id||""),zone:String(zone.zone||"Zone"),localX:x,localY:y,localHeight:h,zoneOriginX:originX,zoneOriginZ:originZ,orientation:Number.isFinite(Number(item.orientationDeg))?Number(item.orientationDeg):0,support:String(item.support||"non_precise"),designation:String(item.designation||item.nom||names[type]||type),trade,type,status:String(item.statut||"a_verifier"),source:String(item.source||"à confirmer"),quantity,x:originX+x,y:base+h,z:originZ+y,color:colors[trade]||colors.autre});
+   markers.push({id:String(item.id||""),collection:group.collection,index,zoneId:String(zone.id||""),zone:String(zone.zone||"Zone"),localX:x,localY:y,localHeight:h,zoneOriginX:originX,zoneOriginZ:originZ,orientation:Number.isFinite(Number(item.orientationDeg))?Number(item.orientationDeg):0,support:String(item.support||"non_precise"),dimensions:alba3DEquipmentDimensions(item),designation:String(item.designation||item.nom||names[type]||type),trade,type,status:String(item.statut||"a_verifier"),source:String(item.source||"à confirmer"),quantity,x:originX+x,y:base+h,z:originZ+y,color:colors[trade]||colors.autre});
   }));
  });
  return markers;
@@ -3283,6 +3300,7 @@ function alba3DEquipmentSymbol(THREE,item){
  else if(type.includes("poutre")||type.includes("poteau")||trade==="structure"){box(.18,.75,.18,mat);}
  else{box(.34,.34,.34,mat);}
  group.rotation.y=-(Number(item.orientation)||0)*Math.PI/180;
+ const d=item.dimensions||alba3DEquipmentDimensions(item),base=d.defaults||{largeur:.34,hauteur:.34,profondeur:.34};group.scale.set(d.largeur/base.largeur,d.hauteur/base.hauteur,d.profondeur/base.profondeur);
  group.userData={...item,albaType:"multi-trade-equipment"};
  group.children.forEach(child=>{child.userData={albaEquipmentSymbol:true};});
  return group;
@@ -3683,7 +3701,7 @@ function alba3DConstruire(host,items){
    const equipmentHit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,true).find(item=>item.object.visible):null;
    if(equipmentHit){
     const selectedSymbol=equipmentHit.object.parent?.userData?.albaType==="multi-trade-equipment"?equipmentHit.object.parent:equipmentHit.object,data=selectedSymbol.userData||{};selectedEquipmentRef={data,symbol:selectedSymbol};equipmentControls.style.display="flex";supportSelect.value=data.support||"non_precise";reservationInfo.style.display="block";reservationTitle.textContent=data.designation||"Équipement";
-    reservationDetails.textContent=[data.trade||"Métier non précisé",data.zone||"Zone",data.type||"Type non précisé","Position X "+data.x.toFixed(2)+" m · Y "+data.z.toFixed(2)+" m · hauteur "+(data.y-(Number(valid.find(v=>String(v.id)===data.zoneId)?.elevationNiveau)||0)).toFixed(2)+" m","Quantité : "+data.quantity,"Orientation : "+(Number(data.orientation)||0)+"°","Support : "+(data.support||"à préciser"),data.source?"Source : "+data.source:""].filter(Boolean).join(" · ");
+    const overlaps=alba3DEquipmentOverlaps(equipmentMarkers).filter(issue=>issue.firstId===data.id||issue.secondId===data.id);reservationDetails.textContent=[data.trade||"Métier non précisé",data.zone||"Zone",data.type||"Type non précisé","Position X "+data.x.toFixed(2)+" m · Y "+data.z.toFixed(2)+" m · hauteur "+(data.y-(Number(valid.find(v=>String(v.id)===data.zoneId)?.elevationNiveau)||0)).toFixed(2)+" m,"Dimensions : "+data.dimensions.largeur.toFixed(2)+" × "+data.dimensions.hauteur.toFixed(2)+" × "+data.dimensions.profondeur.toFixed(2)+" m","Quantité : "+data.quantity,"Orientation : "+(Number(data.orientation)||0)+"°","Support : "+(data.support||"à préciser"),overlaps.length?"⚠ Chevauchement potentiel : "+overlaps.map(issue=>issue.firstId===data.id?issue.second:issue.first).join(", "):"Aucun chevauchement détecté dans les gabarits enregistrés",data.source?"Source : "+data.source:""].filter(Boolean).join(" · ");
     reservationStatus.textContent="Statut : "+data.status+" · Position enregistrée ; représentation 3D symbolique.";
     reservationTitle.scrollIntoView({behavior:"smooth",block:"nearest"});finishEditor.style.display="none";wallEditor.style.display="none";return;
    }
@@ -4109,7 +4127,8 @@ function albaVisit3DEquipmentAdd(){
  const x=optional("visit3dElecX"),y=optional("visit3dElecY"),height=optional("visit3dElecHeight"),price=optional("visit3dElecPrice"),quantity=Number(val("visit3dElecQuantity"));
  if(!Number.isInteger(quantity)||quantity<1){alert("La quantité doit être un nombre entier supérieur ou égal à 1.");return;}
  if([x,y,height,price].some(v=>v!==null&&(!Number.isFinite(v)||v<0))){alert("Les positions, hauteurs et prix doivent être des valeurs positives ou nulles.");return;}
- albaVisit3DEquipmentDraft.push({id:"elec-"+Date.now()+"-"+albaVisit3DEquipmentDraft.length,type:val("visit3dElecType"),statut:val("visit3dElecStatus"),quantite:quantity,x,y,hauteur:height,fabricant:val("visit3dElecBrand").slice(0,100),reference:val("visit3dElecReference").slice(0,100),prixUnitaireHT:price,note:val("visit3dElecNote").slice(0,180)});
+ const dimensions={largeur:optional("visit3dElecWidth"),profondeur:optional("visit3dElecDepth"),hauteur:optional("visit3dElecSizeHeight")};if(Object.values(dimensions).some(v=>v!==null&&(!Number.isFinite(v)||v<=0))||Object.values(dimensions).some(v=>v!==null)&&Object.values(dimensions).some(v=>v===null)){alert("Renseigne les trois dimensions positives ou laisse les trois vides.");return;}
+ albaVisit3DEquipmentDraft.push({id:"elec-"+Date.now()+"-"+albaVisit3DEquipmentDraft.length,type:val("visit3dElecType"),statut:val("visit3dElecStatus"),quantite:quantity,x,y,hauteur:height,dimensions:Object.values(dimensions).every(v=>v!==null)?dimensions:null,fabricant:val("visit3dElecBrand").slice(0,100),reference:val("visit3dElecReference").slice(0,100),prixUnitaireHT:price,note:val("visit3dElecNote").slice(0,180)});
  albaVisit3DEquipmentRender();
 }
 function albaVisit3DEquipmentRemove(index){albaVisit3DEquipmentDraft.splice(index,1);albaVisit3DEquipmentRender();}
