@@ -104,11 +104,13 @@
   const svgW=Math.max(300,width*scale+pad*2),svgH=Math.max(150,height*scale+pad*2);
   const zoneShapes=rows.map((z,i)=>{
    const x=pad+(Number(z.position.x)-minX)*scale,y=pad+(Number(z.position.y)-minY)*scale,w=Number(z.longueur)*scale,h=Number(z.largeur)*scale;
-   const items=["equipementsElectriques","equipements","appareillages"].flatMap(key=>Array.isArray(z[key])?z[key]:[]);
-   const networks=Array.isArray(z.reseaux)?z.reseaux:[];
-   const count=trade==="Électricité"||trade==="Photovoltaïque"?items.length+networks.length:networks.length;
+   const items=positionedEquipment(z,trade);
    const label=esc(z.zone||("Zone "+(i+1)));
-   return '<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(3,w).toFixed(1)+'" height="'+Math.max(3,h).toFixed(1)+'" rx="5" fill="#163a55" stroke="#61b8dc" stroke-width="1.8"/><text x="'+(x+6).toFixed(1)+'" y="'+(y+15).toFixed(1)+'" fill="#eef8ff" font-size="10">'+label+'</text><text x="'+(x+6).toFixed(1)+'" y="'+(y+29).toFixed(1)+'" fill="#a9c8dc" font-size="8">'+Number(z.longueur).toFixed(2)+' × '+Number(z.largeur).toFixed(2)+' m</text>'+(count?'<circle cx="'+(x+w/2).toFixed(1)+'" cy="'+(y+h/2).toFixed(1)+'" r="10" fill="#e6a23c" stroke="#fff" stroke-width="1"/><text x="'+(x+w/2).toFixed(1)+'" y="'+(y+h/2+3).toFixed(1)+'" text-anchor="middle" fill="#142333" font-size="9" font-weight="700">'+count+'</text>':'')+'</g>';
+   const markers=items.map(({item})=>{
+    const mx=x+(Number(item.x)/Number(z.longueur))*w,my=y+(Number(item.y)/Number(z.largeur))*h,color=equipmentColor(item,trade),name=String(item.designation||item.nom||item.type||"Équipement");
+    return '<g><title>'+esc(name+' · '+trade+' · '+(item.statut||"à vérifier")+' · position X '+item.x+' m, Y '+item.y+' m, hauteur '+item.hauteur+' m')+'</title><circle cx="'+mx.toFixed(1)+'" cy="'+my.toFixed(1)+'" r="5" fill="'+color+'" stroke="#071827" stroke-width="1.6"/><circle cx="'+mx.toFixed(1)+'" cy="'+my.toFixed(1)+'" r="1.6" fill="#071827"/></g>';
+   }).join("");
+   return '<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(3,w).toFixed(1)+'" height="'+Math.max(3,h).toFixed(1)+'" rx="5" fill="#163a55" stroke="#61b8dc" stroke-width="1.8"/><text x="'+(x+6).toFixed(1)+'" y="'+(y+15).toFixed(1)+'" fill="#eef8ff" font-size="10">'+label+'</text><text x="'+(x+6).toFixed(1)+'" y="'+(y+29).toFixed(1)+'" fill="#a9c8dc" font-size="8">'+Number(z.longueur).toFixed(2)+' × '+Number(z.largeur).toFixed(2)+' m</text>'+markers+'</g>';
   }).join("");
   return '<svg class="alba-trade-plan-svg" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Plan de repérage indicatif des zones du lot '+esc(trade)+'"><defs><pattern id="albaTradeGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#29465c" stroke-width=".6"/></pattern></defs><rect width="100%" height="100%" fill="#0b1c2b"/><rect width="100%" height="100%" fill="url(#albaTradeGrid)"/>'+zoneShapes+'<text x="'+pad+'" y="'+(svgH-8)+'" fill="#91aec2" font-size="8">VUE DE DESSUS · REPÉRAGE INDICATIF · NON EXÉCUTIF</text></svg><p class="alba-trade-plan-note">Les pastilles indiquent un nombre d’équipements ou de réseaux recensés dans la zone, pas leur position exacte. Les données non renseignées ne sont pas reconstituées.</p>';
  }
