@@ -5436,28 +5436,24 @@ return `<label>${label}</label><select id="v_${id}"><option value="">À renseign
 function formVisite(v){
 const z=document.getElementById("details");
 z.innerHTML=`
-<h2>${visiteEdition?"Modifier la visite":"Nouvelle visite technique"}</h2>
-<p class="muted">ALBA VISIT · Relevé photovoltaïque</p>
+<h2>${visiteEdition?"Modifier la visite":"Nouvelle visite terrain"}</h2>
+<p class="muted">ALBA TERRAIN · Relevé photovoltaïque simplifié</p>
+<div class="notice">Commence par ce que tu peux constater sur place. Les champs non vérifiés peuvent rester vides et seront complétés plus tard.</div>
 <form id="visitForm">
-<div class="section-title">1 · IDENTIFICATION</div>
+<div class="section-title">1 · REPÈRES DU CHANTIER</div>
 ${champ("Date de visite","date",v.date||new Date().toISOString().slice(0,10),"date")}
 ${champ("Technicien","technicien",v.technicien||"")}
 ${choix("Type de bâtiment","batiment",["Maison individuelle","Bâtiment agricole","Serre","Bâtiment industriel","Commerce / tertiaire","Carport / ombrière","Autre"],v.batiment)}
-<div class="section-title">2 · BÂTIMENT ET TOITURE</div>
+<div class="section-title">2 · TOITURE — PREMIERS CONSTATS</div>
 ${choix("Type de couverture","couverture",["Tuile mécanique","Tuile romane","Tuile plate","Ardoise","Bac acier","PST","Toiture terrasse","Membrane / étanchéité","Autre"],v.couverture)}
-${champ("Support / structure","support",v.support||"","text","Ex : charpente bois, bac acier...")}
+${champ("Support / structure","support",v.support||"","text","Ex. : charpente bois, bac acier…")}
 ${choix("État apparent de la toiture","etatToiture",["Bon état apparent","À surveiller","Dégradée","Non vérifié"],v.etatToiture)}
 ${choix("Accessibilité toiture","acces",["Facile","Moyenne","Difficile","Non évaluée"],v.acces)}
-${champ("Dimensions / surface relevées","dimensions",v.dimensions||"","text","Préciser les mesures et leur origine")}
-${champ("Orientation / inclinaison","orientation",v.orientation||"","text","Ex : sud-est, pente mesurée…")}
-${zone("Obstacles, ombrages et zones à éviter","obstacles",v.obstacles||"","Cheminées, Velux, arbres, ombres…")}
-<div class="section-title">3 · INSTALLATION ÉLECTRIQUE</div>
-${choix("Alimentation","alimentation",["Monophasé","Triphasé","À confirmer"],v.alimentation)}
-${zone("Tableau électrique et place disponible","tableau",v.tableau||"","Emplacement, état apparent, réserves…")}
-${zone("Emplacement envisagé des onduleurs / batteries","equipements",v.equipements||"","Emplacement, ventilation, accès maintenance…")}
-${zone("Cheminement des câbles toiture → équipements → tableau","cables",v.cables||"","Parcours envisagé, traversées, longueurs à relever…")}
-<div class="section-title">4 · PHOTOGRAPHIES DU CHANTIER</div>
-<p class="muted">Ajoute jusqu'à 6 photos à cette visite. Les anciennes photos sont conservées lors d'une modification.</p>
+${champ("Dimensions / surface relevées","dimensions",v.dimensions||"","text","Mesures et origine : mesuré, plan ou estimé…")}
+${champ("Orientation / inclinaison","orientation",v.orientation||"","text","Ex. : sud-est, pente mesurée…")}
+${zone("Obstacles, ombrages et zones à éviter","obstacles",v.obstacles||"","Cheminées, Velux, arbres, zones d’ombre…")}
+<div class="section-title">3 · PHOTOS DE LA VISITE</div>
+<p class="muted">Prends les photos utiles : vue générale de toiture, couverture, obstacles, tableau et emplacement technique. Jusqu’à 6 photos par visite.</p>
 <div class="actions">
 <button class="secondary" type="button" onclick="document.getElementById('v_photos_camera').click()">📷 PRENDRE UNE PHOTO</button>
 <button class="secondary" type="button" onclick="document.getElementById('v_photos_gallery').click()">🖼️ CHOISIR DANS LA GALERIE</button>
@@ -5465,12 +5461,23 @@ ${zone("Cheminement des câbles toiture → équipements → tableau","cables",v
 <input id="v_photos_camera" type="file" accept="image/*" capture="environment" multiple class="hidden">
 <input id="v_photos_gallery" type="file" accept="image/*" multiple class="hidden">
 <div id="photosApercu" class="photos"></div>
-<div class="notice">Les photos sont compressées puis enregistrées sur ce téléphone avec la visite. Ne ferme pas la page pendant l'enregistrement.</div>
-<div class="section-title">5 · CONSTATS ET VALIDATIONS</div>
-${zone("Observations constatées","observations",v.observations||"","Faits observés pendant la visite…")}
-${zone("Informations manquantes / points à vérifier","verifier",v.verifier||"","Mesures, documents ou contrôles restant nécessaires…")}
-${zone("Réserves / risques / contraintes","reserves",v.reserves||"","Points de vigilance à traiter…")}
-${choix("État de validation humaine","validation",["Non validée","À compléter","Validée par le responsable"],v.validation||"Non validée")}
+<div class="notice">Les photos sont compressées puis enregistrées sur ce téléphone avec la visite. Garde ALBA ouvert jusqu’à la confirmation.</div>
+<details class="preparation-panel">
+ <summary><strong>Compléter le relevé électrique</strong><br><small class="muted">Alimentation, tableau, onduleurs, batteries et cheminements</small></summary>
+ <div class="section-title">4 · INSTALLATION ÉLECTRIQUE</div>
+ ${choix("Alimentation","alimentation",["Monophasé","Triphasé","À confirmer"],v.alimentation)}
+ ${zone("Tableau électrique et place disponible","tableau",v.tableau||"","Emplacement, état apparent, réserves…")}
+ ${zone("Emplacement envisagé des onduleurs / batteries","equipements",v.equipements||"","Emplacement, ventilation, accès maintenance…")}
+ ${zone("Cheminement des câbles toiture → équipements → tableau","cables",v.cables||"","Parcours envisagé, traversées, longueurs à relever…")}
+</details>
+<details class="preparation-panel">
+ <summary><strong>Ajouter les observations et points de vigilance</strong><br><small class="muted">Informations à vérifier, réserves et validation humaine</small></summary>
+ <div class="section-title">5 · CONSTATS ET VALIDATIONS</div>
+ ${zone("Observations constatées","observations",v.observations||"","Faits observés pendant la visite…")}
+ ${zone("Informations manquantes / points à vérifier","verifier",v.verifier||"","Mesures, documents ou contrôles restant nécessaires…")}
+ ${zone("Réserves / risques / contraintes","reserves",v.reserves||"","Points de vigilance à traiter…")}
+ ${choix("État de validation humaine","validation",["Non validée","À compléter","Validée par le responsable"],v.validation||"Non validée")}
+</details>
 <div class="notice">Cette fiche consigne les informations de visite. Elle ne vaut pas validation structurelle, électrique ou réglementaire. Les points non vérifiés restent à confirmer par un professionnel.</div>
 <button class="primary" type="submit">ENREGISTRER LA VISITE</button>
 <button class="secondary" type="button" onclick="voir(${chantierVisite})" style="width:100%;margin-top:9px">ANNULER / RETOUR AU CHANTIER</button>
