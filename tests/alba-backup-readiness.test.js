@@ -28,7 +28,12 @@ assert.match(importer, /data\.version!==?1/, "restore must reject an unsupported
 assert.match(importer, /Array\.isArray\(data\.projets\)/, "restore must validate project data");
 assert.match(importer, /Array\.isArray\(data\.documents\)/, "restore must validate document data");
 assert.match(importer, /store\.clear\(\)/, "restore must replace the local document collection");
-assert.match(importer, /ancienneValeur/, "restore must keep the previous project value for rollback");
+assert.match(importer, /stockageAvant/, "restore must snapshot all local storage values before writing");
+assert.match(importer, /ALBA_PLAN_KEY/, "restore rollback must cover saved 2D plans");
+assert.match(importer, /ALBA_VISIT3D_KEY/, "restore rollback must cover saved 3D surveys");
+assert.match(importer, /documentsAvant/, "restore must snapshot existing IndexedDB documents");
+assert.match(importer, /Retour arrière IndexedDB impossible/, "restore must attempt to roll back documents after a later failure");
+assert.match(importer, /Object\.entries\(stockageAvant\)/, "restore must restore every previous local storage value");
 assert.match(importer, /Identifiant de document en double/, "restore must reject duplicate document identifiers");
 
 console.log("ALBA local backup and restore coverage: OK");
