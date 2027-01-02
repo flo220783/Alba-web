@@ -4467,6 +4467,18 @@ function albaAnalyserCoreOperationnel(p){
  const coordinationDone=new Set(coordination.filter(x=>x.statut==="Validé par le responsable").map(x=>x.id));
  points.filter(x=>!coordinationDone.has(x.id)).forEach(x=>add(3,"Examiner une interface entre métiers",x.titre+" · "+x.question,"Matrice de coordination","albaDossierSpaces"));
  interventions.filter(x=>(x.statut||"À planifier")==="À planifier").forEach(x=>add(3,"Définir le responsable et la date d’une étape",String(x.titre||"Intervention")+" · Étape ajoutée au planning, mais pas encore planifiée.","Planning d’interventions","albaDossierSpaces"));
+ if(String(p.id)==="ALBA-TEST-001"){
+  const scenario=p.scenarioALBA&&Array.isArray(p.scenarioALBA.casDeTest)?p.scenarioALBA.casDeTest:[];
+  const suivi=p.laboratoireSuivi&&typeof p.laboratoireSuivi==="object"?p.laboratoireSuivi:{};
+  const destinations={"T1-IF-01":"pv","T1-IF-02":"3d","T1-IF-03":"3d","T1-IF-04":"visites","T1-IF-05":"plan","T1-IF-06":"spaces","T1-IF-07":"cost","T1-IF-08":"anomalies"};
+  scenario.forEach(c=>{
+   const observation=suivi["cas:"+c.id];
+   if(!observation||observation.statut!=="Examiné"||!String(observation.note||"").trim())return;
+   const auteur=String(observation.responsable||"responsable non renseigné");
+   const note=String(observation.note).trim().slice(0,240);
+   add(2,"Reprendre une observation du scénario fictif",c.id+" · "+String(c.titre||"Cas de test")+" · Observation de "+auteur+" : "+note+" · À examiner par le responsable ; aucune réserve n’est créée automatiquement.","Observation du laboratoire fictif TEST 1","albaDossierHistory");
+  });
+ }
  const unique=[];const seen=new Set();for(const a of actions){const k=a.titre+"|"+a.detail;if(!seen.has(k)){seen.add(k);unique.push(a);}}
  return unique.sort((a,b)=>a.priorite-b.priorite).slice(0,5);
 }
