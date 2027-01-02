@@ -28,7 +28,9 @@ const accessStart = html.indexOf("async function albaAccederChantierTest()");
 const demoStart = html.indexOf("async function albaCreerTestNumero1()", accessStart);
 assert.ok(accessStart >= 0 && demoStart > accessStart, "demo access and initialization functions must exist");
 const accessFunction = html.slice(accessStart, demoStart);
-assert.match(accessFunction, /await albaCreerTestNumero1\(\)/, "demo access must wait for initialization before opening the permanent test project");
+assert.match(accessFunction, /projets\.find\(x=>x&&\(String\(x\.id\)==="ALBA-TEST-001"\|\|x\.nom==="TEST NUMÉRO 1"\)\)/, "demo access must find the existing permanent test project first");
+assert.match(accessFunction, /voir\(existant\.id\);return/, "demo access must open an existing TEST 1 dossier immediately");
+assert.match(accessFunction, /await albaCreerTestNumero1\(\)/, "demo access must initialize the permanent test project only when it does not exist");
 
 const demoEnd = html.indexOf("\n}\n", demoStart);
 assert.ok(demoEnd > demoStart, "demo initialization function must be complete");
@@ -37,6 +39,8 @@ assert.match(demoFunction, /const id="ALBA-TEST-001"/, "demo project must keep a
 assert.match(demoFunction, /localStorage\.setItem\(CLE,JSON\.stringify\(projets\)\)/, "demo project must be persisted");
 assert.match(demoFunction, /albaVisit3DSaveAll\(all\)/, "demo 3D survey data must be persisted");
 assert.match(demoFunction, /voir\(id\)/, "opening the demo must open the actual project dossier after initialization");
+assert.match(demoFunction, /albaAjouterDocumentDemo\(id\)\.then/, "demo document creation must run without blocking the project opening");
+assert.doesNotMatch(demoFunction, /await albaAjouterDocumentDemo\(id\)/, "TEST 1 opening must not wait for the optional demo document database operation");
 assert.doesNotMatch(demoFunction, /alba-visit3d.*scrollIntoView/s, "opening the demo must not divert users to the 3D form instead of the dossier");
 assert.match(demoFunction, /Donnée fictive|fictif|fictive/, "demo data must remain explicitly identified as fictitious");
 
