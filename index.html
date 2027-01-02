@@ -5311,9 +5311,11 @@ async function exporterSauvegarde(){
   if(!Array.isArray(reperages))throw new Error("Repérages MAPS illisibles");
   const db=await ouvrirBaseDocuments();
   const docs=await albaLireTousDocuments(db);
+  const projetsIds=new Set(projets.map(p=>String(p.id)));
   const documents=[];
   for(const d of docs){
    albaValiderFichierDocument(d);
+   if(!projetsIds.has(String(d.projetId)))throw new Error("Document rattaché à un chantier absent : "+d.id);
    const buffer=await d.fichier.arrayBuffer();
    if(buffer.byteLength!==d.fichier.size)throw new Error("Lecture incomplète du fichier "+d.id);
    documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
@@ -5348,6 +5350,7 @@ function albaValiderStructureSauvegarde(data){
   if(d.taille!==undefined&&(!Number.isFinite(Number(d.taille))||Number(d.taille)!==taille))throw new Error("Taille incohérente pour le document "+id);
   if(!d.nomFichier||typeof d.nomFichier!=="string")throw new Error("Nom de fichier absent pour le document "+id);
   if(!d.projetId&&d.projetId!==0)throw new Error("Chantier associé absent pour le document "+id);
+  if(!projetsIds.has(String(d.projetId)))throw new Error("Chantier associé introuvable pour le document "+id);
  });
  if(data.plans!==undefined&&(!data.plans||typeof data.plans!=="object"||Array.isArray(data.plans)))throw new Error("Structure des plans invalide");
  if(data.releves3D!==undefined&&(!data.releves3D||typeof data.releves3D!=="object"||Array.isArray(data.releves3D)))throw new Error("Structure des relevés 3D invalide");
@@ -5493,6 +5496,7 @@ async function enregistrerDocument(e,pid){
  if(file.size>15*1024*1024){alert("Le fichier dépasse la limite de 15 Mo.");return;}
  if(!(file.type==="application/pdf"||file.type.startsWith("image/"))){alert("Format non pris en charge. Choisis un PDF ou une image.");return;}
  const titre=document.getElementById("docTitre").value.trim();
+ if(!projets.some(p=>String(p.id)===String(pid))){alert("Chantier introuvable. Le document n’a pas été enregistré.");return;}
  if(!titre){alert("Ajoute un titre au document.");return;}
  const doc={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),projetId:pid,titre,categorie:document.getElementById("docCategorie").value,description:document.getElementById("docDescription").value.trim(),lot:document.getElementById("docLot").value,origine:document.getElementById("docOrigine").value,datePiece:document.getElementById("docDatePiece").value,reference:document.getElementById("docReference").value.trim(),verification:document.getElementById("docVerification").value,nomFichier:file.name,type:file.type,taille:file.size,date:Date.now(),fichier:file};
  const b=e.submitter;b.disabled=true;b.textContent="ENREGISTREMENT...";
