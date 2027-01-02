@@ -5094,7 +5094,7 @@ async function supprimer(id){
  const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
  if(!confirm("Supprimer définitivement « "+(projet.nom||"ce chantier")+" » et toutes ses données locales : visites, documents et photos, plans, relevés 3D et repérages associés ? Cette action est irréversible. Exporte une sauvegarde avant de continuer si tu souhaites conserver ces éléments."))return;
  const cles=[CLE,ALBA_PLAN_KEY,ALBA_VISIT3D_KEY,ALBA_MAPS_KEY];
- let avant=null,docsASupprimer=[],db=null;
+ let avant=null,docsASupprimer=[],db=null,filtres=null,suppressionConfirmee=false;
  const projetsAvant=projets;
  try{
   if(albaStockageProjetsCorrompu)throw new Error("Le stockage des chantiers est illisible. Restaure une sauvegarde avant toute suppression.");
@@ -5106,7 +5106,7 @@ async function supprimer(id){
   const documents=await albaLireTousDocuments(db);
   docsASupprimer=documents.filter(d=>String(d?.projetId)===String(id));
   if(docsASupprimer.some(d=>d?.id===undefined||d?.id===null||String(d.id)===""))throw new Error("Un document associé ne possède pas d'identifiant exploitable.");
-  const filtres=albaPreparerSuppressionProjet(id,projets,plans,releves,reperages);
+  filtres=albaPreparerSuppressionProjet(id,projets,plans,releves,reperages);
   avant=Object.fromEntries(cles.map(cle=>[cle,localStorage.getItem(cle)]));
   // Préparer les écritures locales ; en cas d'échec IndexedDB, restaurer les valeurs exactes.
   localStorage.setItem(CLE,JSON.stringify(filtres.projets));
@@ -5118,19 +5118,19 @@ async function supprimer(id){
     let tx;
     try{
      tx=db.transaction("documents","readwrite");
-     tx.objectStore("documents");
      const attente=albaAttendreTransactionDocuments(tx);
      docsASupprimer.forEach(doc=>tx.objectStore("documents").delete(doc.id));
      attente.then(resolve,reject);
     }catch(e){reject(e);}
    });
   }
+  suppressionConfirmee=true;
   projets=filtres.projets;
   fermerDetails();
-  afficher();
-  albaMapsAfficherEnregistres();
+  try{afficher();albaMapsAfficherEnregistres();}catch(renderError){console.error("ALBA suppression — affichage après suppression",renderError);}
   alert("Chantier supprimé. Ses documents, photos, plans, relevés 3D et repérages associés ont également été supprimés de cet appareil.");
  }catch(e){
+  if(suppressionConfirmee){projets=filtres.projets;alert("Le chantier a bien été supprimé, mais l'interface n'a pas pu être actualisée. Recharge ALBA pour afficher le résultat.");return;}
   let restaurationOK=true;
   if(avant){
    try{Object.entries(avant).forEach(([cle,valeur])=>{if(valeur===null)localStorage.removeItem(cle);else localStorage.setItem(cle,valeur);});}
