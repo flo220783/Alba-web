@@ -5892,6 +5892,7 @@ function albaMapsLire(){
   if(brut===null){albaMapsStockageCorrompu=false;return [];}
   const donnees=JSON.parse(brut);
   if(!Array.isArray(donnees))throw new Error("Structure MAPS invalide");
+  if(!donnees.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&item.id!==undefined&&item.id!==null&&typeof item.nom==="string"&&item.nom.trim()&&Number.isFinite(Number(item.lat))&&Number.isFinite(Number(item.lon))))throw new Error("Repérage MAPS incomplet ou illisible");
   albaMapsStockageCorrompu=false;
   return donnees;
  }catch(e){
