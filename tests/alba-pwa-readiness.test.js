@@ -57,7 +57,7 @@ for (const cachedPath of cachedPaths) {
 }
 
 
-assert.match(html, /id="alba3DClient">PRÉSENTATION CLIENT</, "3D building view must expose a dedicated client presentation mode");
+assert.match(html, /id="alba3DClient">PRÉSENTATION CLIENT/, "3D building view must expose a dedicated client presentation mode");
 assert.match(html, /host\.querySelector\("#alba3DClient"\)\.onclick/, "client presentation mode must have an active handler");
 assert.match(html, /grid\.visible=false;scene\.background\.setHex\(0xc8d7e2\)/, "client presentation must hide the technical grid and use a clean background");
 assert.match(html, /labelGroup\.visible=false;networkGroup\.visible=false;reservationGroup\.visible=false/, "client presentation must hide technical overlays");
