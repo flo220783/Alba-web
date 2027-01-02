@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+assert.match(html, /projectId&&!projets\.some\(p=>String\(p\.id\)===String\(projectId\)\)/, "MAPS must reject stale project associations before saving");
 const start = html.indexOf("function albaValiderRepereMaps");
 const end = html.indexOf("function albaMapsRafraichirProjets", start);
 assert.ok(start >= 0 && end > start, "safe MAPS storage helpers must exist");
