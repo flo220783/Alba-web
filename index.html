@@ -3253,10 +3253,16 @@ function alba3DEquipmentMarkers(items){
    if(![x,y,h,quantity].every(Number.isFinite)||x<0||y<0||h<0||x>length||y>width||h>height||quantity<1)return;
    const trade=String(item.metier||(group.collection==="equipementsElectriques"?"electricite":"autre")),type=String(item.type||item.categorie||"autre");
    const names={prise:"Prise de courant",interrupteur:"Interrupteur",point_lumineux:"Point lumineux",tableau:"Tableau électrique",radiateur:"Radiateur",vmc:"VMC",borne:"Borne de recharge",autre:"Équipement"};
-   markers.push({id:String(item.id||""),collection:group.collection,index,zoneId:String(zone.id||""),zone:String(zone.zone||"Zone"),designation:String(item.designation||item.nom||names[type]||type),trade,type,status:String(item.statut||"a_verifier"),source:String(item.source||"à confirmer"),quantity,x:originX+x,y:base+h,z:originZ+y,color:colors[trade]||colors.autre});
+   markers.push({id:String(item.id||""),collection:group.collection,index,zoneId:String(zone.id||""),zone:String(zone.zone||"Zone"),localX:x,localY:y,localHeight:h,zoneOriginX:originX,zoneOriginZ:originZ,designation:String(item.designation||item.nom||names[type]||type),trade,type,status:String(item.statut||"a_verifier"),source:String(item.source||"à confirmer"),quantity,x:originX+x,y:base+h,z:originZ+y,color:colors[trade]||colors.autre});
   }));
  });
  return markers;
+}
+function alba3DEquipmentLocalPosition(marker,worldX,worldZ,zone){
+ if(!marker||!zone)return null;
+ const x=Number(worldX)-Number(zone.position?.x||0),y=Number(worldZ)-Number(zone.position?.y||0),length=Number(zone.longueur),width=Number(zone.largeur);
+ if(![x,y,length,width].every(Number.isFinite)||length<=0||width<=0||x<0||y<0||x>length||y>width)return null;
+ return {x:Number(x.toFixed(3)),y:Number(y.toFixed(3)),hauteur:Number(marker.localHeight)};
 }
 function alba3DConstruire(host,items){
  if(!host)return;
@@ -3575,7 +3581,56 @@ function alba3DConstruire(host,items){
   };render();
   const finishEditor=host.querySelector("#alba3DFinishEditor"),finishTitle=host.querySelector("#alba3DFinishTitle"),finishStatus=host.querySelector("#alba3DFinishStatus"),wallEditor=host.querySelector("#alba3DWallEditor"),wallTitle=host.querySelector("#alba3DWallTitle"),wallStatus=host.querySelector("#alba3DWallStatus"),reservationInfo=host.querySelector("#alba3DReservationInfo"),reservationTitle=host.querySelector("#alba3DReservationTitle"),reservationDetails=host.querySelector("#alba3DReservationDetails"),reservationStatus=host.querySelector("#alba3DReservationStatus"),raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();let selectedFloorGroup=null,selectedWallMesh=null;
   const finishLabels={tile:"Carrelage",wood:"Parquet",concrete:"Béton",stone:"Pierre",vinyl:"Sol vinyle",carpet:"Moquette"};
+  let equipmentDrag=null,equipmentWasDragged=false;
+  const equipmentPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const equipmentPointerRay=e=>{const rect=renderer.domElement.getBoundingClientRect();pointerNdc.x=((e.clientX-rect.left)/rect.width)*2-1;pointerNdc.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointerNdc,camera);};
+  renderer.domElement.addEventListener("pointerdown",event=>{
+   if(walkMode||event.button!==0)return;
+   equipmentPointerRay(event);
+   const hit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,false).find(item=>item.object.visible):null;
+   if(!hit)return;
+   const data=hit.object.userData||{},zone=valid.find(item=>String(item.id)===String(data.zoneId));
+   if(!zone)return;
+   equipmentDrag={pointerId:event.pointerId,mesh:hit.object,zone,initialX:Number(data.localX),initialY:Number(data.localY),moved:false};
+   equipmentPlane.constant=-hit.object.position.y;
+   controls.enabled=false;
+   renderer.domElement.setPointerCapture?.(event.pointerId);
+   event.preventDefault();
+  });
+  renderer.domElement.addEventListener("pointermove",event=>{
+   if(!equipmentDrag||equipmentDrag.pointerId!==event.pointerId)return;
+   equipmentPointerRay(event);
+   const point=new THREE.Vector3();
+   if(!raycaster.ray.intersectPlane(equipmentPlane,point))return;
+   const local=alba3DEquipmentLocalPosition(equipmentDrag.mesh.userData,point.x+cx,point.z+cz,equipmentDrag.zone);
+   if(!local)return;
+   if(Math.hypot(local.x-equipmentDrag.initialX,local.y-equipmentDrag.initialY)>.025)equipmentDrag.moved=true;
+   equipmentDrag.mesh.position.x=point.x;equipmentDrag.mesh.position.z=point.z;
+   equipmentDrag.mesh.userData.x=point.x+cx;equipmentDrag.mesh.userData.z=point.z+cz;
+   equipmentDrag.mesh.userData.localX=local.x;equipmentDrag.mesh.userData.localY=local.y;
+   if(equipmentDrag.moved){reservationTitle.textContent="Déplacement · "+(equipmentDrag.mesh.userData.designation||"Équipement");reservationDetails.textContent="Nouvelle position X "+local.x.toFixed(2)+" m · Y "+local.y.toFixed(2)+" m. Relâche pour enregistrer.";reservationStatus.textContent="Position temporaire — limites de la pièce respectées.";reservationInfo.style.display="block";}
+  });
+  const equipmentDragEnd=event=>{
+   if(!equipmentDrag||equipmentDrag.pointerId!==event.pointerId)return;
+   const drag=equipmentDrag;equipmentDrag=null;controls.enabled=true;
+   if(!drag.moved)return;
+   const data=drag.mesh.userData,all=albaVisit3DLoadAll(),pid=document.getElementById("visit3dProject")?.value,zones=all[pid]||all[String(pid)]||[],zone=zones.find(item=>String(item.id)===String(data.zoneId));
+   const local=alba3DEquipmentLocalPosition(data,data.x,data.z,zone),list=zone&&Array.isArray(zone[data.collection])?zone[data.collection]:[],target=list.find(item=>String(item.id||"")===String(data.id));
+   if(local&&target){
+    target.x=local.x;target.y=local.y;target.hauteur=local.hauteur;
+    zone.albaSectionHistory=Array.isArray(zone.albaSectionHistory)?zone.albaSectionHistory:[];
+    zone.albaSectionHistory.push({id:"section-"+Date.now()+"-"+zone.albaSectionHistory.length,entityType:"équipement",entityId:String(target.id),at:new Date().toISOString(),before:{x:drag.initialX,y:drag.initialY,hauteur:local.hauteur},after:{x:local.x,y:local.y,hauteur:local.hauteur},undone:false});
+    albaVisit3DSaveAll(all);
+    reservationTitle.textContent=data.designation||"Équipement";reservationDetails.textContent="Position enregistrée : X "+local.x.toFixed(2)+" m · Y "+local.y.toFixed(2)+" m · hauteur "+local.hauteur.toFixed(2)+" m.";reservationStatus.textContent="Position enregistrée sur cet appareil. Vérification humaine du positionnement réel toujours nécessaire.";reservationInfo.style.display="block";
+   }else{
+    drag.mesh.position.set(drag.initialX+Number(data.zoneOriginX||0)-cx,drag.mesh.position.y,drag.initialY+Number(data.zoneOriginZ||0)-cz);
+    reservationStatus.textContent="Enregistrement impossible : équipement source introuvable. Position visuelle rétablie.";reservationInfo.style.display="block";
+   }
+   equipmentWasDragged=true;
+  };
+  ["pointerup","pointercancel","lostpointercapture"].forEach(type=>renderer.domElement.addEventListener(type,equipmentDragEnd));
   renderer.domElement.addEventListener("click",event=>{
+   if(equipmentWasDragged){equipmentWasDragged=false;return;}
    if(walkMode)return;
    const rect=renderer.domElement.getBoundingClientRect();pointerNdc.x=((event.clientX-rect.left)/rect.width)*2-1;pointerNdc.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointerNdc,camera);
    const reservationHit=reservationGroup.visible?raycaster.intersectObjects(reservationPickMeshes,false).find(item=>item.object.visible):null;

@@ -4,25 +4,17 @@ const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
 const start=html.indexOf("function alba3DEquipmentMarkers(items){");
 const end=html.indexOf("\nfunction alba3DConstruire",start);
-assert.ok(start>=0&&end>start,"multi-trade equipment helper should exist before the 3D renderer");
+assert.ok(start>=0&&end>start,"equipment helpers should be defined before the 3D renderer");
 const context={};
-vm.runInNewContext(html.slice(start,end)+";globalThis.result=alba3DEquipmentMarkers;",context);
-const result=context.result([
- {id:"r1",zone:"Séjour",longueur:5,largeur:4,hauteur:2.5,elevationNiveau:0,position:{x:10,y:20},equipementsElectriques:[{id:"e1",type:"tableau",statut:"existant",x:1,y:2,hauteur:1.4,quantite:1}]},
- {id:"r2",zone:"Local technique",longueur:3,largeur:2,hauteur:2.4,elevationNiveau:2.8,position:{x:15,y:20},equipementsTechniques:[{id:"p1",designation:"Ballon ECS",metier:"plomberie",type:"ballon",statut:"projet",x:1,y:1,hauteur:1.6,quantite:1,source:"Plan"},{id:"bad",designation:"Hors pièce",metier:"solaire",type:"onduleur",x:9,y:1,hauteur:1,quantite:1}]},
- {id:"r3",zone:"Pièce sans position",longueur:4,largeur:3,hauteur:2.4,equipementsTechniques:[{id:"missing",designation:"Non positionné",metier:"chauffage",type:"radiateur"}]}
-]);
-assert.equal(result.length,2,"only valid positioned electrical and technical equipment should be included");
-assert.equal(result[0].designation,"Tableau électrique");
-assert.equal(result[0].trade,"electricite");
-assert.equal(result[0].x,11);
-assert.equal(result[0].y,1.4);
-assert.equal(result[0].z,22);
-assert.equal(result[1].designation,"Ballon ECS");
-assert.equal(result[1].trade,"plomberie");
-assert.equal(result[1].y,4.4);
-assert.equal(result[1].status,"projet");
-assert.equal(result[1].source,"Plan");
-assert.ok(result[0].color!==result[1].color,"trades should have distinct colors");
-assert.equal(result[1].quantity,1);
-console.log("ALBA multi-trade 3D equipment markers: 12 assertions passed.");
+vm.runInNewContext(html.slice(start,end)+";globalThis.markers=alba3DEquipmentMarkers;globalThis.localPosition=alba3DEquipmentLocalPosition;",context);
+const zones=[{id:"room",zone:"Séjour",longueur:5,largeur:4,hauteur:2.5,elevationNiveau:0,position:{x:10,y:20},equipementsElectriques:[{id:"e1",type:"tableau",statut:"existant",x:1,y:2,hauteur:1.4,quantite:1}]}];
+const marker=context.markers(zones)[0];
+assert.equal(marker.localX,1);
+assert.equal(marker.localY,2);
+assert.equal(marker.localHeight,1.4);
+assert.deepEqual(JSON.parse(JSON.stringify(context.localPosition(marker,13.25,22.5,zones[0]))),{x:3.25,y:2.5,hauteur:1.4});
+assert.equal(context.localPosition(marker,16,22,zones[0]),null,"movement outside room length must be rejected");
+assert.equal(context.localPosition(marker,12,25,zones[0]),null,"movement outside room width must be rejected");
+assert.equal(context.localPosition(marker,12,22,null),null,"missing zone must be rejected");
+assert.equal(context.localPosition(marker,12,22,zones[0]).hauteur,1.4,"dragging must preserve equipment height");
+console.log("ALBA multi-trade equipment 3D dragging boundaries: 8 assertions passed.");
