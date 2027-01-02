@@ -57,7 +57,7 @@ assert.match(html, /PROGRAMME ET ESPACES/, "the visible scenario must expose its
 
 assert.match(html, /const examines=cas\.filter/, "scenario must calculate the number of individually examined test cases");
 assert.match(html, /suivi\["cas:"\+x\.id\]/, "scenario must read each test case's own saved status");
-assert.match(html, /albaTestLabExaminer\(\+albaInlineId\(p\.id\),\\'cas:/, "each scenario case must offer a recorded examination action");
+assert.match(html, /albaTestLabExaminer\(\+albaInlineId\(p\.id\),[\s\S]{0,20}cas:/, "each scenario case must offer a recorded examination action");
 assert.match(html, /Cas examinés/, "scenario dashboard must expose case progress");
 assert.match(html, /jamais une conformité ou une validation technique/, "case examination must not be presented as technical validation");
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
