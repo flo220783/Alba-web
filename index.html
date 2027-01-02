@@ -1863,7 +1863,7 @@ async function afficherEspacesTravail(){
  const zoneV=document.getElementById("listeToutesVisites"),zoneD=document.getElementById("listeTousDocuments");
  const visites=projets.flatMap(p=>(Array.isArray(p.visites)?p.visites:[]).map(v=>({p,v}))).sort((a,b)=>String(b.v.date||"").localeCompare(String(a.v.date||"")));
  document.getElementById("visitCount").textContent=visites.length+" VISITE"+(visites.length>1?"S":"");
- zoneV.innerHTML=visites.length?visites.map(({p,v})=>'<div class="visit"><strong>'+echapper(v.date||"Date non renseignée")+' · '+echapper(p.nom)+'</strong><div class="muted">'+echapper(v.technicien||"Technicien non renseigné")+' · '+echapper(v.batiment||"Bâtiment non précisé")+' · '+(v.photos||[]).length+' photo(s)</div><span class="status">'+echapper(v.etat||"Visite enregistrée")+'</span><button class="secondary" style="width:100%;margin-top:10px" onclick="voirVisite('+p.id+','+v.id+')">CONSULTER LA VISITE</button></div>').join(""):'<div class="empty">Aucune visite enregistrée pour le moment.</div>';
+ zoneV.innerHTML=visites.length?visites.map(({p,v})=>'<div class="visit"><strong>'+echapper(v.date||"Date non renseignée")+' · '+echapper(p.nom)+'</strong><div class="muted">'+echapper(v.technicien||"Technicien non renseigné")+' · '+echapper(v.batiment||"Bâtiment non précisé")+' · '+(v.photos||[]).length+' photo(s)</div><span class="status">'+echapper(v.etat||"Visite enregistrée")+'</span><button class="secondary" style="width:100%;margin-top:10px" onclick="voirVisite('+albaInlineId(p.id)+','+v.id+')">CONSULTER LA VISITE</button></div>').join(""):'<div class="empty">Aucune visite enregistrée pour le moment.</div>';
  try{
   const db=await ouvrirBaseDocuments();
   albaDocsBibliotheque=await albaLireTousDocuments(db);
