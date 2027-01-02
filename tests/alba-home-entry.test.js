@@ -26,6 +26,16 @@ assert.ok(html.includes("albaTestFictif:true"), "field-test project must be expl
 assert.ok(html.includes("DOSSIER D’ESSAI ENTIÈREMENT FICTIF"), "field-test project must carry a clear fictitious-data warning");
 assert.ok(html.includes("if(!sauvegarder()){\n   projets=avant;\n   return;"), "field-test project must roll back if persistence fails");
 
+
+const visitSaveStart = html.indexOf("async function enregistrerVisite(e){");
+const visitSaveEnd = html.indexOf("\nfunction voirVisite", visitSaveStart);
+assert.ok(visitSaveStart >= 0 && visitSaveEnd > visitSaveStart, "field visit save handler must exist");
+const visitSave = html.slice(visitSaveStart, visitSaveEnd);
+assert.ok(visitSave.includes("const visitesAvant=Array.isArray(p.visites)?p.visites.slice():[];"), "visit save must preserve the previous visit list");
+assert.ok(visitSave.includes("v.photos=[...(ancienne?.photos||[])];"), "editing a visit must not mutate the previous photo array");
+assert.ok(visitSave.includes("p.visites=visitesAvant;"), "failed visit save must restore the previous visits");
+assert.ok(visitSave.includes('bouton.textContent="ENREGISTRER LA VISITE";'), "failed visit save must re-enable the form action");
+
 const projectSubmitStart = html.indexOf('document.getElementById("projectForm").addEventListener("submit",e=>{');
 const projectSubmitEnd = html.indexOf("\n});", projectSubmitStart);
 assert.ok(projectSubmitStart >= 0 && projectSubmitEnd > projectSubmitStart, "project form submit handler must exist");
