@@ -1492,6 +1492,7 @@ function charger(){
   const donnees=JSON.parse(brut);
   if(!Array.isArray(donnees))throw new Error("Les données des chantiers ne sont pas une liste valide.");
   albaStockageProjetsCorrompu=false;albaDonneesProjetsBrutes=null;
+  albaStockagesObjetsCorrompus[ALBA_PLAN_KEY]=false;albaStockagesObjetsCorrompus[ALBA_VISIT3D_KEY]=false;
   return donnees;
  }catch(e){
   albaStockageProjetsCorrompu=true;
@@ -5304,7 +5305,7 @@ function albaValiderFichierDocument(d){
 function albaTailleBase64(base64){const padding=base64.endsWith("==")?2:base64.endsWith("=")?1:0;return Math.floor(base64.length*3/4)-padding;}
 async function exporterSauvegarde(){
  if(albaStockageProjetsCorrompu){alert("Export bloqué : les données locales des chantiers sont illisibles. Ne crée pas une sauvegarde vide qui pourrait remplacer une copie saine. Restaure une sauvegarde valide.");return;}
- if(Object.values(albaStockagesObjetsCorrompus||{}).some(Boolean)){alert("Export bloqué : des plans ou relevés 3D sont illisibles. Restaure une sauvegarde saine avant de créer un nouvel export.");return;}
+ if((albaStockagesObjetsCorrompus?.[ALBA_PLAN_KEY]||albaStockagesObjetsCorrompus?.[ALBA_VISIT3D_KEY])){alert("Export bloqué : des plans ou relevés 3D sont illisibles. Restaure une sauvegarde saine avant de créer un nouvel export.");return;}
  try{
   const cartes=localStorage.getItem("alba_maps_v01");
   const reperages=cartes===null?[]:JSON.parse(cartes);
