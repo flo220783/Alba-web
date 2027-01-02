@@ -43,7 +43,7 @@ rejects(data => { data.documents[0].fichierBase64 = "not base64!"; }, /Base64 in
 rejects(data => { data.documents[0].fichierBase64 = "SGVsbG8"; }, /Base64 invalide/);
 rejects(data => { data.plans = []; }, /Structure des plans/);
 rejects(data => { data.releves3D = null; }, /Structure des relevés 3D/);
-rejects(data => { data.reperagesMAPS = {}; }, /Structure des repérages MAPS/);
+rejects(data => { data.reperagesMAPS = {}; }, /Liste des repérages MAPS/);
 
 rejects(data => { data.documents[0].fichierBase64 = ""; data.documents[0].taille = 0; }, /Fichier vide/);
 
