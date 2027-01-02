@@ -65,4 +65,13 @@ assert.equal(vm.runInContext("albaPlanSaveAll({})", absent.context), true);
 assert.equal(vm.runInContext("albaVisit3DSaveAll({})", absent.context), true);
 assert.equal(absent.writes, 2);
 
+// Un quota plein ne doit jamais remplacer les données précédentes.
+const quota = setup({ alba_plans_v01: '{"keep":"plan"}', alba_visit3d_v01: '{"keep":"releve"}' });
+quota.context.localStorage.setItem = () => { throw new Error("quota exceeded"); };
+assert.equal(vm.runInContext("albaPlanSaveAll({replacement:true})", quota.context), false);
+assert.equal(vm.runInContext("albaVisit3DSaveAll({replacement:true})", quota.context), false);
+assert.equal(quota.values.get("alba_plans_v01"), '{"keep":"plan"}');
+assert.equal(quota.values.get("alba_visit3d_v01"), '{"keep":"releve"}');
+assert.equal(quota.alerts.length, 2, "each failed secondary-storage write must be reported");
+
 console.log("ALBA plans and 3D local storage protection: OK");
