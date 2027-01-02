@@ -1,0 +1,26 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const source = fs.readFileSync("modules/alba-trade-view.js", "utf8");
+const context = {};
+vm.createContext(context);
+vm.runInContext(source, context);
+const api = context.ALBA_TRADE_VIEW;
+assert.ok(api, "trade view module must expose its API");
+assert.equal(api.version, "0.2.0");
+const zones = [
+ {id:"z1",zone:"Séjour",longueur:5,largeur:4,hauteur:2.5,position:{x:0,y:0},source:"measured",equipementsElectriques:[{id:"e1"}],reseaux:[{id:"n1"}]},
+ {id:"z2",zone:"Cuisine",longueur:3,largeur:2,position:{x:5,y:0},source:"plan",reseaux:[]},
+ {id:"z3",zone:"<script>alert(1)</script>",longueur:2,largeur:2,hauteur:2.4,position:{x:0,y:4},source:"estimated"}
+];
+const html = api.renderAxonometricPlan(zones,"Électricité");
+assert.match(html, /<svg/);
+assert.match(html, /Séjour/);
+assert.match(html, /Cuisine/);
+assert.match(html, /H 2\.50 m/);
+assert.match(html, /H non renseignée/);
+assert.match(html, /&lt;script&gt;/);
+assert.match(html, /pas leur emplacement exact/);
+assert.match(api.renderZonePlan(zones,"Électricité"), /alba-trade-axonometric/);
+assert.match(api.renderAxonometricPlan([], "Électricité"), /Aucune zone/);
+console.log("ALBA trade axonometric view: 10 assertions passed.");
