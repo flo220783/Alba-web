@@ -1,0 +1,27 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+const serviceWorker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+assert.equal(manifest.name, "ALBA — Intelligence technique");
+assert.equal(manifest.display, "standalone");
+assert.equal(manifest.start_url, "./");
+assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, "PWA must declare at least one icon");
+
+for (const icon of manifest.icons) {
+  const iconPath = path.join(root, icon.src.replace(/^\.\//, ""));
+  assert.ok(fs.existsSync(iconPath), `PWA icon is missing: ${icon.src}`);
+  assert.equal(icon.type, "image/svg+xml");
+}
+
+assert.match(html, /rel=["']manifest["']/i, "application must link its PWA manifest");
+assert.match(html, /serviceWorker\.register\(["']\.\/sw\.js["']\)/, "application must register its service worker");
+assert.match(serviceWorker, /const CACHE_NAME = ["']alba-mobile-v\d+["']/);
+assert.match(serviceWorker, /\.\/icons\/alba-icon\.svg/, "offline cache must include the app icon");
+assert.match(serviceWorker, /cache\.addAll\(FILES_TO_CACHE\)/, "core app files must be cached during installation");
+
+console.log("ALBA PWA manifest, icon and offline cache: OK");
