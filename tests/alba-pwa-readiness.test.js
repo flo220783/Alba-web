@@ -27,6 +27,25 @@ assert.match(serviceWorker, /const CACHE_NAME = ["']alba-mobile-v\d+["']/);
 assert.match(serviceWorker, /\.\/icons\/alba-icon\.svg/, "offline cache must include the app icon");
 assert.match(serviceWorker, /cache\.addAll\(FILES_TO_CACHE\)/, "core app files must be cached during installation");
 
+assert.match(serviceWorker, /const EXTERNAL_ASSETS = \[/, "offline mode must declare a strict external asset allowlist");
+for (const asset of [
+  "https://unpkg.com|/leaflet@1.9.4/dist/leaflet.css",
+  "https://unpkg.com|/leaflet@1.9.4/dist/leaflet.js",
+  "https://cdn.jsdelivr.net|/npm/three@0.128.0/build/three.min.js",
+  "https://cdn.jsdelivr.net|/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+]) {
+  const [origin, pathname] = asset.split("|");
+  assert.ok(serviceWorker.includes(origin) && serviceWorker.includes(pathname),
+    "offline allowlist must include " + asset);
+}
+assert.match(serviceWorker, /requestUrl\.origin !== self\.location\.origin && !externalAsset/,
+  "only same-origin app files and explicitly approved CDN assets may be intercepted");
+assert.match(serviceWorker, /cache\.put\(event\.request, response\.clone\(\)\)/,
+  "approved CDN assets must be cached after a successful or opaque response");
+assert.match(serviceWorker, /response\.type === "opaque"/,
+  "classic cross-origin CDN assets must support opaque response caching");
+
+
 const cacheBlock = serviceWorker.match(/const FILES_TO_CACHE\s*=\s*\[([\s\S]*?)\];/);
 assert.ok(cacheBlock, "offline cache must declare a readable core file list");
 const cachedPaths = [...cacheBlock[1].matchAll(/["'](\.\/[^"']+)["']/g)].map((match) => match[1]);
