@@ -34,7 +34,7 @@ function setup(entries) {
     JSON, Object, Array, Error
   };
   vm.createContext(context);
-  vm.runInContext(source + "\n" + visitSource, context);
+  vm.runInContext('const ALBA_VISIT3D_KEY="alba_visit3d_v01";\n' + source + "\n" + visitSource, context);
   return { context, values, alerts, get writes() { return writes; } };
 }
 
