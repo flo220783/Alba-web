@@ -2013,6 +2013,40 @@ async function albaCreerTestNumero1(){
    p.journal.unshift({date:"Scénario fictif",action:"Ajout d’une liaison plomberie projetée entre cuisine et salle d’eau, avec passage en gaine à étudier ; tracé 3D symbolique, sans dimensionnement."});
   }
 
+  // Référentiel narratif du laboratoire : scénario fictif partagé entre les futurs modules ALBA.
+  if(!p.scenarioALBA||Number(p.scenarioALBA.version||0)<1){
+   p.scenarioALBA={
+    version:1,
+    nom:"Villa des Amandiers",
+    statut:"SCÉNARIO ENTIÈREMENT FICTIF — LABORATOIRE ALBA",
+    localisation:{commune:"Val-des-Pins (commune imaginaire)",adresse:"Parcelle TEST-001 — adresse inventée, aucun site réel",terrainM2:650},
+    programme:{type:"Rénovation complète d’une maison individuelle avec extension",surfaceExistanteM2:145,surfaceExtensionM2:22,niveaux:["Rez-de-chaussée","Étage 1","Combles techniques"],annexes:["Garage","Terrasse","Jardin"]},
+    objectifs:["Préparer une visite terrain structurée","Modéliser les volumes et niveaux en 2D/3D","Étudier une installation photovoltaïque et son stockage éventuel","Coordonner les réseaux électriques, plomberie, ventilation et structure","Simuler les interfaces entre tous les corps de métier","Suivre réserves, photos, documents, métrés, coûts et validations","Produire un dossier de synthèse compréhensible par le client et les entreprises"],
+    lots:["Pilotage et sécurité","Installation de chantier","Terrassement et VRD","Maçonnerie et structure","Couverture et zinguerie","Étanchéité","Menuiseries extérieures","Photovoltaïque","Électricité et courants faibles","Plomberie et sanitaires","Ventilation et chauffage","Isolation et plâtrerie","Menuiseries intérieures","Revêtements de sols et murs","Peinture et finitions","Aménagements extérieurs"],
+    espaces:[
+     {id:"T1-RDC-GARAGE",nom:"Garage technique",niveau:"Rez-de-chaussée",surfaceM2:24,usage:"Tableau électrique, onduleur et batterie éventuelle",metiers:["Électricité","Photovoltaïque","Ventilation"]},
+     {id:"T1-RDC-SEJOUR",nom:"Séjour et salle à manger",niveau:"Rez-de-chaussée",surfaceM2:38,usage:"Pièce de vie et passage de réseaux",metiers:["Électricité","Plomberie","Isolation / plâtrerie","Revêtements"]},
+     {id:"T1-RDC-CUISINE",nom:"Cuisine",niveau:"Rez-de-chaussée",surfaceM2:14,usage:"Cuisine rénovée, alimentations et évacuations",metiers:["Électricité","Plomberie","Menuiserie"]},
+     {id:"T1-RDC-EXT",nom:"Extension",niveau:"Rez-de-chaussée",surfaceM2:22,usage:"Nouvelle pièce attenante, structure et enveloppe à concevoir",metiers:["Terrassement","Maçonnerie","Étanchéité","Menuiseries","Électricité"]},
+     {id:"T1-R1-CH1",nom:"Chambre étage",niveau:"Étage 1",surfaceM2:16,usage:"Rénovation intérieure et réseaux",metiers:["Électricité","Isolation / plâtrerie","Peinture"]},
+     {id:"T1-R1-SDE",nom:"Salle d’eau étage",niveau:"Étage 1",surfaceM2:8,usage:"Sanitaires, étanchéité et ventilation",metiers:["Plomberie","Électricité","Étanchéité","Ventilation","Carrelage"]},
+     {id:"T1-COMBLES",nom:"Combles techniques",niveau:"Combles techniques",surfaceM2:42,usage:"Arrivée toiture, ventilation et cheminements à étudier",metiers:["Couverture","Photovoltaïque","Électricité","Ventilation"]}
+    ],
+    hypothesesPV:{puissanceCibleKwc:9.9,nombreModulesIndicatif:18,puissanceModuleWcIndicative:550,orientation:"Sud-est / sud-ouest à confirmer",architecture:"À comparer : onduleur string, micro-onduleurs et solution hybride",stockage:"Option à étudier selon usages et bilan",mention:"Hypothèses pédagogiques uniquement : aucun dimensionnement, calepinage, choix matériel ou conformité validé."},
+    casDeTest:[
+     {id:"T1-IF-01",titre:"Conflit toiture / photovoltaïque",lots:["Couverture","Photovoltaïque"],question:"Vérifier couverture, charpente, obstacles, accès maintenance et implantation avant tout calepinage."},
+     {id:"T1-IF-02",titre:"Réseaux / structure",lots:["Électricité","Plomberie","Maçonnerie"],question:"Repérer les traversées et réservations avant percement ; aucune atteinte à un élément porteur sans étude et validation."},
+     {id:"T1-IF-03",titre:"Salle d’eau / étanchéité",lots:["Plomberie","Étanchéité","Carrelage","Ventilation"],question:"Coordonner évacuations, pentes, supports, protection à l’eau et ventilation avant fermeture."},
+     {id:"T1-IF-04",titre:"Fermeture des doublages",lots:["Électricité","Plomberie","Isolation / plâtrerie"],question:"Exiger contrôles, photos et validations des réseaux avant fermeture des parois."},
+     {id:"T1-IF-05",titre:"Extension / enveloppe",lots:["Terrassement","Maçonnerie","Étanchéité","Menuiseries"],question:"Vérifier niveaux, interfaces fondations/façades, seuils, eaux pluviales et continuité de l’enveloppe."},
+     {id:"T1-IF-06",titre:"Coactivité et sécurité",lots:["Tous les lots"],question:"Identifier zones partagées, accès, manutentions, protections collectives et séquencement."},
+     {id:"T1-IF-07",titre:"Métrés et chiffrage",lots:["Tous les lots"],question:"Séparer quantités mesurées, estimées et à confirmer ; garder les prix comme hypothèses sourcées."},
+     {id:"T1-IF-08",titre:"Réception et réserves",lots:["Tous les lots"],question:"Tracer les contrôles, pièces justificatives, réserves, responsables et levées sans inventer de conformité."}
+    ],
+    regles:["Toutes les données de ce chantier sont fictives et identifiées comme telles.","Aucune adresse, mesure, photo, validation ou conformité ne représente un chantier réel.","Toute valeur indicative doit être distinguée d’une mesure, d’un plan ou d’une donnée confirmée.","Les conflits sont des points à analyser, pas des défauts automatiquement avérés.","Aucune décision technique ou réglementaire n’est réputée validée par ALBA."],
+    avancement:"Scénario de référence à enrichir progressivement avec les fonctions testées et validées."
+   };
+  }
   // Enregistrer les deux jeux de données avant de rafraîchir l'interface.
   localStorage.setItem(CLE,JSON.stringify(projets));
   albaVisit3DSaveAll(all);
