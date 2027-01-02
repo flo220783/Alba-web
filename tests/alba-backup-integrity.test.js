@@ -8,7 +8,7 @@ const helperStart = html.indexOf("function albaTailleBase64(base64)");
 const start = html.indexOf("function albaValiderStructureSauvegarde(data)");
 const end = html.indexOf("async function importerSauvegarde()", start);
 assert.ok(helperStart >= 0 && start > helperStart && end > start, "backup helpers and structure validator must exist before restore");
-const source = html.slice(helperStart, end);
+const source = html.slice(helperStart, start) + html.slice(start, end);
 const context = {};
 vm.createContext(context);
 vm.runInContext(source, context);
