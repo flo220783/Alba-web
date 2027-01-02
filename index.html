@@ -2439,11 +2439,15 @@ function albaOuvrirLaboratoireTest(){
  if(bouton){bouton.disabled=true;bouton.querySelector("small").textContent="Ouverture du laboratoire…";}
  const existant=projets.find(x=>x&&(String(x.id)==="ALBA-TEST-001"||x.nom==="TEST NUMÉRO 1"||x.nom==="Villa des Amandiers"));
  if(!existant){
-  albaCreerTestNumero1().then(()=>{if(bouton){bouton.disabled=false;bouton.querySelector("small").textContent="Notre laboratoire de démonstration fictif";}}).catch(e=>{
+  // albaCreerTestNumero1 effectue ses opérations de façon synchrone ;
+  // ne pas appeler .then() sur son résultat.
+  try{
+   albaCreerTestNumero1();
+  }catch(e){
    console.error("Accès au laboratoire TEST 1",e);
-   if(bouton){bouton.disabled=false;bouton.querySelector("small").textContent="Ouverture impossible — consulte Mes chantiers";}
+   if(bouton){bouton.disabled=false;const small=bouton.querySelector("small");if(small)small.textContent="Ouverture impossible — consulte Mes chantiers";}
    alert("ALBA n’a pas pu préparer TEST NUMÉRO 1 : "+(e?.message||"erreur inconnue")+".");
-  });
+  }
   return;
  }
  try{
