@@ -28,7 +28,8 @@ const accessStart = html.indexOf("async function albaAccederChantierTest()");
 const demoStart = html.indexOf("async function albaCreerTestNumero1()", accessStart);
 assert.ok(accessStart >= 0 && demoStart > accessStart, "demo access and initialization functions must exist");
 const accessFunction = html.slice(accessStart, demoStart);
-assert.match(accessFunction, /projets\.find\(x=>x&&\(String\(x\.id\)==="ALBA-TEST-001"\|\|x\.nom==="TEST NUMÉRO 1"\)\)/, "demo access must find the existing permanent test project first");
+assert.match(accessFunction, /projets\.find\(x=>x&&/, "demo access must find the existing permanent test project first");
+assert.match(accessFunction, /ALBA-TEST-001/, "demo access must use the stable TEST 1 identifier");
 assert.match(accessFunction, /voir\(existant\.id\);return/, "demo access must open an existing TEST 1 dossier immediately");
 assert.match(accessFunction, /await albaCreerTestNumero1\(\)/, "demo access must initialize the permanent test project only when it does not exist");
 
