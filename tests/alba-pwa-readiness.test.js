@@ -34,7 +34,7 @@ assert.ok(cachedPaths.length > 0, "offline cache must contain core files");
 assert.equal(new Set(cachedPaths).size, cachedPaths.length, "offline cache must not list duplicate files");
 for (const cachedPath of cachedPaths) {
   const localPath = path.join(root, cachedPath.replace(/^\.\//, ""));
-  assert.ok(fs.existsSync(localPath), \`offline cache references a missing local file: \${cachedPath}\`);
+    assert.ok(fs.existsSync(localPath), "offline cache references a missing local file: " + cachedPath);
 }
 
 
