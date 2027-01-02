@@ -42,9 +42,6 @@ rejects(data => { data.plans = []; }, /Structure des plans/);
 rejects(data => { data.releves3D = null; }, /Structure des relevés 3D/);
 rejects(data => { data.reperagesMAPS = {}; }, /Structure des repérages MAPS/);
 
-const emptyFile = structuredClone(valid);
-emptyFile.documents[0].fichierBase64 = "";
-emptyFile.documents[0].taille = 0;
-assert.equal(context.albaValiderStructureSauvegarde(emptyFile), true, "empty files may have an empty Base64 payload");
+rejects(data => { data.documents[0].fichierBase64 = ""; data.documents[0].taille = 0; }, /Fichier vide/);
 
 console.log("ALBA backup integrity runtime tests: OK");
