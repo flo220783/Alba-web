@@ -21,6 +21,40 @@
    Number.isFinite(Number(z.position.x))&&Number.isFinite(Number(z.position.y))
   );
  }
+ const tradeMatch=(item,trade)=>{
+  const raw=String(item.metier||item.lot||item.type||item.categorie||"").toLowerCase();
+  const patterns={
+   "Photovoltaïque":/solaire|photovolta|pv|onduleur|panneau|batterie|dc|ac/,
+   "Électricité":/électric|electric|courant|tableau|prise|éclairage|luminaire/,
+   "Plomberie":/plomb|sanitaire|eau|évacuation/,
+   "Climatisation":/clim|ventil|chauffage|frigorifique|vmc/,
+   "Couverture":/couverture|toiture|charpente|tuile|étanch/,
+   "Étanchéité":/étanch|membrane|relevé/,
+   "Menuiserie":/menuiserie|fenêtre|porte|volet|châssis/,
+   "Maçonnerie":/maçon|structure|béton|mur|fondation/,
+   "Terrassement":/terrassement|drainage|fouille/,
+   "Plaquiste":/placo|plâtr|cloison|doublage|isolation/,
+   "Peinture":/peinture|enduit|revêtement mural/,
+   "Rénovation":/rénov|placo|peinture|carrelage|menuiserie|isolation/,
+   "Paysagisme":/paysage|arrosage|plantation|clôture/
+  };
+  return !raw||!patterns[trade]||patterns[trade].test(raw);
+ };
+ const positionedEquipment=(zone,trade)=>{
+  return ["equipementsElectriques","equipementsTechniques","equipements","appareillages"].flatMap(key=>
+   (Array.isArray(zone[key])?zone[key]:[]).map((item,index)=>({item,index,key}))
+  ).filter(({item})=>{
+   const x=Number(item.x),y=Number(item.y),h=Number(item.hauteur);
+   return tradeMatch(item,trade)&&[x,y,h].every(Number.isFinite)&&x>=0&&y>=0&&h>=0&&x<=Number(zone.longueur)&&y<=Number(zone.largeur)&&h<=Number(zone.hauteur||Infinity);
+  });
+ };
+ const equipmentColor=(item,trade)=>{
+  const status=String(item.statut||"").toLowerCase();
+  if(status==="existant")return "#55d6a5";
+  if(status==="projet")return "#f5c451";
+  const colors={"Photovoltaïque":"#55c8ff","Électricité":"#ff777e","Plomberie":"#36bde8","Climatisation":"#ad91ff","Couverture":"#c4d6e2","Étanchéité":"#78d8c6","Menuiserie":"#e7a5ed","Maçonnerie":"#d8bd98","Terrassement":"#d8b477"};
+  return colors[trade]||"#ffffff";
+ };
  function renderAxonometricPlan(zones,trade){
   const rows=rowsOf(zones);
   if(!rows.length)return '<div class="alba-trade-plan-empty">Aucune zone avec dimensions et position X/Y exploitables. Complète le relevé pour afficher la vue volumétrique.</div>';
@@ -102,7 +136,11 @@
    const center=point(x+l/2,y+w/2,h);
    return '<g>'+poly([p001,p101,p111,p011],'#277da5')+poly([p100,p110,p111,p101],'#174d70')+poly([p010,p110,p111,p011],'#123c5a')+'<text x="'+center[0].toFixed(1)+'" y="'+(center[1]-5).toFixed(1)+'" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">'+esc(z.zone||('Zone '+(i+1)))+'</text><text x="'+center[0].toFixed(1)+'" y="'+(center[1]+8).toFixed(1)+'" text-anchor="middle" fill="#d9f1ff" font-size="8">'+l.toFixed(2)+' × '+w.toFixed(2)+' × '+h.toFixed(2)+' m</text></g>';
   }).join('');
-  return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique axonométrique indicative du lot '+esc(trade)+'"><rect width="100%" height="100%" fill="#0b1c2b"/>'+blocks+'<text x="'+pad+'" y="'+(svgH-9)+'" fill="#91aec2" font-size="8">VOLUMES ISSUS DES DIMENSIONS ET POSITIONS SAISIES · SANS TOITURE NI OUVERTURES</text></svg><p class="alba-trade-plan-note">Représentation axonométrique indicative des zones renseignées. Les hauteurs et positions manquantes sont exclues ; les niveaux et la géométrie réelle restent à confirmer.</p>';
+  const equipmentMarkers=rows.flatMap(z=>positionedEquipment(z,trade).map(({item,index,key})=>{
+   const x=Number(z.position.x)+Number(item.x),y=Number(z.position.y)+Number(item.y),height=Number(z.elevationNiveau||0)+Number(item.hauteur),p=point(x,y,height),color=equipmentColor(item,trade),label=String(item.designation||item.nom||item.type||"Équipement").slice(0,24),status=String(item.statut||"à vérifier");
+   return '<g><title>'+esc(label+' · '+trade+' · '+status+' · '+z.zone+' · position enregistrée X '+item.x+' m, Y '+item.y+' m, hauteur '+item.hauteur+' m')+'</title><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="6" fill="'+color+'" stroke="#071827" stroke-width="2"/><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2" fill="#071827"/><text x="'+(p[0]+8).toFixed(1)+'" y="'+(p[1]-7).toFixed(1)+'" fill="#fff" font-size="8" stroke="#071827" stroke-width="2" paint-order="stroke">'+esc(label)+'</text></g>';
+  })).join('');
+  return '<svg class="alba-trade-plan-svg alba-trade-axonometric" viewBox="0 0 '+svgW.toFixed(0)+' '+svgH.toFixed(0)+'" role="img" aria-label="Vue volumétrique axonométrique indicative du lot '+esc(trade)+'"><rect width="100%" height="100%" fill="#0b1c2b"/>'+blocks+equipmentMarkers+'<text x="'+pad+'" y="'+(svgH-9)+'" fill="#91aec2" font-size="8">VOLUMES ET ÉQUIPEMENTS POSITIONNÉS · COORDONNÉES SAISIES UNIQUEMENT</text></svg><p class="alba-trade-plan-note">Les repères colorés représentent uniquement les équipements dont les coordonnées X/Y et la hauteur sont enregistrées dans la zone. Leur statut est indiqué dans l’infobulle. Les éléments sans position exploitable ne sont pas placés.</p>';
  }
 
  const style=root.document&&root.document.getElementById("alba-trade-view-styles");
