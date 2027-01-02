@@ -1,12 +1,29 @@
-const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const html=fs.readFileSync("index.html","utf8"),start=html.indexOf("function alba3DEquipmentDimensions(item){"),end=html.indexOf("function alba3DEquipmentMarkers",start);
-assert.ok(start>=0&&end>start);
-const c={};vm.runInNewContext(html.slice(start,end)+";globalThis.d=alba3DEquipmentDimensions;globalThis.b=alba3DEquipmentBounds;globalThis.o=alba3DEquipmentOverlaps;",c);
-const d=JSON.parse(JSON.stringify(c.d({type:"tableau",dimensions:{largeur:.6,hauteur:.8,profondeur:.2}})));
-assert.equal(d.largeur,.6);assert.equal(d.hauteur,.8);assert.equal(d.profondeur,.2);assert.equal(d.personnalise,true);
-assert.equal(c.d({type:"radiateur"}).largeur,.48);
-const a={id:"a",zoneId:"z",localX:1,localY:1,localHeight:1,orientation:0,dimensions:{largeur:1,hauteur:1,profondeur:.2}},b={...a,id:"b",localX:1.2};
-assert.equal(c.o([a,b]).length,1);assert.equal(c.o([a,{...b,localX:3}]).length,0);assert.equal(c.o([a,{...b,zoneId:"autre"}]).length,0);assert.equal(c.o([a,{...b,localHeight:3}]).length,0);
-const rotated={...b,localX:1,orientation:90,dimensions:{largeur:.2,hauteur:1,profondeur:1}};
-assert.ok(c.b(rotated).maxX-c.b(rotated).minX>.99);assert.equal(c.b({...a,dimensions:{largeur:0,hauteur:1,profondeur:1}}),null);
-console.log("ALBA equipment dimensions and collision checks: 10 assertions passed.");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const html=fs.readFileSync("index.html","utf8");
+const start=html.indexOf("function alba3DEquipmentMarkers(items){");
+const symbolStart=html.indexOf("function alba3DEquipmentSymbol(THREE,item){");
+const end=html.indexOf("\nfunction alba3DConstruire",symbolStart);
+assert.ok(start>=0&&symbolStart>start&&end>symbolStart,"equipment marker and symbol helpers should exist");
+class Vector {constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z){this.x=x;this.y=y;this.z=z;}}
+class Group {constructor(){this.children=[];this.position=new Vector();this.rotation={x:0,y:0,z:0};this.userData={};}add(child){child.parent=this;this.children.push(child);}}
+class Mesh extends Group {constructor(geometry,material){super();this.geometry=geometry;this.material=material;}}
+class Material {constructor(options){Object.assign(this,options);}}
+const geometry=(name)=>(class {constructor(...args){this.name=name;this.args=args;}});
+const THREE={Group,Mesh,MeshStandardMaterial:Material,BoxGeometry:geometry("box"),CylinderGeometry:geometry("cylinder")};
+const context={};
+vm.runInNewContext(html.slice(start,end)+";globalThis.markers=alba3DEquipmentMarkers;globalThis.build=alba3DEquipmentSymbol;",context);
+const zones=[{id:"room",zone:"Séjour",longueur:5,largeur:4,hauteur:2.5,elevationNiveau:0,equipementsElectriques:[{id:"e1",type:"tableau",statut:"existant",x:1,y:2,hauteur:1.4,quantite:1,orientationDeg:90,support:"mur"}]}];
+const marker=context.markers(zones)[0];
+assert.equal(marker.orientation,90);
+assert.equal(marker.support,"mur");
+const symbol=context.build(THREE,marker);
+assert.ok(Math.abs(symbol.rotation.y+Math.PI/2)<1e-10);
+assert.equal(symbol.userData.orientation,90);
+assert.equal(symbol.userData.support,"mur");
+assert.ok(symbol.children.length>1);
+const noValues=context.markers([{id:"r",longueur:3,largeur:3,hauteur:2,equipementsTechniques:[{id:"x",type:"autre",x:1,y:1,hauteur:1}]}])[0];
+assert.equal(noValues.orientation,0);
+assert.equal(noValues.support,"non_precise");
+console.log("ALBA equipment orientation and support metadata: 9 assertions passed.");
