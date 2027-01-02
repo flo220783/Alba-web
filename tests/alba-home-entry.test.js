@@ -86,6 +86,25 @@ for (const required of [
   'statut:"À traiter"'
 ]) assert.ok(conversionFunction.includes(required), "conversion must preserve safeguard: " + required);
 assert.ok(html.includes("CRÉER UNE RÉSERVE"), "each unconverted lab observation must expose an explicit conversion action");
+assert.ok(html.includes("function albaConvertirObservationTestEnCoordination(id,casId)"), "TEST 1 observations must support explicit coordination creation");
+const coordinationStart = html.indexOf("function albaConvertirObservationTestEnCoordination");
+const coordinationEnd = html.indexOf("\\n}\\n", coordinationStart);
+assert.ok(coordinationStart >= 0 && coordinationEnd > coordinationStart, "coordination conversion function must be complete");
+const coordinationFunction = html.slice(coordinationStart, coordinationEnd);
+for (const required of [
+  'String(id)!=="ALBA-TEST-001"',
+  'trace.statut!=="Examiné"',
+  'Nom du responsable qui décide de créer ce point de coordination :',
+  'if(!confirm(',
+  'id:"test1-coord-"+String(casId)',
+  'statut:"À examiner"',
+  'origine:"Observation laboratoire TEST 1"',
+  'trace.convertieEnCoordinationId=point.id'
+]) assert.ok(coordinationFunction.includes(required), "coordination conversion must preserve safeguard: " + required);
+assert.ok(html.includes("CRÉER UN POINT DE COORDINATION"), "each unconverted lab observation must expose explicit coordination creation");
+assert.match(html, /suivis\.filter\(x=>x\.origine==="Observation laboratoire TEST 1"\)/, "TEST 1-created coordination points must appear separately in the coordination area");
+assert.match(html, /Ce point n’est ni validé ni planifié/, "created coordination points must remain unvalidated and unscheduled");
+
 
 
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
