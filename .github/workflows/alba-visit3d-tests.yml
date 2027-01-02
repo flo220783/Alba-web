@@ -13,6 +13,7 @@ on:
       - "sw.js"
       - "icons/alba-icon.svg"
       - "tests/alba-pwa-readiness.test.js"
+      - "tests/alba-backup-readiness.test.js"
       - "tests/alba-index-syntax.test.js"
       - "tests/alba-core-dependencies.test.js"
       - "tests/alba-core-coactivity.test.js"
@@ -39,6 +40,7 @@ on:
       - "tests/alba-visit3d-interior-adapter.test.js"
       - "index.html"
       - "tests/alba-index-syntax.test.js"
+      - "tests/alba-backup-readiness.test.js"
       - "tests/alba-visit3d-network-plan.test.js"
       - "tests/alba-visit3d-network-editor.test.js"
       - "tests/alba-visit3d-building-network-audit.test.js"
@@ -98,3 +100,5 @@ jobs:
         run: node tests/alba-index-syntax.test.js
       - name: Vérifier la préparation PWA et le mode hors ligne
         run: node tests/alba-pwa-readiness.test.js
+      - name: Vérifier la sauvegarde et la restauration des données locales
+        run: node tests/alba-backup-readiness.test.js
