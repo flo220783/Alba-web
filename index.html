@@ -3264,6 +3264,28 @@ function alba3DEquipmentLocalPosition(marker,worldX,worldZ,zone){
  if(![x,y,length,width].every(Number.isFinite)||length<=0||width<=0||x<0||y<0||x>length||y>width)return null;
  return {x:Number(x.toFixed(3)),y:Number(y.toFixed(3)),hauteur:Number(marker.localHeight)};
 }
+function alba3DEquipmentSymbol(THREE,item){
+ const group=new THREE.Group(),color=item.color,mat=new THREE.MeshStandardMaterial({color,roughness:.5,metalness:.12}),dark=new THREE.MeshStandardMaterial({color:0x263746,roughness:.65}),light=new THREE.MeshStandardMaterial({color:0xe6eef5,roughness:.35});
+ const add=(geometry,material,x=0,y=0,z=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);group.add(mesh);return mesh;};
+ const box=(w,h,d,material=mat,x=0,y=0,z=0)=>add(new THREE.BoxGeometry(w,h,d),material,x,y,z);
+ const cyl=(r1,r2,h,material=mat,x=0,y=0,z=0)=>add(new THREE.CylinderGeometry(r1,r2,h,16),material,x,y,z);
+ const type=String(item.type||"").toLowerCase(),trade=String(item.trade||"").toLowerCase(),designation=String(item.designation||"").toLowerCase();
+ if(type==="tableau"||type.includes("tableau")||designation.includes("tableau")){box(.42,.62,.16,light);box(.32,.08,.025,dark,0,.18,.09);for(let n=0;n<4;n++)box(.045,.16,.025,mat,-.12+n*.08,-.02,.1);}
+ else if(type==="prise"||type.includes("prise")){cyl(.105,.105,.045,light,0,0,.025);cyl(.025,.025,.02,dark,-.035,0,.055);cyl(.025,.025,.02,dark,.035,0,.055);}
+ else if(type==="interrupteur"||type.includes("interrupteur")){box(.18,.22,.055,light);box(.055,.1,.02,mat,0,0,.04);}
+ else if(type==="point_lumineux"||type.includes("luminaire")||type.includes("éclairage")){cyl(.17,.17,.055,light);cyl(.11,.11,.025,mat,0,-.04,0);}
+ else if(type.includes("radiateur")||designation.includes("radiateur")||trade==="chauffage"){box(.48,.62,.16,light);for(let n=0;n<5;n++)box(.035,.48,.025,mat,-.16+n*.08,0,.095);}
+ else if(type==="vmc"||type.includes("ventil")||trade==="ventilation"){cyl(.2,.2,.16,light);cyl(.12,.12,.17,dark,0,0,.09);for(let n=0;n<4;n++){const blade=box(.035,.23,.025,mat,0,0,.19);blade.rotation.z=n*Math.PI/2;}}
+ else if(type.includes("ballon")||type.includes("ecs")||designation.includes("ballon")){cyl(.2,.2,.68,light);cyl(.21,.21,.045,dark,0,-.35,0);cyl(.21,.21,.045,dark,0,.35,0);}
+ else if(type.includes("onduleur")||type.includes("inverter")||trade==="solaire"){box(.42,.58,.18,light);box(.24,.07,.02,dark,0,.12,.1);cyl(.025,.025,.02,mat,0,-.12,.105);}
+ else if(type.includes("borne")||trade==="mobilite"){box(.28,.62,.2,light);box(.15,.16,.025,dark,0,.16,.11);cyl(.055,.055,.04,dark,0,-.18,.12);}
+ else if(type.includes("fenetre")||type.includes("porte")||trade==="menuiserie"){box(.48,.72,.07,light);box(.4,.62,.02,mat,0,0,.05);}
+ else if(type.includes("poutre")||type.includes("poteau")||trade==="structure"){box(.18,.75,.18,mat);}
+ else{box(.34,.34,.34,mat);}
+ group.userData={...item,albaType:"multi-trade-equipment"};
+ group.children.forEach(child=>{child.userData={albaEquipmentSymbol:true};});
+ return group;
+}
 function alba3DConstruire(host,items){
  if(!host)return;
  if(alba3DState){try{alba3DState.controls?.dispose();alba3DState.observer?.disconnect();alba3DState.renderer?.dispose();cancelAnimationFrame(alba3DState.frame||0);}catch(e){}alba3DState=null;}
@@ -3467,9 +3489,8 @@ function alba3DConstruire(host,items){
   const electricalEquipmentGroup=new THREE.Group();scene.add(electricalEquipmentGroup);
   const equipmentPickMeshes=[],equipmentMarkers=alba3DEquipmentMarkers(valid);
   equipmentMarkers.forEach(item=>{
-   const color=item.color,radius=item.type==="tableau"?.12:item.type==="point_lumineux"?.095:.08;
-   const marker=new THREE.Mesh(new THREE.SphereGeometry(radius,14,12),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.22,roughness:.42}));
-   marker.position.set(item.x-cx,item.y,item.z-cz);marker.userData={...item,albaType:"multi-trade-equipment"};electricalEquipmentGroup.add(marker);equipmentPickMeshes.push(marker);
+   const marker=alba3DEquipmentSymbol(THREE,item);
+   marker.position.set(item.x-cx,item.y,item.z-cz);electricalEquipmentGroup.add(marker);equipmentPickMeshes.push(marker);
   });
   valid.forEach(v=>(v.liaisonsReseaux||[]).forEach(link=>{
    const target=valid.find(z=>String(z.id)===String(link.destinationId));if(!target)return;
@@ -3587,11 +3608,11 @@ function alba3DConstruire(host,items){
   renderer.domElement.addEventListener("pointerdown",event=>{
    if(walkMode||event.button!==0)return;
    equipmentPointerRay(event);
-   const hit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,false).find(item=>item.object.visible):null;
+   const hit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,true).find(item=>item.object.visible):null;
    if(!hit)return;
-   const data=hit.object.userData||{},zone=valid.find(item=>String(item.id)===String(data.zoneId));
+   const symbol=hit.object.parent?.userData?.albaType==="multi-trade-equipment"?hit.object.parent:hit.object,data=symbol.userData||{},zone=valid.find(item=>String(item.id)===String(data.zoneId));
    if(!zone)return;
-   equipmentDrag={pointerId:event.pointerId,mesh:hit.object,zone,initialX:Number(data.localX),initialY:Number(data.localY),moved:false};
+   equipmentDrag={pointerId:event.pointerId,mesh:symbol,zone,initialX:Number(data.localX),initialY:Number(data.localY),moved:false};
    equipmentPlane.constant=-hit.object.position.y;
    controls.enabled=false;
    renderer.domElement.setPointerCapture?.(event.pointerId);
@@ -3640,9 +3661,9 @@ function alba3DConstruire(host,items){
     reservationStatus.textContent="Statut : "+(data.status||"À coordonner")+(data.potentialCrossTradeOverlap?" · CHEVAUCHEMENT POTENTIEL ENTRE MÉTIERS — À EXAMINER":"")+(data.validatedBy?" · Examen enregistré par "+data.validatedBy:"")+(data.validatedAt?" · "+data.validatedAt:"");
     reservationInfo.scrollIntoView({behavior:"smooth",block:"nearest"});finishEditor.style.display="none";wallEditor.style.display="none";return;
    }
-   const equipmentHit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,false).find(item=>item.object.visible):null;
+   const equipmentHit=electricalEquipmentGroup.visible?raycaster.intersectObjects(equipmentPickMeshes,true).find(item=>item.object.visible):null;
    if(equipmentHit){
-    const data=equipmentHit.object.userData||{};reservationInfo.style.display="block";reservationTitle.textContent=data.designation||"Équipement";
+    const selectedSymbol=equipmentHit.object.parent?.userData?.albaType==="multi-trade-equipment"?equipmentHit.object.parent:equipmentHit.object,data=selectedSymbol.userData||{};reservationInfo.style.display="block";reservationTitle.textContent=data.designation||"Équipement";
     reservationDetails.textContent=[data.trade||"Métier non précisé",data.zone||"Zone",data.type||"Type non précisé","Position X "+data.x.toFixed(2)+" m · Y "+data.z.toFixed(2)+" m · hauteur "+(data.y-(Number(valid.find(v=>String(v.id)===data.zoneId)?.elevationNiveau)||0)).toFixed(2)+" m","Quantité : "+data.quantity,data.source?"Source : "+data.source:""].filter(Boolean).join(" · ");
     reservationStatus.textContent="Statut : "+data.status+" · Position enregistrée ; représentation 3D symbolique.";
     reservationTitle.scrollIntoView({behavior:"smooth",block:"nearest"});finishEditor.style.display="none";wallEditor.style.display="none";return;
