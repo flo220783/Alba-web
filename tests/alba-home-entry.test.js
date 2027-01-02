@@ -139,7 +139,7 @@ const planningCoordFunction = html.slice(planningCoordStart, planningCoordEnd);
 for (const required of [
   'String(id)!=="ALBA-TEST-001"',
   'x.origine==="Observation laboratoire TEST 1"',
-  'x.statut==="Validé par le responsable"',
+  'point.statut==="Validé par le responsable"',
   'p.planningInterventions.some',
   'if(!confirm(',
   'statut:"À planifier"',
