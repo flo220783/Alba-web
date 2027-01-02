@@ -37,4 +37,12 @@ assert.match(importer, /Object\.entries\(stockageAvant\)/, "restore must restore
 assert.match(importer, /Identifiant de document en double/, "restore must reject duplicate document identifiers");
 assert.match(importer, /new File\(\[contenu\],d\.nomFichier/, "restore must preserve the original document filename and file metadata");
 
+
+assert.match(importer, /albaValiderStructureSauvegarde\(data\)/, "restore must validate the complete backup structure before writing");
+assert.match(html, /function albaValiderStructureSauvegarde\(data\)/, "backup structure validation must be independently testable");
+assert.match(html, /Identifiant de chantier en double/, "restore must reject duplicate project identifiers");
+assert.match(html, /Base64 invalide pour le document/, "restore must reject malformed document payloads");
+assert.match(html, /Structure des plans invalide/, "restore must reject malformed plan collections");
+assert.match(html, /Structure des relevés 3D invalide/, "restore must reject malformed 3D collections");
+
 console.log("ALBA local backup and restore coverage: OK");
