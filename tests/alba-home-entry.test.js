@@ -24,11 +24,11 @@ assert.ok(demoButton, "home must keep a dedicated TEST NUMÉRO 1 entry");
 assert.match(demoButton[0], /onclick="albaAccederChantierTest\(\)"/, "demo entry must open the test workflow");
 assert.match(demoButton[0], /TEST NUMÉRO 1/, "demo entry must clearly identify the fictitious test site");
 
-const accessStart = html.indexOf("function albaAccederChantierTest()");
+const accessStart = html.indexOf("async function albaAccederChantierTest()");
 const demoStart = html.indexOf("async function albaCreerTestNumero1()", accessStart);
 assert.ok(accessStart >= 0 && demoStart > accessStart, "demo access and initialization functions must exist");
 const accessFunction = html.slice(accessStart, demoStart);
-assert.match(accessFunction, /albaCreerTestNumero1\(\)/, "demo access must initialize the permanent test project");
+assert.match(accessFunction, /await albaCreerTestNumero1\(\)/, "demo access must wait for initialization before opening the permanent test project");
 
 const demoEnd = html.indexOf("\n}\n", demoStart);
 assert.ok(demoEnd > demoStart, "demo initialization function must be complete");
@@ -36,7 +36,8 @@ const demoFunction = html.slice(demoStart, demoEnd);
 assert.match(demoFunction, /const id="ALBA-TEST-001"/, "demo project must keep a stable identifier");
 assert.match(demoFunction, /localStorage\.setItem\(CLE,JSON\.stringify\(projets\)\)/, "demo project must be persisted");
 assert.match(demoFunction, /albaVisit3DSaveAll\(all\)/, "demo 3D survey data must be persisted");
-assert.match(demoFunction, /alba-visit3d.*scrollIntoView/s, "opening the demo must guide the user to the visit area");
+assert.match(demoFunction, /voir\(id\)/, "opening the demo must open the actual project dossier after initialization");
+assert.doesNotMatch(demoFunction, /alba-visit3d.*scrollIntoView/s, "opening the demo must not divert users to the 3D form instead of the dossier");
 assert.match(demoFunction, /Donnée fictive|fictif|fictive/, "demo data must remain explicitly identified as fictitious");
 
 assert.match(demoFunction, /scenarioALBA/, "demo project must persist its shared scenario reference");
