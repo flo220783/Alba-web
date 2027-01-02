@@ -8,7 +8,7 @@ const helperStart = html.indexOf("function albaTailleBase64(base64)");
 const start = html.indexOf("function albaValiderStructureSauvegarde(data)");
 const end = html.indexOf("async function importerSauvegarde()", start);
 assert.ok(helperStart >= 0 && start > helperStart && end > start, "backup helpers and structure validator must exist before restore");
-const source = "function albaTailleBase64(base64){const padding=base64.endsWith(\"==\")?2:base64.endsWith(\"=\")?1:0;return Math.floor(base64.length*3/4)-padding;}\\n" + html.slice(start, end);
+const source = "function albaTailleBase64(base64){const padding=base64.endsWith(\"==\")?2:base64.endsWith(\"=\")?1:0;return Math.floor(base64.length*3/4)-padding;}\n" + html.slice(start, end);
 const context = {};
 vm.createContext(context);
 vm.runInContext(source, context);
