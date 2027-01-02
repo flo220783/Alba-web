@@ -5085,6 +5085,45 @@ function albaImprimerFicheMetier(projectId,index){
 }
 @media(prefers-reduced-motion:reduce){.alba-simple-action,.alba-simple-test{transition:none}}
 
+
+/* ALBA v118 — système visuel commun aux espaces métier */
+:root{--alba-accent:#58c7f2;--alba-accent-soft:rgba(88,199,242,.12);--alba-line:rgba(103,166,202,.22);--alba-card-shadow:0 12px 30px rgba(0,8,18,.14)}
+main>.card:not(.hero){position:relative;isolation:isolate;border-color:var(--alba-line);box-shadow:var(--alba-card-shadow);background:linear-gradient(155deg,rgba(17,45,72,.97),rgba(9,28,47,.98))}
+main>.card:not(.hero):before{content:"";position:absolute;z-index:-1;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(105,207,247,.38),transparent);pointer-events:none}
+.section-heading{padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid var(--alba-line)}
+.section-heading>div{min-width:0}
+.section-heading h2{letter-spacing:-.55px}
+.section-heading .hero-kicker{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:9px;letter-spacing:1.55px}
+.section-heading .hero-kicker:before{content:"";display:inline-block;width:15px;height:2px;border-radius:3px;background:var(--alba-accent);box-shadow:0 0 9px rgba(88,199,242,.45)}
+.section-count{flex:0 0 auto;white-space:nowrap;background:var(--alba-accent-soft);border-color:rgba(88,199,242,.26);font-weight:800}
+main>.card .muted{line-height:1.58}
+main>.card .notice{border-radius:13px;border-color:var(--alba-line)}
+main>.card input:not([type="checkbox"]):not([type="radio"]),main>.card select,main>.card textarea{border-color:var(--alba-line);transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+main>.card input:not([type="checkbox"]):not([type="radio"]):focus,main>.card select:focus,main>.card textarea:focus{border-color:var(--alba-accent);box-shadow:0 0 0 3px rgba(88,199,242,.13)}
+main>.card button,main>.card a{ -webkit-tap-highlight-color:transparent}
+main>.card button:focus-visible,main>.card a:focus-visible{outline:2px solid var(--alba-accent);outline-offset:3px}
+#chantiers .section-heading{align-items:center}
+#chantiers .alba-create-project-button{flex:0 0 auto}
+@media(max-width:520px){
+ main>.card:not(.hero){padding:15px 13px;border-radius:15px;margin-bottom:13px}
+ main>.card:not(.hero):before{left:14px;right:14px}
+ .section-heading{gap:8px;padding-bottom:11px;margin-bottom:12px}
+ .section-heading h2{font-size:18px}
+ .section-heading .hero-kicker{font-size:8px;letter-spacing:1.15px}
+ .section-count{font-size:9px;padding:6px 8px;letter-spacing:.6px}
+ #chantiers .section-heading{align-items:flex-start;flex-wrap:wrap}
+ #chantiers .alba-create-project-button{width:100%;margin-top:5px}
+}
+@media(prefers-reduced-motion:reduce){main>.card input,main>.card select,main>.card textarea{transition:none}}
+/* Thème clair : mêmes repères, contraste adapté */
+html[data-theme="light"] main>.card:not(.hero){background:linear-gradient(155deg,#fff,#f8fbfc);border-color:#d6e3e9;box-shadow:0 9px 24px rgba(35,65,82,.07)}
+html[data-theme="light"] main>.card:not(.hero):before{background:linear-gradient(90deg,transparent,rgba(31,137,180,.22),transparent)}
+html[data-theme="light"] .section-heading{border-color:#e1e9ed}
+html[data-theme="light"] .section-heading .hero-kicker:before{background:#238bb5;box-shadow:none}
+html[data-theme="light"] .section-count{background:#edf7fa;border-color:#cce3ec;color:#236783}
+html[data-theme="light"] main>.card .notice{border-color:#d8e6eb}
+html[data-theme="light"] main>.card input:not([type="checkbox"]):not([type="radio"]):focus,html[data-theme="light"] main>.card select:focus,html[data-theme="light"] main>.card textarea:focus{border-color:#258bb4;box-shadow:0 0 0 3px rgba(37,139,180,.12)}
+
 </style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
  w.document.body.appendChild(w.document.importNode(copy,true));
  w.document.close();w.onload=()=>{w.focus();w.print();};
