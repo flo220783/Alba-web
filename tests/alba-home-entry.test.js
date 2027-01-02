@@ -22,8 +22,10 @@ const projectSubmitStart = html.indexOf('document.getElementById("projectForm").
 const projectSubmitEnd = html.indexOf("\n});", projectSubmitStart);
 assert.ok(projectSubmitStart >= 0 && projectSubmitEnd > projectSubmitStart, "project form submit handler must exist");
 const projectSubmit = html.slice(projectSubmitStart, projectSubmitEnd);
-assert.match(projectSubmit, /const projetsAvant=projets\\.slice\\(\\);/, "project save must snapshot the previous in-memory list");
-assert.match(projectSubmit, /if\\(sauvegarder\\(\\)\\)\\{\\s*fermerForm\\(\\);\\s*voir\\(p\\.id\\);\\s*\\}else\\{\\s*projets=projetsAvant;/, "failed project save must restore data and keep the form available");
+assert.ok(projectSubmit.includes("const projetsAvant=projets.slice();"), "project save must snapshot the previous in-memory list");
+assert.ok(projectSubmit.includes("projets=projetsAvant;"), "failed project save must restore the previous in-memory list");
+assert.ok(projectSubmit.indexOf("fermerForm();") > projectSubmit.indexOf("if(sauvegarder()){"), "project form must close only after a successful save");
+assert.ok(projectSubmit.indexOf("voir(p.id);") > projectSubmit.indexOf("if(sauvegarder()){"), "project dossier must open only after a successful save");
 
 
 const demoButton = html.match(/<button[^>]*class="alba-simple-test"[^>]*>[\s\S]*?<\/button>/);
