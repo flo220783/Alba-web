@@ -69,7 +69,7 @@ assert.match(html, /id="albaPVBlueprint"/, "PV workspace must expose a dedicated
 assert.match(html, /onclick="albaPVBlueprintRender\(\)"/, "PV blueprint sheet must be reachable from the PV workflow");
 assert.match(html, /function albaPVBlueprintRender\(\)/, "PV blueprint renderer must exist");
 assert.match(html, /function albaPVBlueprintPrint\(\)/, "PV blueprint must support print-to-PDF workflow");
-assert.match(html, /window\.open\("", "_blank"\)/, "PDF export must open a dedicated print document");
+assert.match(html, /window\.open\("","_blank"\)/, "PDF export must open a dedicated print document");
 assert.match(html, /canvas\.toDataURL\("image\/png"\)/, "blueprint should capture the current 3D view when available");
 assert.match(html, /Architecture électrique/i, "blueprint must include an electrical architecture section");
 assert.match(html, /Cheminements et équipements/i, "blueprint must include a cable routing and equipment section");
