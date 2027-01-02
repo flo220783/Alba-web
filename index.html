@@ -1555,31 +1555,40 @@ function albaAjouterAuPlanning(id,pointId){
  sauvegarder();voir(id);
 }
 function albaPlanifierIntervention(id,pointId){
- const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
+ if((x.statut||"À planifier")!=="À planifier"){alert("Cette intervention ne peut être planifiée que depuis le statut « À planifier ».");return;}
  const nom=prompt("Responsable de cette intervention :");if(!nom?.trim())return;
  const date=prompt("Date prévue (JJ/MM/AAAA) :");if(!date?.trim())return;
- if(!/^\d{2}\/\d{2}\/\d{4}$/.test(date.trim())){alert("Format attendu : JJ/MM/AAAA.");return;}
+ const m=date.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+ if(!m){alert("Format attendu : JJ/MM/AAAA.");return;}
+ const jour=Number(m[1]),mois=Number(m[2]),annee=Number(m[3]),controle=new Date(annee,mois-1,jour);
+ if(annee<2000||annee>2100||controle.getFullYear()!==annee||controle.getMonth()!==mois-1||controle.getDate()!==jour){alert("Cette date n’est pas valide.");return;}
+ if(!confirm("Confirmer la planification ?\n\nIntervention : "+x.titre+"\nResponsable : "+nom.trim()+"\nDate : "+date.trim()))return;
  x.responsable=nom.trim();x.datePrevue=date.trim();x.statut="Planifiée";
- p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention planifiée : "+x.titre+" — "+x.datePrevue});
- sauvegarder();voir(id);
+ p.journal=Array.isArray(p.journal)?p.journal:[];
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention planifiée : "+x.titre+" — "+x.datePrevue+" · Responsable : "+x.responsable});
+ if(sauvegarder())voir(id);
 }
 function albaMarquerInterventionRealisee(id,pointId){
- const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
+ if(x.statut!=="Planifiée"){alert("Seule une intervention planifiée peut être déclarée réalisée.");return;}
  const nom=prompt("Personne ayant réalisé l’intervention :");if(!nom?.trim())return;
- if(!confirm("Confirmer : réalisée, en attente de validation ?"))return;
+ if(!confirm("Confirmer : intervention réalisée, en attente de validation par un responsable ?"))return;
  x.realiseePar=nom.trim();x.dateRealisation=new Date().toLocaleDateString("fr-FR");x.statut="Réalisée — à valider";
- p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention déclarée réalisée : "+x.titre});
- sauvegarder();voir(id);
+ p.journal=Array.isArray(p.journal)?p.journal:[];
+ p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention déclarée réalisée : "+x.titre+" · Par : "+x.realiseePar});
+ if(sauvegarder())voir(id);
 }
 function albaValiderIntervention(id,pointId){
- const p=projets.find(x=>x.id===id),x=p?.planningInterventions?.find(y=>y.id===pointId);if(!x)return;
+ const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
+ if(x.statut!=="Réalisée — à valider"){alert("La validation est possible uniquement après la déclaration de réalisation.");return;}
  const nom=prompt("Responsable qui valide cette étape :");if(!nom?.trim())return;
- if(!confirm("Confirmer la validation humaine de cette étape ?"))return;
- x.valideePar=nom.trim();x.dateValidation=new Date().toLocaleDateString("fr-FR");x.statut="Validée par responsable";
+ if(!confirm("Confirmer la validation humaine de cette étape ? Cette action clôturera le suivi de l’intervention."))return;
+ x.valideePar=nom.trim();x.dateValidation=new Date().toLocaleDateString("fr-FR");x.statut="Validé par le responsable";
+ p.journal=Array.isArray(p.journal)?p.journal:[];
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape validée par "+x.valideePar+" : "+x.titre});
- sauvegarder();voir(id);
+ if(sauvegarder())voir(id);
 }
-
 
 function albaInterfacesProjet(p){
  return albaPointsCoordinationProjet(p).map(point=>({titre:point.titre,question:point.question}));
