@@ -47,4 +47,11 @@ assert.match(demoFunction, /lots:\[/, "demo scenario must cover multiple constru
 assert.match(demoFunction, /casDeTest:\[/, "demo scenario must define explicit interface test cases");
 assert.match(demoFunction, /T1-IF-08/, "demo scenario must include reception and reservation testing");
 assert.match(demoFunction, /aucune adresse, mesure, photo, validation ou conformité ne représente un chantier réel/i, "demo scenario must explicitly prohibit treating its data as real");
+
+assert.match(html, /function albaRendreScenarioVilla\(p\)/, "TEST 1 must render its complete Villa des Amandiers scenario");
+assert.match(html, /\$\{albaRendreScenarioVilla\(p\)\}/, "the scenario panel must be visible in the TEST 1 dossier");
+assert.match(html, /04 · PARCOURS DES 8 CAS DE TEST/, "the dossier must expose the eight scenario test cases");
+assert.match(html, /OUVRIR L’ESPACE ALBA ASSOCIÉ/, "each test case must provide a route into the relevant ALBA workspace");
+assert.match(html, /HYPOTHÈSE PHOTOVOLTAÏQUE/, "the visible scenario must explain its fictional PV assumptions");
+assert.match(html, /PROGRAMME ET ESPACES/, "the visible scenario must expose its fictional rooms and areas");
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
