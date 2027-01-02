@@ -5544,11 +5544,12 @@ reader.readAsDataURL(file);
 async function enregistrerVisite(e){
 e.preventDefault();
 const p=projets.find(x=>x.id===chantierVisite);if(!p)return;
+const visitesAvant=Array.isArray(p.visites)?p.visites.slice():[];
 const ids=["date","technicien","batiment","couverture","support","etatToiture","acces","dimensions","orientation","obstacles","alimentation","tableau","equipements","cables","observations","verifier","reserves","validation"];
 const v={id:visiteEdition||Date.now()};
 ids.forEach(k=>v[k]=document.getElementById("v_"+k)?.value.trim()||"");
 const ancienne=p.visites?.find(x=>x.id===visiteEdition);
-v.photos=ancienne?.photos||[];
+v.photos=[...(ancienne?.photos||[])];
 const fichiers=[
 ...Array.from(document.getElementById("v_photos_camera")?.files||[]),
 ...Array.from(document.getElementById("v_photos_gallery")?.files||[])
@@ -5576,7 +5577,13 @@ p.visites=p.visites||[];
 if(visiteEdition){
 const i=p.visites.findIndex(x=>x.id===visiteEdition);if(i>=0)p.visites[i]=v;
 }else p.visites.unshift(v);
-if(sauvegarder())voir(p.id);
+if(sauvegarder()){
+ voir(p.id);
+}else{
+ p.visites=visitesAvant;
+ bouton.disabled=false;
+ bouton.textContent="ENREGISTRER LA VISITE";
+}
 }
 function voirVisite(pid,vid){
 const p=projets.find(x=>x.id===pid);
