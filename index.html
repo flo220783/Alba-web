@@ -5292,17 +5292,33 @@ function depuisBase64(base64,type){
  for(let i=0;i<binaire.length;i++)octets[i]=binaire.charCodeAt(i);
  return new Blob([octets],{type:type||"application/octet-stream"});
 }
+function albaValiderFichierDocument(d){
+ if(!d||typeof d!=="object"||d.id===undefined||d.id===null||String(d.id).trim()===""||d.projetId===undefined||d.projetId===null||String(d.projetId).trim()==="")throw new Error("Document sans identifiant ou chantier associé");
+ if(typeof d.nomFichier!=="string"||!d.nomFichier.trim())throw new Error("Nom de fichier absent pour le document "+d.id);
+ if(typeof Blob!=="function"||!(d.fichier instanceof Blob))throw new Error("Fichier absent ou illisible pour le document "+d.id);
+ if(!Number.isFinite(d.fichier.size)||d.fichier.size<=0)throw new Error("Fichier vide ou taille illisible pour le document "+d.id);
+ if(d.taille!==undefined&&(!Number.isFinite(Number(d.taille))||Number(d.taille)!==d.fichier.size))throw new Error("Taille incohérente pour le document "+d.id);
+ if(d.type&&d.fichier.type&&d.type!==d.fichier.type)throw new Error("Type de fichier incohérent pour le document "+d.id);
+ return true;
+}
+function albaTailleBase64(base64){const padding=base64.endsWith("==")?2:base64.endsWith("=")?1:0;return Math.floor(base64.length*3/4)-padding;}
 async function exporterSauvegarde(){
  if(albaStockageProjetsCorrompu){alert("Export bloqué : les données locales des chantiers sont illisibles. Ne crée pas une sauvegarde vide qui pourrait remplacer une copie saine. Restaure une sauvegarde valide.");return;}
+ if(Object.values(albaStockagesObjetsCorrompus||{}).some(Boolean)){alert("Export bloqué : des plans ou relevés 3D sont illisibles. Restaure une sauvegarde saine avant de créer un nouvel export.");return;}
  try{
+  const cartes=localStorage.getItem("alba_maps_v01");
+  const reperages=cartes===null?[]:JSON.parse(cartes);
+  if(!Array.isArray(reperages))throw new Error("Repérages MAPS illisibles");
   const db=await ouvrirBaseDocuments();
   const docs=await albaLireTousDocuments(db);
   const documents=[];
   for(const d of docs){
+   albaValiderFichierDocument(d);
    const buffer=await d.fichier.arrayBuffer();
+   if(buffer.byteLength!==d.fichier.size)throw new Error("Lecture incomplète du fichier "+d.id);
    documents.push({...d,fichierBase64:convertirBase64(buffer),fichier:undefined});
   }
-  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll(),releves3D:albaVisit3DLoadAll(),reperagesMAPS:JSON.parse(localStorage.getItem("alba_maps_v01")||"[]")};
+  const sauvegarde={format:"ALBA_BACKUP",version:1,date:new Date().toISOString(),projets,documents,plans:albaPlanLoadAll(),releves3D:albaVisit3DLoadAll(),reperagesMAPS:reperages};
   const blob=new Blob([JSON.stringify(sauvegarde)],{type:"application/json"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
   a.href=url;a.download="ALBA-sauvegarde-"+new Date().toISOString().slice(0,10)+".json";
@@ -5327,6 +5343,10 @@ function albaValiderStructureSauvegarde(data){
   if(documentsIds.has(id))throw new Error("Identifiant de document en double : "+id);
   documentsIds.add(id);
   if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(d.fichierBase64))throw new Error("Contenu Base64 invalide pour le document "+id);
+  const taille=albaTailleBase64(d.fichierBase64);
+  if(d.taille!==undefined&&(!Number.isFinite(Number(d.taille))||Number(d.taille)!==taille))throw new Error("Taille incohérente pour le document "+id);
+  if(!d.nomFichier||typeof d.nomFichier!=="string")throw new Error("Nom de fichier absent pour le document "+id);
+  if(!d.projetId&&d.projetId!==0)throw new Error("Chantier associé absent pour le document "+id);
  });
  if(data.plans!==undefined&&(!data.plans||typeof data.plans!=="object"||Array.isArray(data.plans)))throw new Error("Structure des plans invalide");
  if(data.releves3D!==undefined&&(!data.releves3D||typeof data.releves3D!=="object"||Array.isArray(data.releves3D)))throw new Error("Structure des relevés 3D invalide");
@@ -5348,6 +5368,7 @@ async function importerSauvegarde(){
    if(ids.has(String(d.id)))throw new Error("Identifiant de document en double");
    ids.add(String(d.id));
    const contenu=depuisBase64(d.fichierBase64,d.type);
+   if(d.taille!==undefined&&contenu.size!==Number(d.taille))throw new Error("Taille du fichier incohérente pour le document "+d.id);
    const fichier=typeof File==="function"?new File([contenu],d.nomFichier||"document",{type:d.type||contenu.type,lastModified:Number(d.date)||Date.now()}):contenu;
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
