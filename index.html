@@ -2894,6 +2894,28 @@ function albaVisit3DPlanNetworkLines(zones,scale,minX,minY){
  });
  return paths.join("");
 }
+function albaVisit3DPlanCrossLevelMarkers(items,visible,scale,minX,minY){
+ const zones=Array.isArray(items)?items:[],shown=new Set((Array.isArray(visible)?visible:[]).map(zone=>String(zone.id))),byId=new Map(zones.map(zone=>[String(zone.id),zone])),markers=[];
+ const colors={electricite:"#ff5b61",plomberie:"#35b8e8",ventilation:"#a78bfa",chauffage:"#f59e0b",solaire:"#facc15"};
+ zones.forEach(source=>{
+  (Array.isArray(source.liaisonsReseaux)?source.liaisonsReseaux:[]).forEach(link=>{
+   const target=byId.get(String(link.destinationId));
+   if(!target||String(source.niveau||"Rez-de-chaussée")===String(target.niveau||"Rez-de-chaussée"))return;
+   const sourceVisible=shown.has(String(source.id)),targetVisible=shown.has(String(target.id));
+   if(sourceVisible===targetVisible)return;
+   const room=sourceVisible?source:target,other=sourceVisible?target:source;
+   const localX=Number(sourceVisible?link.x1:link.x2),localY=Number(sourceVisible?link.z1:link.z2);
+   const position=room.position||{};
+   if(!Number.isFinite(localX)||!Number.isFinite(localY)||localX<0||localY<0||localX>Number(room.longueur)||localY>Number(room.largeur)||!Number.isFinite(Number(position.x))||!Number.isFinite(Number(position.y)))return;
+   const x=35+((Number(position.x)+localX-minX)*scale),y=20+((Number(position.y)+localY-minY)*scale);
+   const fromElevation=Number(room.elevationNiveau),toElevation=Number(other.elevationNiveau);
+   const direction=Number.isFinite(fromElevation)&&Number.isFinite(toElevation)?(toElevation>fromElevation?"↑":"↓"):"↕";
+   const color=colors[link.type]||"#ffffff",label=(direction+" "+String(other.zone||"autre niveau")).slice(0,22);
+   markers.push('<g><title>'+echapper((link.parcours||"Liaison inter-niveaux")+" · "+room.zone+" vers "+other.zone+" · niveau "+(other.niveau||"non renseigné"))+'</title><circle cx="'+x+'" cy="'+y+'" r="7" fill="#142b3b" stroke="'+color+'" stroke-width="2.5"/><text x="'+x+'" y="'+(y+3.5)+'" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">'+direction+'</text><text x="'+(x+10)+'" y="'+(y-8)+'" fill="#fff" font-size="8" stroke="#142b3b" stroke-width="2" paint-order="stroke">'+echapper(label)+'</text></g>');
+  });
+ });
+ return markers.join("");
+}
 function albaVisit3DPlanLevels(items){
  const groups=new Map();
  (Array.isArray(items)?items:[]).forEach(zone=>{
@@ -3264,9 +3286,10 @@ function albaVisit3DRefresh(){
   const scale=Math.min(320/Math.max(1,maxX-minX),180/Math.max(1,maxY-minY));
   const shapes=valid.map(v=>{const x=35+((Number(v.position?.x)||0)-minX)*scale,y=20+((Number(v.position?.y)||0)-minY)*scale,w=Number(v.longueur)*scale,h=Number(v.largeur)*scale,holes=(v.dalle?.ouvertures||[]).map(o=>'<rect x="'+(x+Number(o.x)*scale)+'" y="'+(y+Number(o.y)*scale)+'" width="'+(Number(o.length)*scale)+'" height="'+(Number(o.width)*scale)+'" fill="#ffbd59" fill-opacity=".9" stroke="#fff0cf" stroke-width="1.2"/>').join("");return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="#27618a" fill-opacity=".72" stroke="#b8ddf5" stroke-width="1.5"/>'+holes;}).join("");
   const networks=albaVisit3DPlanNetworkLines(valid,scale,minX,minY);
+  const crossLevelMarkers=levelFilter!=="__all__"?albaVisit3DPlanCrossLevelMarkers(items,valid,scale,minX,minY):"";
   const reservations=albaVisit3DPlanReservationShapes(valid,scale,minX,minY);
   const labels=valid.map(v=>{const x=35+((Number(v.position?.x)||0)-minX)*scale,y=20+((Number(v.position?.y)||0)-minY)*scale,w=Number(v.longueur)*scale,h=Number(v.largeur)*scale;return '<text x="'+(x+w/2)+'" y="'+(y+h/2)+'" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="11">'+echapper(v.zone).slice(0,22)+'</text>';}).join("");
-  map.innerHTML='<svg viewBox="0 0 390 225" role="img" aria-label="Plan 2D indicatif des pièces et cheminements techniques au niveau sélectionné" style="width:100%;height:auto;max-width:520px">'+shapes+networks+reservations+labels+'<text x="12" y="215" fill="#9bb3ca" font-size="10">Tracés indicatifs · X : gauche/droite · Y : profondeur · schéma non coté chantier</text></svg><p class="muted" style="font-size:12px">Réseaux : <span style="color:#ff5b61">■ Électricité</span> · <span style="color:#35b8e8">■ Plomberie</span> · <span style="color:#a78bfa">■ Ventilation</span> · <span style="color:#f59e0b">■ Chauffage</span> · <span style="color:#facc15">■ Solaire</span>. Pointillés : réseaux / réservations à coordonner ; cadres verts : examen du responsable enregistré ; rouge : chevauchement potentiel entre métiers à examiner. Un chevauchement en plan ne confirme pas un conflit réel.</p>';
+  map.innerHTML='<svg viewBox="0 0 390 225" role="img" aria-label="Plan 2D indicatif des pièces et cheminements techniques au niveau sélectionné" style="width:100%;height:auto;max-width:520px">'+shapes+networks+crossLevelMarkers+reservations+labels+'<text x="12" y="215" fill="#9bb3ca" font-size="10">Tracés indicatifs · X : gauche/droite · Y : profondeur · schéma non coté chantier</text></svg><p class="muted" style="font-size:12px">Réseaux : <span style="color:#ff5b61">■ Électricité</span> · <span style="color:#35b8e8">■ Plomberie</span> · <span style="color:#a78bfa">■ Ventilation</span> · <span style="color:#f59e0b">■ Chauffage</span> · <span style="color:#facc15">■ Solaire</span>. Pointillés : réseaux / réservations à coordonner ; cadres verts : examen du responsable enregistré ; rouge : chevauchement potentiel entre métiers à examiner. En vue d’un niveau isolé, ↑ / ↓ signale une liaison qui continue vers une pièce d’un autre niveau ; sélectionne ce niveau pour retrouver l’autre extrémité. Un chevauchement en plan ne confirme pas un conflit réel.</p>';
  }
  const host3d=document.getElementById("visit3dBuilding3D");
  if(host3d){
