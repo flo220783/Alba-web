@@ -1,4 +1,4 @@
-const CACHE_NAME = "alba-mobile-v104";
+const CACHE_NAME = "alba-mobile-v105";
 
 const FILES_TO_CACHE = [
   "./",
@@ -30,20 +30,36 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+const EXTERNAL_ASSETS = [
+  { origin: "https://unpkg.com", pathname: "/leaflet@1.9.4/dist/leaflet.css" },
+  { origin: "https://unpkg.com", pathname: "/leaflet@1.9.4/dist/leaflet.js" },
+  { origin: "https://cdn.jsdelivr.net", pathname: "/npm/three@0.128.0/build/three.min.js" },
+  { origin: "https://cdn.jsdelivr.net", pathname: "/npm/three@0.128.0/examples/js/controls/OrbitControls.js" }
+];
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin) return;
+  const externalAsset = EXTERNAL_ASSETS.some((asset) =>
+    requestUrl.origin === asset.origin && requestUrl.pathname === asset.pathname
+  );
+  if (requestUrl.origin !== self.location.origin && !externalAsset) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) =>
-      cached || fetch(event.request).then((response) => {
-        if (response && response.ok && event.request.url.startsWith(self.location.origin)) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(event.request);
+        // Les CDN peuvent répondre en opaque pour les scripts/styles classiques.
+        // Cache.put accepte ces réponses ; cache.addAll ne les accepte pas.
+        if (response && (response.ok || response.type === "opaque")) {
+          await cache.put(event.request, response.clone());
         }
         return response;
-      })
-    )
+      } catch (error) {
+        return cached || Response.error();
+      }
+    })
   );
 });
