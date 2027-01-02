@@ -1071,6 +1071,7 @@ body.alba3d-lock-scroll{overflow:hidden!important}
   <a class="alba-simple-action" href="#alba-visit3d"><span class="alba-simple-icon">⌖</span><span><b>Préparer un relevé 3D</b><small>Volumes, zones et mesures du bâtiment</small></span><span class="alba-simple-arrow">›</span></a>
  </div>
  <button type="button" id="albaOpenTestButton" class="alba-simple-test" onclick="albaOuvrirLaboratoireTest()"><span>◇</span><span><b>Découvrir notre chantier TEST NUMÉRO 1</b><small>Notre laboratoire de démonstration fictif</small></span><span>↗</span></button>
+ <button type="button" id="albaOpenFieldTestButton" class="alba-simple-test" onclick="albaOuvrirTestTerrainPV()" style="margin-top:9px"><span>☀</span><span><b>Essayer un chantier TEST TERRAIN PV</b><small>Dossier fictif séparé pour tester les visites terrain</small></span><span>↗</span></button>
  <details class="alba-simple-more">
   <summary><span>Plus de possibilités</span><small>Plans, chiffrage, cartes et assistance</small></summary>
   <div class="alba-simple-tools">
@@ -2243,6 +2244,44 @@ async function albaAjouterDocumentDemo(pid){
   const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(doc);await albaAttendreTransactionDocuments(tx);
  }catch(e){console.warn("Document de démonstration non ajouté à ALBA DOCUMENTS",e);}
 }
+// TEST TERRAIN PV — dossier fictif séparé de TEST NUMÉRO 1 et des chantiers réels.
+function albaOuvrirTestTerrainPV(){
+ const id="ALBA-TEST-TERRAIN-PV-001";
+ if(albaStockageProjetsCorrompu){
+  alert("TEST TERRAIN PV bloqué : les données des chantiers sont illisibles. Restaure une sauvegarde valide avant toute modification.");
+  return;
+ }
+ let p=projets.find(x=>String(x.id)===id);
+ if(!p){
+  const avant=projets.slice();
+  p={
+   id,
+   nom:"TEST TERRAIN PV — TOITURE",
+   client:"Client fictif — ne pas contacter",
+   adresse:"Site fictif — aucune adresse réelle",
+   metier:"Photovoltaïque",
+   metiers:["Photovoltaïque","Électricité","Couverture"],
+   statut:"À préparer",
+   notes:"DOSSIER D’ESSAI ENTIÈREMENT FICTIF. Utilisé uniquement pour tester le parcours de visite terrain ALBA. Ne correspond à aucun client, aucune adresse, aucune mesure et aucune installation réelle.",
+   visites:[],
+   anomalies:[],
+   journal:[{date:new Date().toISOString(),texte:"Création du dossier fictif TEST TERRAIN PV."}],
+   coordination:[],
+   planningInterventions:[],
+   localisation:null,
+   albaTestType:"terrain-pv",
+   albaTestFictif:true
+  };
+  projets.unshift(p);
+  if(!sauvegarder()){
+   projets=avant;
+   return;
+  }
+ }
+ voir(id);
+}
+window.albaOuvrirTestTerrainPV=albaOuvrirTestTerrainPV;
+
 function albaVisit3DLoadAll(){return albaLireStockageObjet(ALBA_VISIT3D_KEY);}
 function albaVisit3DSaveAll(data){return albaEcrireStockageObjet(ALBA_VISIT3D_KEY,data||{});}
 function alba3DMaterialToCost(pid,zoneId,category,finishKind,quantity,unit,lot,priceId,lossId,brandId,referenceId,packId,previewId){
