@@ -5073,7 +5073,7 @@ async function importerSauvegarde(){
  const input=document.getElementById("fichierSauvegarde");const file=input?.files?.[0];
  if(!file){alert("Choisis d'abord un fichier de sauvegarde ALBA.");return;}
  if(!confirm("ATTENTION : la restauration remplacera les chantiers et documents actuellement enregistrés sur cet appareil. As-tu une sauvegarde récente de l'état actuel ?"))return;
- let ancienneValeur=null,ancienneValeurLue=false,nouvelleValeurEcrite=false;
+ let stockageAvant=null,documentsAvant=null,db=null;
  try{
   const data=JSON.parse(await file.text());
   if(data.format!=="ALBA_BACKUP"||data.version!==1||!Array.isArray(data.projets)||!Array.isArray(data.documents))throw new Error("Format invalide");
@@ -5085,34 +5085,48 @@ async function importerSauvegarde(){
    const fichier=depuisBase64(d.fichierBase64,d.type);
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
-  const nouvelleValeur=JSON.stringify(data.projets);
   const nouveauxPlans=(data.plans&&typeof data.plans==="object"&&!Array.isArray(data.plans))?data.plans:{};
-  ancienneValeur=localStorage.getItem(CLE);ancienneValeurLue=true;
-  // Vérifie d'abord que les chantiers peuvent être écrits, avant de toucher aux documents.
-  localStorage.setItem(CLE,nouvelleValeur);nouvelleValeurEcrite=true;
-  const db=await ouvrirBaseDocuments();
+  const nouveauxReleves=(data.releves3D&&typeof data.releves3D==="object"&&!Array.isArray(data.releves3D))?data.releves3D:{};
+  const nouveauxReperages=Array.isArray(data.reperagesMAPS)?data.reperagesMAPS:[];
+  // Capture toutes les données actuelles avant la première écriture.
+  const cles=[CLE,ALBA_PLAN_KEY,ALBA_VISIT3D_KEY,"alba_maps_v01"];
+  stockageAvant=Object.fromEntries(cles.map(cle=>[cle,localStorage.getItem(cle)]));
+  db=await ouvrirBaseDocuments();
+  documentsAvant=await new Promise((resolve,reject)=>{
+   const req=db.transaction("documents","readonly").objectStore("documents").getAll();
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Lecture des documents actuels impossible"));
+  });
+  // Toutes les écritures sont faites après la préparation et la sauvegarde de l'état précédent.
+  localStorage.setItem(CLE,JSON.stringify(data.projets));
+  localStorage.setItem(ALBA_PLAN_KEY,JSON.stringify(nouveauxPlans));
+  localStorage.setItem(ALBA_VISIT3D_KEY,JSON.stringify(nouveauxReleves));
+  localStorage.setItem("alba_maps_v01",JSON.stringify(nouveauxReperages));
   await new Promise((resolve,reject)=>{
    const tx=db.transaction("documents","readwrite");const store=tx.objectStore("documents");
    store.clear();docs.forEach(d=>store.put(d));
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Échec IndexedDB"));tx.onabort=()=>reject(tx.error||new Error("Restauration annulée"));
   });
   projets=data.projets;
-  albaPlanSaveAll(nouveauxPlans);
-  albaVisit3DSaveAll(data.releves3D&&typeof data.releves3D==="object"&&!Array.isArray(data.releves3D)?data.releves3D:{});
-  localStorage.setItem("alba_maps_v01",JSON.stringify(Array.isArray(data.reperagesMAPS)?data.reperagesMAPS:[]));
   afficher();
   alert("Restauration terminée. Les chantiers, visites, photos, documents, plans, relevés 3D et repérages MAPS ont été restaurés.");
  }catch(e){
-  if(ancienneValeurLue&&nouvelleValeurEcrite){
+  if(stockageAvant){
    try{
-    if(ancienneValeur===null)localStorage.removeItem(CLE);else localStorage.setItem(CLE,ancienneValeur);
+    Object.entries(stockageAvant).forEach(([cle,valeur])=>{if(valeur===null)localStorage.removeItem(cle);else localStorage.setItem(cle,valeur);});
+    if(db&&documentsAvant){
+     await new Promise((resolve,reject)=>{
+      const tx=db.transaction("documents","readwrite");const store=tx.objectStore("documents");
+      store.clear();documentsAvant.forEach(d=>store.put(d));
+      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Retour arrière IndexedDB impossible"));tx.onabort=()=>reject(tx.error||new Error("Retour arrière IndexedDB annulé"));
+     });
+    }
     projets=charger();afficher();
    }catch(rollbackError){
-    alert("ALERTE : la restauration a échoué et le retour arrière automatique du stockage local n'a pas pu être confirmé. Ne ferme pas cette page et conserve ta sauvegarde téléchargée.");
+    alert("ALERTE : la restauration et son retour arrière n'ont pas pu être confirmés. Ne ferme pas ALBA. Conserve le fichier de sauvegarde et demande une vérification avant toute nouvelle manipulation.");
     return;
    }
   }
-  alert("Restauration impossible : le fichier est invalide ou le stockage est insuffisant. Les données précédentes ont été conservées ou leur retour arrière a été tenté.");
+  alert("Restauration impossible : le fichier est invalide ou le stockage est insuffisant. Les données précédentes ont été restaurées lorsque cela était possible.");
  }
 }
 async function abrirBaseDocumentosSeguro(){return ouvrirBaseDocuments();}
