@@ -1050,6 +1050,15 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .visual{display:block;width:100%;max-height:360px;object-fit:contain;background:#081a2b;border-radius:8px}.placeholder{border:1px dashed var(--border,#52718a);border-radius:8px;padding:20px;text-align:center;color:var(--muted,#a9bfd0);font-size:11px}
 .bp-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border,#36536c);padding-top:9px;font-size:10px;color:var(--muted,#a9bfd0)}
 @media(max-width:520px){.alba-blueprint-sheet{padding:10px}.bp-head h2{font-size:16px}.bp-panel dl{grid-template-columns:42% 58%}}
+
+/* ALBA ROUTE SHEET v1 — lecture terrain des parcours inter-pièces */
+.alba-route-sheet{display:grid;gap:10px;margin-top:10px}
+.alba-route-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--border,#d8e0e8)}
+.alba-route-step-number{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#173f5b;color:#fff;font-weight:700;font-size:13px}
+.alba-route-step>div{display:grid;gap:4px;min-width:0}
+.alba-route-step small,.alba-route-total small{display:block;color:var(--muted,#64748b);line-height:1.45}
+.alba-route-total{display:flex;align-items:baseline;gap:9px;padding:10px 0;border-top:1px solid var(--border,#d8e0e8)}
+.alba-route-total strong{font-size:20px;color:var(--text,#123b5a)}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -4409,8 +4418,10 @@ function albaVisit3DLinkRefresh(){
  const audit=albaAnalyserReseauxBatiment(items),auditHost=document.getElementById("visit3dBuildingNetworkAudit");if(auditHost){const count=audit.issues.length;auditHost.innerHTML="<strong>CONTRÔLE DE COHÉRENCE DU BÂTIMENT</strong><p>"+audit.zoneCount+" pièce(s) · "+audit.linkCount+" liaison(s) · "+count+" point(s) à examiner.</p>"+(count?audit.issues.map(issue=>"<div><strong>"+echapper(issue.parcours)+"</strong> · "+echapper(issue.message)+" <small>("+echapper(issue.parcoursDetail||issue.parcours)+")</small></div>").join(""):"<span>Aucune incohérence détectée dans les champs contrôlés.</span>")+"<small>Contrôle indicatif des données saisies : il ne confirme ni le cheminement réel, ni les traversées, ni les niveaux, ni la conformité. Les éléments non renseignés restent à vérifier par les responsables.</small>";} const grouped={};links.forEach(l=>{const key=(l.parcours||"Liaison sans nom").trim();(grouped[key]=grouped[key]||[]).push(l);});
  list.innerHTML=links.length?Object.entries(grouped).map(([name,parts])=>{
   const total=parts.reduce((sum,l)=>sum+(Number.isFinite(l.distance)?l.distance:0),0);
-  return '<div class="notice"><strong>'+echapper(name)+'</strong><p>'+parts.map(l=>echapper(l.type)+' · '+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+' · '+echapper(l.statut)+' · passage : '+echapper(l.passage||"à définir")+(l.passageNote?' · '+echapper(l.passageNote):"")+' · '+(Number.isFinite(l.distance)?l.distance.toFixed(2)+' m indicatifs':'distance indisponible')).join('<br>')+'</p><small>'+parts.length+' liaison(s) · '+total.toFixed(2)+' m en projection horizontale directe. Longueur réelle à relever et majorer selon le cheminement, les montées, descentes et réserves.</small></div>';
- }).join(""):'<span class="muted">Aucune liaison inter-pièces.</span>';
+  const etapes=parts.map((l,i)=>'<div class="alba-route-step"><span class="alba-route-step-number">'+(i+1)+'</span><div><strong>'+echapper(l.sourceZone)+' → '+echapper(l.destinationNom)+'</strong><small>'+echapper(l.type||"Réseau")+" · "+echapper(l.statut||"état à préciser")+'</small><small>Passage : '+echapper(l.passage||"à définir")+(l.passageNote?' · '+echapper(l.passageNote):"")+'</small><small>Repère horizontal : '+(Number.isFinite(l.distance)?l.distance.toFixed(2)+' m indicatifs':'distance indisponible')+'</small></div></div>').join("");
+  const ordre=parts.length?echapper(parts[0].sourceZone)+" → "+parts.map(l=>echapper(l.destinationNom)).join(" → "):"";
+  return '<div class="notice alba-route-sheet"><div class="hero-kicker">FICHE PARCOURS · '+parts.length+' TRONÇON(S)</div><strong>'+echapper(name)+'</strong><p class="muted">'+ordre+'</p>'+etapes+'<div class="alba-route-total"><strong>'+total.toFixed(2)+' m</strong><small>Projection horizontale indicative cumulée</small></div><small>Ordre affiché selon les liaisons enregistrées. Confirmer sur place la continuité, les points de passage, les obstacles, les montées/descentes et les longueurs réelles. Ce total n’est ni un métré d’exécution ni une longueur de câble à commander.</small></div>';
+ }).join(""):'<span class="muted">Aucune liaison inter-pièces. Enregistre une liaison entre deux pièces pour générer une fiche parcours.</span>';
 }
 function albaVisit3DLinkAdd(){
  const pid=document.getElementById("visit3dProject")?.value,all=albaVisit3DLoadAll(),items=all[pid]||[];
