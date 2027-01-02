@@ -1554,6 +1554,20 @@ function albaAjouterAuPlanning(id,pointId){
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape ajoutée au planning : "+point.titre});
  sauvegarder();voir(id);
 }
+function albaFinaliserModificationProjet(p,avant){
+ let resultat=false;
+ try{resultat=sauvegarder()!==false;}catch(e){resultat=false;}
+ if(resultat){voir(p.id);return true;}
+ const index=projets.findIndex(x=>String(x.id)===String(p.id));
+ if(index>=0){
+  for(const key of Object.keys(p))delete p[key];
+  Object.assign(p,avant);
+  projets[index]=p;
+ }
+ alert("La sauvegarde a échoué. Les modifications ont été annulées dans l’application ; réessayez après avoir vérifié votre espace de stockage.");
+ return false;
+}
+
 function albaPlanifierIntervention(id,pointId){
  const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
  if((x.statut||"À planifier")!=="À planifier"){alert("Cette intervention ne peut être planifiée que depuis le statut « À planifier ».");return;}
@@ -1564,30 +1578,33 @@ function albaPlanifierIntervention(id,pointId){
  const jour=Number(m[1]),mois=Number(m[2]),annee=Number(m[3]),controle=new Date(annee,mois-1,jour);
  if(annee<2000||annee>2100||controle.getFullYear()!==annee||controle.getMonth()!==mois-1||controle.getDate()!==jour){alert("Cette date n’est pas valide.");return;}
  if(!confirm("Confirmer la planification ?\n\nIntervention : "+x.titre+"\nResponsable : "+nom.trim()+"\nDate : "+date.trim()))return;
+ const avant=JSON.parse(JSON.stringify(p));
  x.responsable=nom.trim();x.datePrevue=date.trim();x.statut="Planifiée";
  p.journal=Array.isArray(p.journal)?p.journal:[];
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention planifiée : "+x.titre+" — "+x.datePrevue+" · Responsable : "+x.responsable});
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 function albaMarquerInterventionRealisee(id,pointId){
  const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
  if(x.statut!=="Planifiée"){alert("Seule une intervention planifiée peut être déclarée réalisée.");return;}
  const nom=prompt("Personne ayant réalisé l’intervention :");if(!nom?.trim())return;
  if(!confirm("Confirmer : intervention réalisée, en attente de validation par un responsable ?"))return;
+ const avant=JSON.parse(JSON.stringify(p));
  x.realiseePar=nom.trim();x.dateRealisation=new Date().toLocaleDateString("fr-FR");x.statut="Réalisée — à valider";
  p.journal=Array.isArray(p.journal)?p.journal:[];
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Intervention déclarée réalisée : "+x.titre+" · Par : "+x.realiseePar});
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 function albaValiderIntervention(id,pointId){
  const p=projets.find(x=>String(x.id)===String(id)),x=p?.planningInterventions?.find(y=>String(y.id)===String(pointId));if(!p||!x)return;
  if(x.statut!=="Réalisée — à valider"){alert("La validation est possible uniquement après la déclaration de réalisation.");return;}
  const nom=prompt("Responsable qui valide cette étape :");if(!nom?.trim())return;
  if(!confirm("Confirmer la validation humaine de cette étape ? Cette action clôturera le suivi de l’intervention."))return;
+ const avant=JSON.parse(JSON.stringify(p));
  x.valideePar=nom.trim();x.dateValidation=new Date().toLocaleDateString("fr-FR");x.statut="Validé par le responsable";
  p.journal=Array.isArray(p.journal)?p.journal:[];
  p.journal.unshift({date:new Date().toLocaleString("fr-FR"),texte:"Étape validée par "+x.valideePar+" : "+x.titre});
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 
 function albaInterfacesProjet(p){
@@ -4614,6 +4631,7 @@ function albaConvertirObservationTestEnReserve(id,casId){
  if(!responsable?.trim())return;
  const texte="Observation issue du laboratoire fictif TEST 1 — "+cas.id+" (« "+cas.titre+" ») : "+String(trace.note).trim();
  if(!confirm("Créer une réserve distincte à partir de cette observation fictive ?\\n\\n"+texte+"\\n\\nCette action ne valide ni le constat terrain, ni une conformité."))return;
+ const avant=JSON.parse(JSON.stringify(p));
  if(!Array.isArray(p.anomalies))p.anomalies=[];
  const reserve={id:Date.now(),texte,niveau:"À suivre",statut:"À traiter",auteur:responsable.trim(),lot:"À qualifier par le responsable",emplacement:"À préciser",source:"declaration",date:new Date().toLocaleString("fr-FR"),origine:"Observation laboratoire TEST 1",referenceCasTest:String(casId),observationSource:{responsable:trace.responsable||"",date:trace.date||"",note:String(trace.note).trim()}};
  p.anomalies.push(reserve);
@@ -4621,7 +4639,7 @@ function albaConvertirObservationTestEnReserve(id,casId){
  trace.convertiePar=responsable.trim();
  trace.dateConversion=reserve.date;
  albaJournaliser(p,"Observation fictive "+casId+" transformée en réserve à la demande de "+responsable.trim(),"réserve issue du laboratoire TEST 1",responsable.trim());
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 
 function albaConvertirObservationTestEnCoordination(id,casId){
@@ -4638,6 +4656,7 @@ function albaConvertirObservationTestEnCoordination(id,casId){
  const titre="Coordination issue de TEST 1 — "+cas.id+" · "+cas.titre;
  const question=String(trace.note).trim();
  if(!confirm("Créer un point de coordination à examiner par les métiers concernés ?\n\n"+titre+"\n\n"+question+"\n\nLe point restera à examiner : aucune validation ni intervention ne sera créée."))return;
+ const avant=JSON.parse(JSON.stringify(p));
  if(!Array.isArray(p.coordination))p.coordination=[];
  const point={id:"test1-coord-"+String(casId),titre,etape:"À qualifier avec les métiers concernés",question,statut:"À examiner",origine:"Observation laboratoire TEST 1",referenceCasTest:String(casId),creePar:responsable.trim(),dateCreation:new Date().toLocaleString("fr-FR"),observationSource:{responsable:trace.responsable||"",date:trace.date||"",note:question}};
  p.coordination.push(point);
@@ -4645,7 +4664,7 @@ function albaConvertirObservationTestEnCoordination(id,casId){
  trace.coordinationCreeePar=responsable.trim();
  trace.dateConversionCoordination=point.dateCreation;
  albaJournaliser(p,"Observation fictive "+casId+" transformée en point de coordination à la demande de "+responsable.trim(),"coordination issue du laboratoire TEST 1",responsable.trim());
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 
 
@@ -4658,9 +4677,10 @@ function albaAjouterCoordinationTestAuPlanning(id,casId){
  if(!Array.isArray(p.planningInterventions))p.planningInterventions=[];
  if(p.planningInterventions.some(x=>String(x.id)===String(point.id))){alert("Ce point est déjà présent au planning.");return;}
  if(!confirm("Ajouter ce point de coordination au planning en statut « À planifier » ? Aucun responsable, aucune date ni autorisation ne seront attribués automatiquement."))return;
+ const avant=JSON.parse(JSON.stringify(p));
  p.planningInterventions.push({id:point.id,titre:point.titre,etape:point.decisionAttendue||point.etape||"Décision à préciser",statut:"À planifier",dateAjout:new Date().toLocaleDateString("fr-FR"),origine:"Observation laboratoire TEST 1",referenceCasTest:String(casId),metiersConcernes:point.metiersConcernes||"",decisionAttendue:point.decisionAttendue||""});
  albaJournaliser(p,"Point de coordination TEST 1 "+casId+" ajouté au planning à la demande d’un responsable","planning issu du laboratoire fictif TEST 1",point.creePar||"Responsable non renseigné");
- if(sauvegarder())voir(id);
+ albaFinaliserModificationProjet(p,avant);
 }
 
 function albaQualifierCoordinationTest(id,casId){
