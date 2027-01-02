@@ -34,7 +34,7 @@ const missingHeight=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).
 const noHeight=context.albaVisit3DVerticalLinkCoordinates(missingHeight);
 assert.equal(noHeight.length,1);
 assert.equal(noHeight[0].heightKnown,false,"missing route height must be explicit, not inferred");
-assert.equal(noHeight[0].from.y,0);
+assert.equal(noHeight[0].from.y,0);\nconst nullHeight=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).map(l=>({...l,hauteur:null}))}));\nconst noNullHeight=context.albaVisit3DVerticalLinkCoordinates(nullHeight);\nassert.equal(noNullHeight[0].heightKnown,false,"null route height must remain unknown");\nconst emptyHeight=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).map(l=>({...l,hauteur:""}))}));\nconst noEmptyHeight=context.albaVisit3DVerticalLinkCoordinates(emptyHeight);\nassert.equal(noEmptyHeight[0].heightKnown,false,"empty route height must remain unknown");\nconst zeroHeight=zones.map(z=>({...z,liaisonsReseaux:(z.liaisonsReseaux||[]).map(l=>({...l,hauteur:0}))}));\nassert.equal(context.albaVisit3DVerticalLinkCoordinates(zeroHeight)[0].heightKnown,true,"an explicit zero height is still a recorded value");
 const missingPosition=zones.map(z=>z.id==="etage"?{...z,position:undefined}:z);
 assert.equal(context.albaVisit3DVerticalLinkCoordinates(missingPosition).length,0,"unpositioned zones must not produce invented 3D coordinates");
 const missingElevation=zones.map(z=>z.id==="etage"?{...z,elevationNiveau:undefined}:z);
