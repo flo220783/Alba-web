@@ -43,5 +43,6 @@ assert.equal(backupContext.albaValiderStructureSauvegarde(valid), true);
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],taille:5}]}), /Taille incohérente/);
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],nomFichier:""}]}), /Nom de fichier absent/);
 assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],projetId:null}]}), /Chantier associé absent/);
+assert.throws(() => backupContext.albaValiderStructureSauvegarde({...valid, documents:[{...valid.documents[0],projetId:"missing-project"}]}), /Chantier associé introuvable/);
 
 console.log("ALBA document backup file integrity: OK");
