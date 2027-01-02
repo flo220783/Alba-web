@@ -103,7 +103,8 @@ for (const required of [
 ]) assert.ok(coordinationFunction.includes(required), "coordination conversion must preserve safeguard: " + required);
 assert.ok(html.includes("CRÉER UN POINT DE COORDINATION"), "each unconverted lab observation must expose explicit coordination creation");
 assert.match(html, /suivis\.filter\(x=>x\.origine==="Observation laboratoire TEST 1"\)/, "TEST 1-created coordination points must appear separately in the coordination area");
-assert.match(html, /Ce point n’est ni validé ni planifié/, "created coordination points must remain unvalidated and unscheduled");
+assert.match(html, /Observation fictive conservée\./, "created coordination points must retain their fictional source label");
+assert.match(html, /Toute mise au planning reste une décision humaine/, "TEST 1 coordination planning must remain an explicit human decision");
 
 
 
