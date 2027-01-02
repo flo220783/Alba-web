@@ -39,4 +39,12 @@ assert.match(demoFunction, /albaVisit3DSaveAll\(all\)/, "demo 3D survey data mus
 assert.match(demoFunction, /alba-visit3d.*scrollIntoView/s, "opening the demo must guide the user to the visit area");
 assert.match(demoFunction, /Donnée fictive|fictif|fictive/, "demo data must remain explicitly identified as fictitious");
 
+assert.match(demoFunction, /scenarioALBA/, "demo project must persist its shared scenario reference");
+assert.match(demoFunction, /Villa des Amandiers/, "demo scenario must have a distinct fictional project identity");
+assert.match(demoFunction, /Val-des-Pins \(commune imaginaire\)/, "demo location must be explicitly imaginary");
+assert.match(demoFunction, /surfaceExistanteM2:145/, "demo scenario must define its fictional building programme");
+assert.match(demoFunction, /lots:\[/, "demo scenario must cover multiple construction trades");
+assert.match(demoFunction, /casDeTest:\[/, "demo scenario must define explicit interface test cases");
+assert.match(demoFunction, /T1-IF-08/, "demo scenario must include reception and reservation testing");
+assert.match(demoFunction, /aucune adresse, mesure, photo, validation ou conformité ne représente un chantier réel/i, "demo scenario must explicitly prohibit treating its data as real");
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
