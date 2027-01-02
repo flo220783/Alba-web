@@ -5082,7 +5082,8 @@ async function importerSauvegarde(){
    if(!d||!d.id||typeof d.fichierBase64!=="string")throw new Error("Document incomplet");
    if(ids.has(String(d.id)))throw new Error("Identifiant de document en double");
    ids.add(String(d.id));
-   const fichier=depuisBase64(d.fichierBase64,d.type);
+   const contenu=depuisBase64(d.fichierBase64,d.type);
+   const fichier=typeof File==="function"?new File([contenu],d.nomFichier||"document",{type:d.type||contenu.type,lastModified:Number(d.date)||Date.now()}):contenu;
    const copie={...d,fichier};delete copie.fichierBase64;return copie;
   });
   const nouveauxPlans=(data.plans&&typeof data.plans==="object"&&!Array.isArray(data.plans))?data.plans:{};
