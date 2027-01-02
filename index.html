@@ -4166,7 +4166,8 @@ function albaVisit3DVerticalLinkCoordinates(items){
    if(coords.some(value=>!Number.isFinite(value)))return;
    const [sx,sz,tx,tz,x1,z1,x2,z2,fromElevation,toElevation]=coords;
    if(x1<0||z1<0||x2<0||z2<0||x1>Number(source.longueur)||z1>Number(source.largeur)||x2>Number(target.longueur)||z2>Number(target.largeur))return;
-   const hasHeight=link.hauteur!==null&&link.hauteur!==undefined&&String(link.hauteur).trim()!=="";\n   const rawHeight=hasHeight?Number(link.hauteur):NaN,heightKnown=hasHeight&&Number.isFinite(rawHeight)&&rawHeight>=0;
+   const hasHeight=link.hauteur!==null&&link.hauteur!==undefined&&String(link.hauteur).trim()!=="";
+   const rawHeight=hasHeight?Number(link.hauteur):NaN,heightKnown=hasHeight&&Number.isFinite(rawHeight)&&rawHeight>=0;
    const fromHeight=heightKnown?Math.min(Number(source.hauteur)||0,rawHeight):0,toHeight=heightKnown?Math.min(Number(target.hauteur)||0,rawHeight):0;
    result.push({
     id:String(link.id||source.id+"-"+target.id),sourceZoneId:String(source.id),sourceLinkId:String(link.id||""),label:String(link.parcours||link.type||"Liaison inter-niveaux"),
