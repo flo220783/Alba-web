@@ -5079,9 +5079,10 @@ function albaOuvrirVue3DMetier(id,index){
  const projet=projets.find(p=>String(p.id)===String(id));if(!projet)return;
  const metier=albaMetiersProjet(projet)[Number(index)]||"";
  const mode=/photovolta|solaire/i.test(metier)?"pv":/électric/i.test(metier)?"electric":/couverture|étanché/i.test(metier)?"roof":/rénovation/i.test(metier)?"interior":"structure";
+ window.alba3DSelectTradeView=null;
  albaPreparerProjet(id,"3d");
- let essais=0;const appliquer=()=>{if(typeof window.alba3DSelectTradeView==="function"){window.alba3DSelectTradeView(mode);return;}if(essais++<30)setTimeout(appliquer,120);};
- setTimeout(appliquer,100);
+ let essais=0;const appliquer=()=>{if(typeof window.alba3DSelectTradeView==="function"){window.alba3DSelectTradeView(mode);return;}if(essais++<60)setTimeout(appliquer,120);};
+ setTimeout(appliquer,120);
 }
 function albaJournaliser(p,action,type="activité",acteur="Non renseigné"){
  if(!Array.isArray(p.journal))p.journal=[];
