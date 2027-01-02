@@ -1,0 +1,34 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+const exportStart = html.indexOf("async function exporterSauvegarde()");
+const importStart = html.indexOf("async function importerSauvegarde()");
+const documentsStart = html.indexOf("async function abrirBaseDocumentosSeguro()");
+assert.ok(exportStart >= 0 && importStart > exportStart && documentsStart > importStart,
+  "backup export and import functions must exist in the expected order");
+
+const exporter = html.slice(exportStart, importStart);
+const importer = html.slice(importStart, documentsStart);
+
+assert.match(exporter, /format:\s*"ALBA_BACKUP"/, "backup must declare its format");
+assert.match(exporter, /version:\s*1/, "backup must declare its schema version");
+assert.match(exporter, /projets\s*,/, "backup must include projects and chantier records");
+assert.match(exporter, /documents\s*,/, "backup must include documents");
+assert.match(exporter, /fichierBase64/, "backup must preserve document file bytes");
+assert.match(exporter, /plans:\s*albaPlanLoadAll\(\)/, "backup must include 2D plans");
+assert.match(exporter, /releves3D:\s*albaVisit3DLoadAll\(\)/, "backup must include 3D surveys");
+assert.match(exporter, /reperagesMAPS:/, "backup must include map locations");
+
+assert.match(importer, /data\.format!==?"ALBA_BACKUP"/, "restore must reject an unknown backup format");
+assert.match(importer, /data\.version!==?1/, "restore must reject an unsupported backup version");
+assert.match(importer, /Array\.isArray\(data\.projets\)/, "restore must validate project data");
+assert.match(importer, /Array\.isArray\(data\.documents\)/, "restore must validate document data");
+assert.match(importer, /store\.clear\(\)/, "restore must replace the local document collection");
+assert.match(importer, /ancienneValeur/, "restore must keep the previous project value for rollback");
+assert.match(importer, /Identifiant de document en double/, "restore must reject duplicate document identifiers");
+
+console.log("ALBA local backup and restore coverage: OK");
