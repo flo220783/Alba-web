@@ -4834,15 +4834,21 @@ function albaRendreFichesMetiers(p){
   "Étanchéité":{icon:"◈",desc:"Zones sensibles, relevés, traversées et continuité de l'enveloppe à contrôler.",match:/étanch|membrane|relevé|bac acier|toit terrasse/i},
   "Maçonnerie":{icon:"▧",desc:"Supports, ouvrages, réservations, percements et dimensions relevées.",match:/maçon|béton|mur|fondation|dalle|ouverture|cloison/i},
   "Terrassement":{icon:"⌁",desc:"Zones d'intervention, niveaux, réseaux connus et interfaces de chantier.",match:/terrassement|fouille|tranchée|réseau|évacuation|drainage/i},
-  "Rénovation":{icon:"⌘",desc:"Zones intérieures, finitions, réseaux intégrés et séquences d'intervention.",match:/rénovation|peinture|placo|doublage|sol|carrelage|plafond|menuiserie/i}
+  "Rénovation":{icon:"⌘",desc:"Zones intérieures, finitions, réseaux intégrés et séquences d'intervention.",match:/rénovation|peinture|placo|doublage|sol|carrelage|plafond|menuiserie|cloison|isolation/i},
+  "Plomberie":{icon:"≋",desc:"Appareils sanitaires, alimentations, évacuations et réseaux hydrauliques.",match:/plomberie|sanitaire|évier|lavabo|douche|baignoire|wc|eau|évacuation|chauffe.eau|robinet|collecteur/i},
+  "Menuiserie":{icon:"▣",desc:"Menuiseries, portes, fenêtres, baies et éléments de fermeture.",match:/menuiserie|porte|fenêtre|baie|volet|châssis|placard|escalier/i},
+  "Plaquiste":{icon:"▤",desc:"Cloisons, doublages, plafonds, isolants et réservations intégrées.",match:/plaquiste|placo|cloison|doublage|plafond|isolation|rail|montant|laine/i},
+  "Peinture":{icon:"▧",desc:"Préparation des supports, peintures, revêtements muraux et finitions.",match:/peinture|enduit|impression|laque|papier peint|revêtement mural/i},
+  "Climatisation":{icon:"❄",desc:"Unités, liaisons frigorifiques, condensats et alimentations à coordonner.",match:/climatisation|clim|pompe à chaleur|pac|frigorifique|condensat|ventilation|vmc/i},
+  "Paysagisme":{icon:"♧",desc:"Aménagements extérieurs, plantations, sols et interfaces avec les réseaux.",match:/paysage|plantation|arrosage|clôture|terrasse extérieure|allée|espace vert/i}
  };
  const renderList=(items,empty)=>items.length?'<ul class="alba-trade-list">'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>':'<p class="muted">'+empty+'</p>';
  const cards=metiers.map((metier,index)=>{
   const cfg=names[metier]||{icon:"▦",desc:"Éléments du lot, interfaces et points à transmettre au responsable.",match:new RegExp(metier.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")};
   const relatedQuotes=quotes.filter(q=>cfg.match.test([q.designation,q.lot,q.description].filter(Boolean).join(" ")));
   const relatedIssues=anomalies.filter(a=>cfg.match.test([a.texte,a.lot,a.emplacement].filter(Boolean).join(" ")));
-  const equipment=zones.flatMap(z=>(Array.isArray(z.equipementsElectriques)?z.equipementsElectriques:[]).map(e=>({zone:z.zone||"Zone sans nom",item:e}))).filter(x=>metier==="Électricité"||metier==="Photovoltaïque");
-  const networks=zones.flatMap(z=>(Array.isArray(z.reseaux)?z.reseaux:[]).map(n=>({zone:z.zone||"Zone sans nom",item:n})));
+  const equipment=zones.flatMap(z=>["equipementsElectriques","equipements","appareillages"].flatMap(key=>(Array.isArray(z[key])?z[key]:[]).map(e=>({zone:z.zone||"Zone sans nom",item:e})))).filter(x=>cfg.match.test([x.item.type,x.item.nom,x.item.designation,x.item.fabricant,x.item.reference,x.item.description].filter(Boolean).join(" ")));
+  const networks=zones.flatMap(z=>(Array.isArray(z.reseaux)?z.reseaux:[]).map(n=>({zone:z.zone||"Zone sans nom",item:n}))).filter(x=>cfg.match.test([x.item.type,x.item.nom,x.item.designation,x.item.description,x.item.statut].filter(Boolean).join(" ")));
   const zoneRows=zones.filter(z=>metier==="Couverture"||metier==="Étanchéité"?/toit|terrasse|couverture|extérieur/i.test([z.zone,z.toiture].join(" ")):true);
   const zoneList=zoneRows.map(z=>'<li><b>'+echapper(z.zone||"Zone sans nom")+'</b> · '+[z.longueur&&z.largeur?(Number(z.longueur)*Number(z.largeur)).toFixed(2)+" m²":"",z.niveau||""].filter(Boolean).map(echapper).join(" · ")+' <span class="alba-trade-source">'+echapper(z.source||"Source à préciser")+'</span></li>');
   const equipmentList=equipment.map(x=>'<li><b>'+echapper(x.item.type||"Équipement")+'</b> · '+echapper(x.zone)+' · Qté '+Number(x.item.quantite||1)+(x.item.fabricant?" · "+echapper(x.item.fabricant):"")+(x.item.reference?" · Réf. "+echapper(x.item.reference):"")+'</li>');
