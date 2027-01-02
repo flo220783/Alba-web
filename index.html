@@ -5452,6 +5452,7 @@ async function importerSauvegarde(){
   });
   projets=data.projets;
   albaStockageProjetsCorrompu=false;albaDonneesProjetsBrutes=null;
+  albaMapsStockageCorrompu=false;albaMapsStockageAlerte=false;
   afficher();
   alert("Restauration terminée. Les chantiers, visites, photos, documents, plans, relevés 3D et repérages MAPS ont été restaurés.");
  }catch(e){
@@ -5884,15 +5885,35 @@ function albaMapsCouche(type,btn){if(!albaMapsInstance||!albaMapsLayers[type])re
 async function albaMapsRechercher(){const q=document.getElementById("albaMapsSearch").value.trim();if(!q){albaMapsStatut("Saisis une adresse ou un lieu.");return;}albaMapsStatut("Recherche en cours…");try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(q),{headers:{Accept:"application/json"}});if(!r.ok)throw Error();const d=await r.json();if(!d.length){albaMapsStatut("Aucun résultat trouvé.");return;}albaMapsPlacer(Number(d[0].lat),Number(d[0].lon),d[0].display_name);albaMapsStatut("Lieu trouvé : "+d[0].display_name);}catch(e){albaMapsStatut("Recherche momentanément indisponible.");}}
 function albaMapsLocaliser(){if(!navigator.geolocation){albaMapsStatut("Géolocalisation indisponible.");return;}albaMapsStatut("Demande de position GPS…");navigator.geolocation.getCurrentPosition(p=>{albaMapsPlacer(p.coords.latitude,p.coords.longitude,"Position GPS de l'appareil");albaMapsStatut("Position GPS obtenue.");},e=>albaMapsStatut(e.code===1?"Autorisation GPS refusée.":"Position GPS indisponible."),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});}
 
-function albaMapsLire(){try{return JSON.parse(localStorage.getItem(ALBA_MAPS_KEY)||"[]");}catch(e){return[];}}
+let albaMapsStockageCorrompu=false,albaMapsStockageAlerte=false;
+function albaMapsLire(){
+ try{
+  const brut=localStorage.getItem(ALBA_MAPS_KEY);
+  if(brut===null){albaMapsStockageCorrompu=false;return [];}
+  const donnees=JSON.parse(brut);
+  if(!Array.isArray(donnees))throw new Error("Structure MAPS invalide");
+  albaMapsStockageCorrompu=false;
+  return donnees;
+ }catch(e){
+  albaMapsStockageCorrompu=true;
+  if(!albaMapsStockageAlerte){albaMapsStockageAlerte=true;alert("ALERTE ALBA : les repérages cartographiques locaux sont illisibles. Toute modification est bloquée pour protéger les données. Restaure une sauvegarde ALBA valide.");}
+  return [];
+ }
+}
+function albaMapsEcrire(donnees){
+ if(albaMapsStockageCorrompu){alert("Modification bloquée : les repérages cartographiques sont illisibles. Restaure d'abord une sauvegarde ALBA valide.");return false;}
+ if(!Array.isArray(donnees)){alert("Enregistrement MAPS bloqué : structure invalide.");return false;}
+ try{localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(donnees));return true;}
+ catch(e){alert("Impossible d'enregistrer les repérages cartographiques. Les données précédentes sont conservées.");return false;}
+}
 function albaMapsRafraichirProjets(){const sel=document.getElementById("albaMapsProjectLink");if(!sel)return;const v=sel.value;sel.innerHTML='<option value="">Repérage indépendant</option>'+projets.map(p=>'<option value="'+p.id+'">'+echapper(p.nom)+'</option>').join("");if(v&&projets.some(p=>String(p.id)===v))sel.value=v;}
 function albaMapsChoisirProjet(){const id=document.getElementById("albaMapsProjectLink")?.value;const p=projets.find(x=>String(x.id)===String(id));if(p){document.getElementById("albaMapsProject").value=p.nom; if(p.adresse)document.getElementById("albaMapsSearch").value=p.adresse;}}
-function albaMapsEnregistrer(){if(!albaMapsInstance||!albaMapsMarker){albaMapsStatut("Place d'abord un repère sur la carte.");return;}const nom=document.getElementById("albaMapsProject").value.trim();if(!nom){alert("Indique un nom de chantier ou un repère.");return;}const projectId=document.getElementById("albaMapsProjectLink")?.value||null;const l=albaMapsLire();const item={id:Date.now(),nom,note:document.getElementById("albaMapsNote").value.trim(),lat:albaMapsPosition.lat,lon:albaMapsPosition.lon,zoom:albaMapsInstance.getZoom(),couche:albaMapsCurrentLayer,date:new Date().toISOString(),projectId};l.unshift(item);try{localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(l));if(projectId){const p=projets.find(x=>String(x.id)===String(projectId));if(p){p.localisation={repereId:item.id,lat:item.lat,lon:item.lon,note:item.note,date:item.date};if(!sauvegarder())return;}}albaMapsAfficherEnregistres();albaMapsStatut(projectId?"Repérage associé au dossier chantier.":"Repérage enregistré sur cet appareil.");}catch(e){alert("Espace de stockage insuffisant.");}}
+function albaMapsEnregistrer(){if(!albaMapsInstance||!albaMapsMarker){albaMapsStatut("Place d'abord un repère sur la carte.");return;}const nom=document.getElementById("albaMapsProject").value.trim();if(!nom){alert("Indique un nom de chantier ou un repère.");return;}const projectId=document.getElementById("albaMapsProjectLink")?.value||null;const l=albaMapsLire();const item={id:Date.now(),nom,note:document.getElementById("albaMapsNote").value.trim(),lat:albaMapsPosition.lat,lon:albaMapsPosition.lon,zoom:albaMapsInstance.getZoom(),couche:albaMapsCurrentLayer,date:new Date().toISOString(),projectId};l.unshift(item);if(!albaMapsEcrire(l))return;if(projectId){const p=projets.find(x=>String(x.id)===String(projectId));if(p){const ancienneLocalisation=p.localisation;p.localisation={repereId:item.id,lat:item.lat,lon:item.lon,note:item.note,date:item.date};if(!sauvegarder()){p.localisation=ancienneLocalisation;albaMapsEcrire(l.slice(1));return;}}}albaMapsAfficherEnregistres();albaMapsStatut(projectId?"Repérage associé au dossier chantier.":"Repérage enregistré sur cet appareil.");}
 function albaMapsAfficherEnregistres(){const c=document.getElementById("albaMapsSaved");if(!c)return;const l=albaMapsLire();c.innerHTML=l.length?l.map(x=>'<div class="visit"><strong>'+echapper(x.nom)+'</strong><p class="muted">'+x.lat.toFixed(6)+', '+x.lon.toFixed(6)+(x.note?" · "+echapper(x.note):"")+'</p><button class="secondary" onclick="albaMapsOuvrir('+x.id+')">OUVRIR SUR LA CARTE</button> <button class="secondary" onclick="albaMapsSupprimer('+x.id+')">SUPPRIMER</button></div>').join(""):'<div class="empty">Aucun repérage enregistré.</div>';}
 function albaMapsOuvrir(id){const x=albaMapsLire().find(v=>v.id===id);if(!x)return;albaMapsPlacer(x.lat,x.lon,x.nom);document.getElementById("albaMapsProject").value=x.nom;document.getElementById("albaMapsNote").value=x.note||"";const sel=document.getElementById("albaMapsProjectLink");if(sel)sel.value=x.projectId||"";const b=document.querySelector('.map-layer[data-layer="'+(x.couche||"satellite")+'"]');albaMapsCouche(x.couche||"satellite",b);albaMapsInstance.setZoom(x.zoom||18);}
 function albaMapsAssocierDepuisDossier(id){const p=projets.find(x=>String(x.id)===String(id));if(!p)return;albaMapsRafraichirProjets();albaNaviguer("#alba-maps");setTimeout(()=>{const sel=document.getElementById("albaMapsProjectLink");if(sel)sel.value=String(id);document.getElementById("albaMapsProject").value=p.nom;if(p.adresse)document.getElementById("albaMapsSearch").value=p.adresse;},250);}
 function albaMapsOuvrirProjet(id){const p=projets.find(x=>String(x.id)===String(id));if(!p?.localisation)return;albaNaviguer("#alba-maps");setTimeout(()=>{albaMapsRafraichirProjets();const sel=document.getElementById("albaMapsProjectLink");if(sel)sel.value=String(id);const r=albaMapsLire().find(x=>String(x.id)===String(p.localisation.repereId));if(r)albaMapsOuvrir(r.id);else{albaMapsPlacer(p.localisation.lat,p.localisation.lon,p.nom);document.getElementById("albaMapsProject").value=p.nom;document.getElementById("albaMapsNote").value=p.localisation.note||"";}},300);}
-function albaMapsSupprimer(id){if(!confirm("Supprimer ce repérage cartographique ?"))return;const x=albaMapsLire().find(v=>v.id===id);localStorage.setItem(ALBA_MAPS_KEY,JSON.stringify(albaMapsLire().filter(v=>v.id!==id)));if(x?.projectId){const p=projets.find(v=>String(v.id)===String(x.projectId));if(p?.localisation?.repereId===id){p.localisation=null;sauvegarder();}}albaMapsAfficherEnregistres();}
+function albaMapsSupprimer(id){if(!confirm("Supprimer ce repérage cartographique ?"))return;const liste=albaMapsLire();if(albaMapsStockageCorrompu)return;const x=liste.find(v=>String(v.id)===String(id));if(!albaMapsEcrire(liste.filter(v=>String(v.id)!==String(id))))return;if(x?.projectId){const p=projets.find(v=>String(v.id)===String(x.projectId));if(p?.localisation?.repereId===id){const ancienneLocalisation=p.localisation;p.localisation=null;if(!sauvegarder()){p.localisation=ancienneLocalisation;albaMapsEcrire(liste);return;}}}albaMapsAfficherEnregistres();}
 
 /* ALBA THEME CONTROL — preference locale, sans impact sur les données chantier */
 (function(){
