@@ -947,6 +947,11 @@ body.alba3d-lock-scroll{overflow:hidden!important}
 .alba-material-actions button{min-height:42px;font-size:10px!important;white-space:normal}
 @media(max-width:420px){.alba-material-actions{grid-template-columns:1fr}}
 
+/* ALBA · impression individuelle des fiches métier */
+.alba-trade-card-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.alba-trade-card-foot button{min-height:40px}
+@media(max-width:520px){.alba-trade-card-foot{align-items:stretch}.alba-trade-card-foot button{flex:1 1 100%}}
+
 /* ALBA VISIT 3D · fiche menuiserie des ouvertures */
 #visit3dOpeningFrame,#visit3dOpeningBrand,#visit3dOpeningReference,#visit3dOpeningPrice{width:100%;min-height:43px;box-sizing:border-box;font-size:16px}
 
@@ -4827,10 +4832,24 @@ function albaRendreFichesMetiers(p){
   const networkList=networks.map(x=>'<li><b>'+echapper(x.item.type||x.item.nom||"Réseau")+'</b> · '+echapper(x.zone)+(x.item.description?" · "+echapper(x.item.description):"")+'</li>');
   const quoteList=relatedQuotes.map(q=>'<li>'+echapper(q.designation||"Prestation")+' · '+echapper(q.quantite??"Quantité à préciser")+' '+echapper(q.unite||"")+'</li>');
   const issueList=relatedIssues.map(a=>'<li>'+echapper(a.texte||"Réserve sans description")+' · '+echapper(a.statut||"Statut à préciser")+'</li>');
-  const viewAction='<button type="button" class="secondary" onclick="albaPreparerProjet('+albaInlineId(p.id)+',\'3d\')">OUVRIR LA MAQUETTE 3D ↗</button>';
-  return '<article class="alba-trade-card"><div class="alba-trade-card-head"><span class="alba-trade-icon">'+cfg.icon+'</span><div><span class="hero-kicker">FICHE LOT '+String(index+1).padStart(2,"0")+'</span><h4>'+echapper(metier)+'</h4><p>'+echapper(cfg.desc)+'</p></div><span class="alba-trade-count">'+zoneRows.length+' zone(s)</span></div><div class="alba-trade-columns"><section><b>IMPLANTATION & ZONES</b>'+renderList(zoneList,"Aucune zone de relevé enregistrée pour ce lot.")+'</section><section><b>ÉQUIPEMENTS & RÉSEAUX</b>'+renderList([...equipmentList,...networkList],"Aucun équipement ou réseau associé enregistré.")+'</section><section><b>PRESTATIONS & QUANTITÉS</b>'+renderList(quoteList,"Aucune ligne de chiffrage identifiée pour ce lot.")+'</section><section><b>RÉSERVES ASSOCIÉES</b>'+renderList(issueList,"Aucune réserve explicitement rattachée à ce lot.")+'</section></div><div class="alba-trade-card-foot"><span>Visites du chantier : '+visits.length+' · Données issues du dossier courant.</span>'+viewAction+'</div><p class="alba-trade-disclaimer">Fiche de préparation et de transmission. Une association automatique par mots-clés peut être incomplète : le responsable du lot doit vérifier les éléments, les sources et les réserves avant diffusion.</p></article>';
+  const viewAction='<button type="button" class="secondary" onclick="albaPreparerProjet('+albaInlineId(p.id)+',\'3d\')">VOIR LE BÂTIMENT EN 3D ↗</button> <button type="button" class="secondary" onclick="albaImprimerFicheMetier('+albaInlineId(p.id)+','+index+')">IMPRIMER / PDF ↗</button>';
+  return '<article class="alba-trade-card" id="albaTradeCard-'+index+'"><div class="alba-trade-card-head"><span class="alba-trade-icon">'+cfg.icon+'</span><div><span class="hero-kicker">FICHE LOT '+String(index+1).padStart(2,"0")+'</span><h4>'+echapper(metier)+'</h4><p>'+echapper(cfg.desc)+'</p></div><span class="alba-trade-count">'+zoneRows.length+' zone(s)</span></div><div class="alba-trade-columns"><section><b>IMPLANTATION & ZONES</b>'+renderList(zoneList,"Aucune zone de relevé enregistrée pour ce lot.")+'</section><section><b>ÉQUIPEMENTS & RÉSEAUX</b>'+renderList([...equipmentList,...networkList],"Aucun équipement ou réseau associé enregistré.")+'</section><section><b>PRESTATIONS & QUANTITÉS</b>'+renderList(quoteList,"Aucune ligne de chiffrage identifiée pour ce lot.")+'</section><section><b>RÉSERVES ASSOCIÉES</b>'+renderList(issueList,"Aucune réserve explicitement rattachée à ce lot.")+'</section></div><div class="alba-trade-card-foot"><span>Visites du chantier : '+visits.length+' · Données issues du dossier courant.</span>'+viewAction+'</div><p class="alba-trade-disclaimer">Fiche de préparation et de transmission. Une association automatique par mots-clés peut être incomplète : le responsable du lot doit vérifier les éléments, les sources et les réserves avant diffusion.</p></article>';
  }).join("");
  return '<section class="alba-trade-dossier" id="albaDossierTrades"><div class="alba-trade-head"><div><span class="hero-kicker">ALBA PROJECT HUB · TRANSMISSION</span><h3>Fiches techniques par métier</h3><p class="muted">Une fiche par lot déclaré, construite à partir des relevés, équipements, réseaux, chiffrages et réserves déjà enregistrés.</p></div><span class="alba-trade-total">'+metiers.length+' LOT(S)</span></div><div class="alba-trade-grid">'+cards+'</div><p class="alba-trade-global-note">Les vues 3D sont actuellement accessibles depuis la maquette générale du chantier. Le filtrage visuel indépendant par métier et l’export PDF individualisé constituent la prochaine étape. Aucune donnée manquante n’est inventée.</p></section>';
+}
+
+function albaImprimerFicheMetier(projectId,index){
+ const p=projets.find(x=>String(x.id)===String(projectId)),card=document.getElementById("albaTradeCard-"+index);
+ if(!p||!card){alert("Fiche métier introuvable. Réouvre le dossier puis réessaie.");return;}
+ const title=card.querySelector("h4")?.textContent||"Fiche métier",copy=card.cloneNode(true);
+ copy.querySelectorAll("button").forEach(b=>b.remove());
+ const w=window.open("","_blank");
+ if(!w){alert("Fenêtre bloquée. Autorise les fenêtres contextuelles pour ALBA puis réessaie.");return;}
+ const css="body{font-family:Arial,sans-serif;color:#172b3a;margin:24px;line-height:1.45}header{border-bottom:3px solid #287da5;padding-bottom:12px;margin-bottom:18px}header strong{font-size:22px;letter-spacing:2px;color:#176184}h1{font-size:20px;margin:10px 0 4px}.meta,.muted,.alba-trade-disclaimer,.alba-trade-card-foot{font-size:10px;color:#586d7b}.alba-trade-card{border:1px solid #cbd8df;border-radius:12px;padding:18px}.alba-trade-card-head{display:flex;gap:12px;align-items:flex-start}.alba-trade-icon{font-size:24px}.alba-trade-card-head h4{font-size:19px;margin:4px 0}.alba-trade-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.alba-trade-columns section{border:1px solid #dce5ea;border-radius:8px;padding:12px;break-inside:avoid}.alba-trade-columns section>b{font-size:10px}.alba-trade-list{padding-left:17px;font-size:11px}.alba-trade-list li{margin:5px 0}.alba-trade-source{color:#176184;font-size:9px}.alba-trade-disclaimer{border-top:1px solid #dce5ea;padding-top:10px;margin-top:14px}@media print{body{margin:12mm}}";
+ w.document.open();
+ w.document.write("<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+echapper(title)+" · ALBA</title><style>"+css+"</style></head><body><header><strong>ALBA</strong><h1>"+echapper(title)+"</h1><p class='meta'>"+echapper(p.nom||"Chantier")+" · "+echapper(p.client||"Client à renseigner")+"</p><p class='meta'>Fiche de transmission · Générée le "+new Date().toLocaleDateString("fr-FR")+"</p></header></body></html>");
+ w.document.body.appendChild(w.document.importNode(copy,true));
+ w.document.close();w.onload=()=>{w.focus();w.print();};
 }
 
 function voir(id){
