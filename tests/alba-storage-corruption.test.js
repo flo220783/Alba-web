@@ -53,7 +53,7 @@ assert.equal(healthy.writes, 1);
 assert.equal(JSON.parse(healthy.values.get("alba_projects_v02"))[0].id, "ALBA-TEST-001");
 
 const absent = makeContext(undefined);
-assert.equal(absent.context.albaStockageProjetsCorrompu, false);
+assert.equal(vm.runInContext("albaStockageProjetsCorrompu", absent.context), false);
 assert.deepEqual(Array.from(vm.runInContext("projets", absent.context)), []);
 
 const exporterStart = html.indexOf("async function exporterSauvegarde()");
