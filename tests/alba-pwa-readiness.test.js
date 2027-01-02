@@ -27,14 +27,14 @@ assert.match(serviceWorker, /const CACHE_NAME = ["']alba-mobile-v\d+["']/);
 assert.match(serviceWorker, /\.\/icons\/alba-icon\.svg/, "offline cache must include the app icon");
 assert.match(serviceWorker, /cache\.addAll\(FILES_TO_CACHE\)/, "core app files must be cached during installation");
 
-const cacheBlock = serviceWorker.match(/const FILES_TO_CACHE\\s*=\\s*\\[([\\s\\S]*?)\\];/);
+const cacheBlock = serviceWorker.match(/const FILES_TO_CACHE\s*=\s*\[([\s\S]*?)\];/);
 assert.ok(cacheBlock, "offline cache must declare a readable core file list");
-const cachedPaths = [...cacheBlock[1].matchAll(/["'](\\.\\/[^"']+)["']/g)].map((match) => match[1]);
+const cachedPaths = [...cacheBlock[1].matchAll(/["'](\.\/[^"']+)["']/g)].map((match) => match[1]);
 assert.ok(cachedPaths.length > 0, "offline cache must contain core files");
 assert.equal(new Set(cachedPaths).size, cachedPaths.length, "offline cache must not list duplicate files");
 for (const cachedPath of cachedPaths) {
-  const localPath = path.join(root, cachedPath.replace(/^\\.\\//, ""));
-  assert.ok(fs.existsSync(localPath), `offline cache references a missing local file: ${cachedPath}`);
+  const localPath = path.join(root, cachedPath.replace(/^\.\//, ""));
+  assert.ok(fs.existsSync(localPath), \`offline cache references a missing local file: \${cachedPath}\`);
 }
 
 
