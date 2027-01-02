@@ -153,4 +153,14 @@ assert.ok(html.includes('<b>Décision attendue :</b>'), "dependency view must di
 assert.ok(html.includes("AJOUTER AU PLANNING"), "unplanned TEST 1 coordination points must expose an explicit planning action");
 assert.ok(html.includes("Toute mise au planning reste une décision humaine"), "TEST 1 coordination planning must remain an explicit human decision");
 
+
+assert.ok(html.includes('function albaRendrePlanningInterventions(p)'), "intervention planning must have a dedicated renderer");
+const planningRenderStart = html.indexOf("function albaRendrePlanningInterventions(p)");
+const planningRenderEnd = html.indexOf("\n}\n", planningRenderStart);
+const planningRender = html.slice(planningRenderStart, planningRenderEnd);
+assert.ok(planningRender.includes('x.metiersConcernes'), "planning entries must display associated trades when present");
+assert.ok(planningRender.includes('Métiers associés :'), "planning entries must label associated trades");
+assert.ok(planningRender.includes('x.origine==="Observation laboratoire TEST 1"'), "planning entries must preserve the TEST 1 source marker");
+assert.ok(planningRender.includes('x.referenceCasTest'), "planning entries must preserve the originating test case reference");
+
 console.log("ALBA mobile home actions and TEST NUMÉRO 1 access: OK");
