@@ -23,8 +23,9 @@ assert.match(exporter, /plans:\s*albaPlanLoadAll\(\)/, "backup must include 2D p
 assert.match(exporter, /releves3D:\s*albaVisit3DLoadAll\(\)/, "backup must include 3D surveys");
 assert.match(exporter, /reperagesMAPS:/, "backup must include map locations");
 
-assert.match(importer, /data\.format!==?"ALBA_BACKUP"/, "restore must reject an unknown backup format");
-assert.match(importer, /data\.version!==?1/, "restore must reject an unsupported backup version");
+assert.match(importer, /albaValiderStructureSauvegarde\(data\)/, "restore must validate the backup before writing");
+assert.match(html, /data\.format!=="ALBA_BACKUP"/, "backup validator must reject an unknown format");
+assert.match(html, /data\.version!==1/, "backup validator must reject an unsupported version");
 assert.match(importer, /Array\.isArray\(data\.projets\)/, "restore must validate project data");
 assert.match(importer, /Array\.isArray\(data\.documents\)/, "restore must validate document data");
 assert.match(importer, /store\.clear\(\)/, "restore must replace the local document collection");
